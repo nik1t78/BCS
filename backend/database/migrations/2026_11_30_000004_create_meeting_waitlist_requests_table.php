@@ -21,6 +21,7 @@ return new class extends Migration {
             $table->time('proposed_end')->nullable();
             $table->foreignId('proposed_room_id')->nullable()->constrained('rooms')->nullOnDelete();
             $table->foreignId('offered_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('offered_at')->nullable();
             $table->string('status', 20)->default('waiting');
             $table->string('response', 20)->nullable();
             $table->timestamp('responded_at')->nullable();
