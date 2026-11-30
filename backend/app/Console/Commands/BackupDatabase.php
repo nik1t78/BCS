@@ -177,9 +177,10 @@ class BackupDatabase extends Command
 
                 $columnList = implode(', ', $columns);
                 $pdo->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
-                $statement = $pdo->query("SELECT {$columnList} FROM {$quotedTable}");
+                $statement = null;
                 $batch = [];
                 try {
+                    $statement = $pdo->query("SELECT {$columnList} FROM {$quotedTable}");
                     while (($row = $statement->fetch(\PDO::FETCH_ASSOC)) !== false) {
                         $values = [];
                         foreach ($row as $name => $value) {
@@ -192,7 +193,9 @@ class BackupDatabase extends Command
                         }
                     }
                 } finally {
-                    $statement->closeCursor();
+                    if ($statement !== null) {
+                        $statement->closeCursor();
+                    }
                     $pdo->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
                 }
                 if ($batch !== []) {
