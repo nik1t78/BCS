@@ -109,6 +109,16 @@ class MeetingWaitlistController extends Controller
                     'Название переговорной изменилось. Повторите предложение.');
                 abort_unless($room->is_active && !$room->maintenance_blocked, 422,
                     'Предложенная переговорная недоступна.');
+                $requester = User::query()->findOrFail((int) $locked->requester_id);
+                abort_unless(
+                    MeetingWaitlistPolicy::canRequestRoom(
+                        (string) $requester->role,
+                        $requester->department,
+                        $room->department_id ? (int) $room->department_id : null
+                    ),
+                    403,
+                    'Предлагаемая переговорная закреплена за другим подразделением.'
+                );
                 $this->assertRoomIntervalAvailable($room, $data, (int) $locked->participant_count);
 
                 $locked->update($data + [
