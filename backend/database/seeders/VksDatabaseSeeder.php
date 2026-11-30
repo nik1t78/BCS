@@ -15,7 +15,7 @@ class VksDatabaseSeeder extends Seeder
     public function run(): void
     {
         if (app()->environment('production')) {
-            throw new \\RuntimeException('VksDatabaseSeeder is disabled in production. Use php artisan vks:admin-bootstrap to create the first administrator.');
+            throw new \RuntimeException('VksDatabaseSeeder is disabled in production. Use php artisan vks:admin-bootstrap to create the first administrator.');
         }
 
         // Идемпотентный сид: при повторном запуске существующие пользователи
