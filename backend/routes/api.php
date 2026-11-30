@@ -243,6 +243,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'store']);
     Route::get('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'index']);
     Route::put('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'bulkUpdate']);
+    Route::get('/meetings/{meeting}/readiness', [\\App\\Http\\Controllers\\Api\\MeetingReadinessController::class, 'show']);
 
     // Переговорные комнаты: справочник и доступность (бронирование через поле room встречи)
     Route::get('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'index']);
