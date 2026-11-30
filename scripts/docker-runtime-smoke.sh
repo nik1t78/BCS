@@ -91,6 +91,25 @@ curl --fail --silent --show-error -D /tmp/bcs-runtime-time-headers.txt \
 grep -qi 'cache-control:.*no-store' /tmp/bcs-runtime-time-headers.txt
 grep -q '"server_time"' /tmp/bcs-runtime-time.json
 
+echo "Checking scheduled backup command, archive integrity and restore into a disposable database..."
+docker compose exec -T backend php artisan db:backup --keep=14
+docker compose exec -T -e DB_ROOT_PASSWORD="$DB_ROOT_PASSWORD" backend sh -lc '
+  set -eu
+  backup="$(find storage/app/backups -maxdepth 1 -type f -name "backup-*.sql.gz" | sort | tail -n 1)"
+  test -n "$backup"
+  gzip -t "$backup"
+  test -f "$backup.json"
+  php -r '\''$f=$argv[1]; $m=json_decode(file_get_contents($f.".json"), true); if (!is_array($m) || !hash_equals((string)($m["sha256"] ?? ""), hash_file("sha256", $f))) { fwrite(STDERR, "Backup SHA-256 metadata mismatch\\n"); exit(1); }'\'' "$backup"
+  printf "[client]\\nhost=mysql\\nuser=root\\npassword=%s\\n" "$DB_ROOT_PASSWORD" > /tmp/bcs-restore.cnf
+  chmod 600 /tmp/bcs-restore.cnf
+  mysql --defaults-extra-file=/tmp/bcs-restore.cnf -e "CREATE DATABASE bcs_restore_test"
+  gzip -dc "$backup" | mysql --defaults-extra-file=/tmp/bcs-restore.cnf bcs_restore_test
+  count="$(mysql --defaults-extra-file=/tmp/bcs-restore.cnf -Nse "SELECT COUNT(*) FROM bcs_restore_test.migrations")"
+  test "$count" -gt 0
+  mysql --defaults-extra-file=/tmp/bcs-restore.cnf -e "DROP DATABASE bcs_restore_test"
+  rm -f /tmp/bcs-restore.cnf
+'
+
 echo "Checking Laravel writable storage and worker/scheduler boot..."
 docker compose exec -T backend sh -lc 'test -d storage/framework/cache/data && test -d storage/framework/sessions'
 docker compose exec -T queue sh -lc "ps -ef | grep '[q]ueue:work' >/dev/null"
