@@ -28,7 +28,7 @@ def validated_login_url(login_url: str, allowed_hosts: str = "salutejazz.ru") ->
         or parsed.username is not None
         or parsed.password is not None
         or port not in (None, 443)
-        or not parsed.path.startswith("/")
+        or (parsed.path and not parsed.path.startswith("/"))
     ):
         raise ValueError(
             "SALUTEJAZZ_LOGIN_URL должен использовать HTTPS и проверенный домен "
