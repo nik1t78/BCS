@@ -1079,6 +1079,10 @@ class MeetingController extends Controller
             abort(422, 'Эта переговорная отключена и недоступна для новых бронирований');
         }
 
+        if ($room && $room->maintenance_blocked) {
+            abort(422, 'Эта переговорная временно заблокирована из-за неисправности оборудования: ' . ($room->maintenance_reason ?: 'идёт обслуживание'));
+        }
+
         if ($user->isAdmin() || $user->isModerator()) {
             return;
         }
