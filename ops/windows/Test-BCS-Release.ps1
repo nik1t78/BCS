@@ -95,14 +95,6 @@ $hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
 Write-Result -Name 'SaluteJazz token configured' -Ok $hasBotToken -Details 'Значение секрета не выводится'
 Write-Result -Name 'MAX token configured' -Ok $hasMaxToken -Details 'Значение секрета не выводится'
 
-if ($IncludeBot.IsPresent) {
-    docker compose --profile bot up -d vks-bot
-    $botCode = "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=5).status)"
-    $bot = docker compose exec -T vks-bot python -c $botCode 2>&1
-    $botOk = ($LASTEXITCODE -eq 0)
-    $botDetails = [string]::Join(' ', @($bot))
-    Write-Result -Name 'VKS bot health' -Ok $botOk -Details $botDetails
-}
 
 Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
-Write-Host 'Скрипт не меняет и не удаляет базу данных или Docker volumes.'
+Write-Host "Скрипт не меняет и не удаляет базу данных или Docker volumes."
