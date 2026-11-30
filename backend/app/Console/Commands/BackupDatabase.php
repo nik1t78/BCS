@@ -226,7 +226,7 @@ class BackupDatabase extends Command
         while ($offset < $length) {
             $written = fwrite($output, substr($contents, $offset));
             if ($written === false || $written === 0) {
-                throw new \\RuntimeException('Ошибка записи SQL-дампа: недостаточно места или недоступен файл.');
+                throw new \RuntimeException('Ошибка записи SQL-дампа: недостаточно места или недоступен файл.');
             }
             $offset += $written;
         }
