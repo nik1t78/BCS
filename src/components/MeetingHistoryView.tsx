@@ -103,39 +103,51 @@ export default function MeetingHistoryView({ meetingId }: MeetingHistoryProps) {
 
             return (
               <div key={entry.id} className={`rounded-lg border p-4 ${getActionColor(entry.action)}`}>
-              <div className="flex items-start gap-3">
-                <div className="text-xl mt-1">
-                  <i className={`fas ${getActionIcon(entry.action)}`}></i>
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="font-medium text-gray-800 dark:text-gray-100">
-                      {attendanceUpdate ? "Посещаемость изменена" : getActionLabel(entry.action)}
-                    </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {new Date(createdAt).toLocaleString("ru-RU")}
-                    </p>
+                <div className="flex items-start gap-3">
+                  <div className="text-xl mt-1">
+                    <i className={`fas ${getActionIcon(entry.action)}`}></i>
                   </div>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="font-medium text-gray-800 dark:text-gray-100">
+                        {attendanceUpdate ? "Посещаемость изменена" : getActionLabel(entry.action)}
+                      </p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        {new Date(createdAt).toLocaleString("ru-RU")}
+                      </p>
+                    </div>
 
-                  {newValues && (
-                    <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                      {Object.keys(newValues)
-                        .filter((key) => !["event_type", "participant_id"].includes(key))
-                        .map((key) => {
-                        const oldValue = oldValues?.[key];
-                        const newValue = newValues[key];
-                        if (oldValue !== newValue) {
-                          return (
-                            <div key={key}>
-                              <span className="font-medium">{key}:</span>{" "}
-                              <span className="text-red-500 line-through">{oldValue || "—"}</span>
-                              {" → "}
-                              <span className="text-green-500">{newValue || "—"}</span>
-                            </div>
-                          );
-                        }
-                        return null;
-                      })}
+                    {newValues && (
+                      <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                        {Object.keys(newValues)
+                          .filter((key) => !["event_type", "participant_id"].includes(key))
+                          .map((key) => {
+                            const oldValue = oldValues?.[key];
+                            const newValue = newValues[key];
+                            if (oldValue !== newValue) {
+                              return (
+                                <div key={key}>
+                                  <span className="font-medium">{key}:</span>{" "}
+                                  <span className="text-red-500 line-through">{oldValue || "—"}</span>
+                                  {" → "}
+                                  <span className="text-green-500">{newValue || "—"}</span>
+                                </div>
+                              );
+                            }
+                            return null;
+                          })}
+                      </div>
+                    )}
+
+                    <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                      <i className="fas fa-globe mr-1"></i>
+                      {ipAddress}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
                     </div>
                   )}
 
