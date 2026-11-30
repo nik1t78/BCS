@@ -16,6 +16,20 @@ final class MeetingWaitlistPolicy
         return self::canManage($role) || $requesterId === $userId;
     }
 
+    public static function canRequestRoom(string $role, ?string $userDepartment, ?int $roomDepartmentId): bool
+    {
+        if (self::canManage($role) || !$roomDepartmentId) {
+            return true;
+        }
+
+        $userDepartment = trim((string) $userDepartment);
+        $roomDepartment = (string) $roomDepartmentId;
+
+        return $userDepartment !== ''
+            && ($userDepartment === $roomDepartment
+                || (is_numeric($userDepartment) && (int) $userDepartment === $roomDepartmentId));
+    }
+
     public static function canOffer(string $role, string $status): bool
     {
         return self::canManage($role) && $status === 'waiting';
