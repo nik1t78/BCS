@@ -20,12 +20,17 @@ class BackupDatabase extends Command
             return $this->backupFailed('Не удалось создать каталог резервных копий.');
         }
 
+        if (!is_writable($dir)) {
+            return $this->backupFailed('Каталог резервных копий недоступен для записи. Проверьте владельца и права Docker-тома db_backups.');
+        }
+
         $stamp = now()->format('Y-m-d_H-i-s');
         $target = "{$dir}/backup-{$stamp}.sql.gz";
         $plain = "{$dir}/.backup-{$stamp}.sql";
         $defaults = "{$dir}/.mysql-{$stamp}.cnf";
         $errorFile = "{$dir}/.backup-{$stamp}.err";
         $config = config('database.connections.' . config('database.default'));
+        $completed = false;
 
         try {
             if (($config['driver'] ?? '') !== 'mysql') {
@@ -99,6 +104,23 @@ class BackupDatabase extends Command
                 return $this->backupFailed('Проверка целостности gzip не пройдена.');
             }
 
+            // CRC gzip подтверждает целостность архива, а footer — что mysqldump
+            // завершил формирование SQL, а не оборвался на середине потока.
+            $reader = gzopen($target, 'rb');
+            if (!$reader) {
+                return $this->backupFailed('Не удалось повторно прочитать сжатый SQL-дамп.');
+            }
+            $hasDumpFooter = false;
+            while (($line = gzgets($reader)) !== false) {
+                if (stripos($line, 'Dump completed') !== false) {
+                    $hasDumpFooter = true;
+                }
+            }
+            gzclose($reader);
+            if (!$hasDumpFooter) {
+                return $this->backupFailed('SQL-дамп не содержит признака штатного завершения mysqldump; неполная копия отклонена.');
+            }
+
             @chmod($target, 0600);
             $meta = [
                 'file' => basename($target),
@@ -110,6 +132,7 @@ class BackupDatabase extends Command
                 return $this->backupFailed('Архив создан, но не удалось записать контрольные метаданные.');
             }
             @chmod($target . '.json', 0600);
+            $completed = true;
 
             $keep = max(1, min(90, (int) $this->option('keep')));
             $files = glob("{$dir}/backup-*.sql.gz") ?: [];
@@ -134,6 +157,10 @@ class BackupDatabase extends Command
         } catch (Throwable $e) {
             return $this->backupFailed('Ошибка резервного копирования: ' . mb_substr($e->getMessage(), 0, 300));
         } finally {
+            if (!$completed) {
+                @unlink($target);
+                @unlink($target . '.json');
+            }
             @unlink($plain);
             @unlink($defaults);
             @unlink($errorFile);
