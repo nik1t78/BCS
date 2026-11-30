@@ -2,12 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../api/client";
 import { User } from "../types";
 
-type Status =
-  | "waiting"
-  | "offered"
-  | "accepted"
-  | "declined"
-  | "cancelled";
+type Status = "waiting" | "offered" | "accepted" | "declined" | "cancelled";
 
 interface RoomOption {
   id: number;
@@ -17,7 +12,10 @@ interface RoomOption {
 interface WaitlistItem {
   id: number;
   requester_id: number;
-  requester?: { id: number; name: string };
+  requester?: {
+    id: number;
+    name: string;
+  };
   room_id: number | null;
   room?: RoomOption | null;
   requested_date: string;
