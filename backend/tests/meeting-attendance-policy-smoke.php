@@ -17,6 +17,9 @@ $checks = [
     'late status is valid' => MeetingAttendancePolicy::isValidStatus('late'),
     'no-show status is valid' => MeetingAttendancePolicy::isValidStatus('no_show'),
     'unknown status is rejected' => !MeetingAttendancePolicy::isValidStatus('present'),
+    'unchanged attendance does not create another history event' => !MeetingAttendancePolicy::hasChanged('attended', 'On time', 'attended', 'On time'),
+    'attendance status change is recorded' => MeetingAttendancePolicy::hasChanged('attended', null, 'late', null),
+    'attendance note change is recorded' => MeetingAttendancePolicy::hasChanged('attended', 'Old note', 'attended', 'New note'),
 ];
 
 foreach ($checks as $label => $passed) {
