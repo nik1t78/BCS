@@ -26,6 +26,14 @@ type MaintenanceRequest = {
   room?: { name: string };
   equipment?: { name: string };
   requester?: { name: string };
+  events?: {
+    id: number;
+    from_status?: string | null;
+    to_status: string;
+    comment?: string | null;
+    created_at: string;
+    changed_by?: { name: string };
+  }[];
   created_at: string;
 };
 
@@ -349,6 +357,21 @@ export default function RoomMaintenanceCenter({
                     <p className="mt-2 text-xs text-gray-400">
                       {item.requester?.name || "Заявитель"} · {new Date(item.created_at).toLocaleString("ru-RU")}
                     </p>
+                    {item.events && item.events.length > 0 && (
+                      <details className="mt-2 text-xs text-gray-500">
+                        <summary className="cursor-pointer">История изменений ({item.events.length})</summary>
+                        <ul className="mt-2 space-y-1">
+                          {item.events.map((event) => (
+                            <li key={event.id}>
+                              {new Date(event.created_at).toLocaleString("ru-RU")} · {event.changed_by?.name || "Система"} ·
+                              {event.from_status ? ` ${requestStatusLabels[event.from_status as RequestStatus] || event.from_status} →` : ""}
+                              {requestStatusLabels[event.to_status] || event.to_status}
+                              {event.comment ? ` — ${event.comment}` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
                     {isAdmin && item.status !== "resolved" && item.status !== "rejected" && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button
