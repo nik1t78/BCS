@@ -110,7 +110,7 @@ class MeetingWaitlistController extends Controller
                 'type' => 'info',
                 'read' => false,
             ]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
         }
 
@@ -199,7 +199,7 @@ class MeetingWaitlistController extends Controller
                     'read' => false,
                 ]);
             }
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
         }
 
