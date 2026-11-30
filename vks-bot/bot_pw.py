@@ -375,7 +375,7 @@ class VkxBotPlaywright:
                     try:
                         # Для формы достаточно DOM + JS; ждать все картинки,
                         # шрифты и сторонние ресурсы (load) не требуется.
-                        page.goto(CREATE_URL, wait_until="domcontentloaded",
+                        page.goto(LOGIN_URL or CREATE_URL, wait_until="domcontentloaded",
                                   timeout=GOTO_TIMEOUT_MS)
                         last_err = None
                         break
@@ -388,8 +388,6 @@ class VkxBotPlaywright:
                         f"salutejazz.ru недоступен после {GOTO_ATTEMPTS} "
                         f"попыток: {last_err}")
 
-                if LOGIN_URL and LOGIN_URL != CREATE_URL and page.url == "about:blank":
-                    page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=GOTO_TIMEOUT_MS)
                 self._login_if_needed(page)
                 if page.url != CREATE_URL:
                     page.goto(CREATE_URL, wait_until="domcontentloaded", timeout=GOTO_TIMEOUT_MS)
