@@ -248,6 +248,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'index']);
     Route::get('/rooms/{room}/availability', [\App\Http\Controllers\Api\RoomController::class, 'availability']);
 
+    Route::get('/room-maintenance-requests', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'requestsIndex']);
+    Route::post('/room-maintenance-requests', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'requestStore']);
+
     // Массовая загрузка участников встречи списком/CSV (id, логин или ФИО через ; , \n)
     Route::post('/meetings/{meeting}/participants/bulk', [\App\Http\Controllers\Api\MeetingBulkParticipantsController::class, 'store']);
 
