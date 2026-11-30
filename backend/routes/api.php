@@ -175,6 +175,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // Meetings
     Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
     Route::apiResource('meetings', MeetingController::class);
+    Route::get('/meetings/{meeting}/readiness', [\\App\\Http\\Controllers\\Api\\MeetingReadinessController::class, 'show'])->whereNumber('meeting');
+    Route::post('/meetings/{meeting}/transfer', [\\App\\Http\\Controllers\\Api\\MeetingTransferController::class, 'transfer'])->whereNumber('meeting');
+    Route::get('/meeting-waitlist', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'index']);
+    Route::post('/meeting-waitlist', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'store']);
+    Route::post('/meeting-waitlist/{waitlist}/offer', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'offer'])->whereNumber('waitlist');
+    Route::post('/meeting-waitlist/{waitlist}/respond', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'respond'])->whereNumber('waitlist');
+    Route::delete('/meeting-waitlist/{waitlist}', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'destroy'])->whereNumber('waitlist');
     Route::get('/meetings-stats', [MeetingController::class, 'getStats']);
 
     // Пункт 8 плана: «Экспресс-бронь» — встреча на N минут в свободном зале одним кликом.
