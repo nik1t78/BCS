@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MeetingController;
+use App\Http\Controllers\Api\MeetingWaitlistController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\TagController;
@@ -171,6 +172,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // Поиск общих свободных интервалов для участников и активных переговорных.
     Route::post('/meetings/suggest-slots', [\App\Http\Controllers\Api\MeetingSlotSuggestionController::class, 'index'])
         ->middleware('throttle:10,1');
+
+    // Очередь ожидания переговорных и предложения альтернативных интервалов.
+    Route::get('/meeting-waitlist', [MeetingWaitlistController::class, 'index']);
+    Route::post('/meeting-waitlist', [MeetingWaitlistController::class, 'store'])->middleware('throttle:10,1');
+    Route::post('/meeting-waitlist/{waitlist}/offer', [MeetingWaitlistController::class, 'offer'])->whereNumber('waitlist');
+    Route::post('/meeting-waitlist/{waitlist}/respond', [MeetingWaitlistController::class, 'respond'])->whereNumber('waitlist');
+    Route::delete('/meeting-waitlist/{waitlist}', [MeetingWaitlistController::class, 'destroy'])->whereNumber('waitlist');
 
     // Meetings
     Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
