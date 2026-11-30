@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Meeting;
 use App\Models\Notification;
+use App\Models\Room;
 use App\Models\User;
 use App\Support\MeetingTransferPolicy;
 use Illuminate\Http\Request;
