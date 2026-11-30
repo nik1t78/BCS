@@ -37,10 +37,11 @@ final class MeetingReadinessPolicy
 
         $roomName = trim((string) ($meeting['room'] ?? ''));
         $isOnline = $roomName === '' || in_array(mb_strtolower($roomName), ['онлайн', 'online', 'без зала'], true);
-        if ($isOnline) {
-            $hasLink = filter_var(trim((string) ($meeting['link'] ?? '')), FILTER_VALIDATE_URL) !== false;
-            $add('conference_link', 'Ссылка на ВКС', $hasLink, true, 'Создайте ссылку на конференцию и сохраните её в карточке встречи.');
-        } else {
+        $hasLink = filter_var(trim((string) ($meeting['link'] ?? '')), FILTER_VALIDATE_URL) !== false;
+        $add('conference_link', 'Ссылка SaluteJazz / ВКС', $hasLink, false,
+            'Ссылка на конференцию ещё не создана или не сохранена. Проверьте работу ВКС-бота.');
+
+        if (!$isOnline) {
             $roomExists = $room !== null;
             $add('room', 'Переговорная', $roomExists, true, 'Выберите переговорную из справочника.');
             if ($roomExists) {
