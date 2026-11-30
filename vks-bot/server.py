@@ -48,10 +48,8 @@ log.info("Движок VKS-бота: Playwright с корпоративной б
 
 app = FastAPI(title=f"VKS Bot ({ENGINE})", version="1.2")
 
-# Playwright Sync API привязан к потоку. Поэтому каждый worker создаёт
-# собственный экземпляр бота/Chromium в своём потоке и переиспользует его.
-# Так несколько конференций создаются одновременно без совместного доступа
-# к одной странице/контексту браузера.
+# Playwright Sync API привязан к потоку. Один worker владеет единственным
+# постоянным Chromium-профилем: это исключает гонки и повреждение SSO cookies.
 BOT_CONCURRENCY = 1  # Один постоянный Chromium-профиль нельзя открывать параллельно.
 BOT_QUEUE_LIMIT = max(1, int(os.getenv("VKSBOT_QUEUE_LIMIT", "20")))
 ALLOWED_TOKENS = {t.strip() for t in os.getenv("BOT_TOKENS", "").split(",") if t.strip()}
