@@ -610,8 +610,12 @@ class MeetingController extends Controller
             return response()->json(['message' => 'Участник может изменять только название и время встречи'], 403);
         }
 
-        if (array_key_exists('room', $validated)) {
-            $this->validateRoomAccess($request, $validated['room']);
+        $scheduleOrRoomChanged = array_intersect(
+            ['room', 'date', 'start_time', 'end_time'],
+            array_keys($validated)
+        ) !== [];
+        if ($scheduleOrRoomChanged) {
+            $this->validateRoomAccess($request, $validated['room'] ?? $meeting->room);
         }
 
         $tags = $validated['tags'] ?? null;
