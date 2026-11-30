@@ -2,13 +2,16 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../api/client";
 import { User } from "../types";
 
+// prettier-ignore
 type Status = "waiting" | "offered" | "accepted" | "declined" | "cancelled";
 
+// prettier-ignore
 interface RoomOption {
   id: number;
   name: string;
 }
 
+// prettier-ignore
 interface WaitlistItem {
   id: number;
   requester_id: number;
@@ -30,10 +33,12 @@ interface WaitlistItem {
   status: Status;
 }
 
+// prettier-ignore
 interface Props {
   user: User;
 }
 
+// prettier-ignore
 const statusLabels: Record<Status, string> = {
   waiting: "Ожидает",
   offered: "Предложено время",
