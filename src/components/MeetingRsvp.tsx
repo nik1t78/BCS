@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Meeting, User, RsvpData, RsvpResponse } from "../types";
 import { getMeetingRsvp, respondRsvp } from "../store-api";
-import { meetingAttendanceAPI, rsvpAPI } from "../api/client";
+import { rsvpAPI } from "../api/client";
+import MeetingAttendancePanel from "./MeetingAttendancePanel";
 
 const OPTIONS: { value: RsvpResponse; label: string; icon: string; activeCls: string }[] = [
   { value: "yes", label: "Приду", icon: "fa-check", activeCls: "bg-green-600 text-white border-green-600" },
@@ -25,21 +26,15 @@ export default function MeetingRsvp({ meeting, user }: Props) {
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
-  const [attendance, setAttendance] = useState<any[]>([]);
-  const [attendanceDraft, setAttendanceDraft] = useState<Record<number, { status: string; note: string }>>({});
-  const [attendanceLoading, setAttendanceLoading] = useState(false);
-  const [attendanceSaving, setAttendanceSaving] = useState(false);
-  const [attendanceError, setAttendanceError] = useState("");
-  const [attendanceSaved, setAttendanceSaved] = useState(false);
 
   const isOrganizer = Number(meeting.organizerId) === Number(user.id);
-  const canExport = isOrganizer || user.role === "admin";
   const canManageAttendance = isOrganizer || user.role === "admin" || user.role === "moderator";
+  const canExport = isOrganizer || user.role === "admin";
   const isParticipant = (meeting.participants ?? []).some((p) => Number(p) === Number(user.id));
   const canRespond = !isOrganizer && isParticipant && meeting.status !== "cancelled" && meeting.status !== "completed";
 
   const load = useCallback(async () => {
-    if (!isOrganizer && !isParticipant && !canManageAttendance) {
+    if (!isOrganizer && !isParticipant) {
       setData(null);
       setLoading(false);
       return;
@@ -47,82 +42,17 @@ export default function MeetingRsvp({ meeting, user }: Props) {
     setLoading(true);
     setData(await getMeetingRsvp(meeting.id));
     setLoading(false);
-  }, [meeting.id, isOrganizer, isParticipant, canManageAttendance]);
+  }, [meeting.id, isOrganizer, isParticipant]);
 
   useEffect(() => {
     load();
   }, [load]);
-
-  useEffect(() => {
-    let active = true;
-    if (!isOrganizer && !isParticipant && !canManageAttendance) return;
-    setAttendanceLoading(true);
-    meetingAttendanceAPI
-      .get(meeting.id)
-      .then((response) => {
-        if (!active) return;
-        const rows = Array.isArray(response?.data) ? response.data : [];
-        setAttendance(rows);
-        setAttendanceDraft(
-          Object.fromEntries(
-            rows.map((row: any) => [
-              Number(row.user_id),
-              { status: row.status || "", note: row.note || "" },
-            ])
-          )
-        );
-      })
-      .catch((error) => {
-        if (active) setAttendanceError(error?.message || "Не удалось загрузить посещаемость");
-      })
-      .finally(() => {
-        if (active) setAttendanceLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [meeting.id, isOrganizer, isParticipant, canManageAttendance]);
 
   const handleRespond = async (response: RsvpResponse) => {
     setSaving(true);
     const ok = await respondRsvp(meeting.id, response);
     setSaving(false);
     if (ok) setData(await getMeetingRsvp(meeting.id));
-  };
-
-  const handleAttendanceSave = async () => {
-    const records = Object.entries(attendanceDraft)
-      .filter(([, value]) => value.status)
-      .map(([userId, value]) => ({
-        user_id: Number(userId),
-        status: value.status,
-        note: value.note.trim() || undefined,
-      }));
-    if (records.length === 0) {
-      setAttendanceError("Сначала отметьте статус хотя бы одного участника.");
-      return;
-    }
-    setAttendanceSaving(true);
-    setAttendanceError("");
-    setAttendanceSaved(false);
-    try {
-      await meetingAttendanceAPI.save(meeting.id, records);
-      const refreshed = await meetingAttendanceAPI.get(meeting.id);
-      setAttendance(Array.isArray(refreshed?.data) ? refreshed.data : []);
-      setAttendanceDraft(
-        Object.fromEntries(
-          (Array.isArray(refreshed?.data) ? refreshed.data : []).map((row: any) => [
-            Number(row.user_id),
-            { status: row.status || "", note: row.note || "" },
-          ])
-        )
-      );
-      setAttendanceSaved(true);
-    } catch (error: any) {
-      setAttendanceError(error?.message || "Не удалось сохранить посещаемость");
-    } finally {
-      setAttendanceSaving(false);
-    }
   };
 
   const handleExport = async () => {
@@ -245,105 +175,12 @@ export default function MeetingRsvp({ meeting, user }: Props) {
         </div>
       )}
 
-      {(isOrganizer || isParticipant || canManageAttendance) && (
-        <section className="mt-4 border-t border-gray-200 dark:border-gray-700 pt-3 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-              <i className="fas fa-user-check text-indigo-500 mr-1.5"></i>Фактическое присутствие
-            </h4>
-            {canManageAttendance && <span className="text-xs text-gray-500">Отметки сохраняются в истории встречи</span>}
-          </div>
-          {attendanceLoading ? (
-            <p className="text-xs text-gray-400">Загрузка отметок…</p>
-          ) : attendance.length === 0 ? (
-            <p className="text-xs text-gray-400">Список участников пуст.</p>
-          ) : (
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              {attendance.map((row: any) => {
-                const id = Number(row.user_id);
-                const draft = attendanceDraft[id] || { status: "", note: "" };
-                return (
-                  <div key={id} className="rounded-lg bg-gray-50 dark:bg-gray-800/70 p-2 space-y-1">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
-                      <span className="text-xs font-medium text-gray-700 dark:text-gray-200">{row.name}</span>
-                      {canManageAttendance ? (
-                        <select
-                          value={draft.status}
-                          onChange={(event) => {
-                            setAttendanceSaved(false);
-                            setAttendanceDraft((current) => ({
-                              ...current,
-                              [id]: { ...(current[id] || { status: "", note: "" }), status: event.target.value },
-                            }));
-                          }}
-                          className="rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-700 px-2 py-1 text-xs"
-                        >
-                          <option value="">Не отмечено</option>
-                          <option value="attended">Присутствовал</option>
-                          <option value="late">Опоздал</option>
-                          <option value="no_show">Не явился</option>
-                          <option value="excused">Отсутствовал по уважительной причине</option>
-                        </select>
-                      ) : (
-                        <span className="text-xs text-gray-500">
-                          {
-                            ({
-                              attended: "Присутствовал",
-                              late: "Опоздал",
-                              no_show: "Не явился",
-                              excused: "Уважительная причина",
-                            } as Record<string, string>)[row.status] || "Не отмечено"
-                          }
-                        </span>
-                      )}
-                    </div>
-                    {canManageAttendance && (
-                      <input
-                        value={draft.note}
-                        maxLength={500}
-                        onChange={(event) =>
-                          setAttendanceDraft((current) => ({
-                            ...current,
-                            [id]: { ...(current[id] || { status: "", note: "" }), note: event.target.value },
-                          }))
-                        }
-                        placeholder="Комментарий (необязательно)"
-                        className="w-full rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-700 px-2 py-1 text-xs"
-                      />
-                    )}
-                    {row.updated_at && (
-                      <p className="text-[11px] text-gray-400">
-                        Последняя отметка: {row.updated_by || "ответственный"} ·{" "}
-                        {new Date(row.updated_at).toLocaleString("ru-RU")}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {attendanceError && (
-            <p role="alert" className="text-xs text-red-600">
-              {attendanceError}
-            </p>
-          )}
-          {attendanceSaved && (
-            <p className="text-xs text-green-600">Посещаемость сохранена и добавлена в историю встречи.</p>
-          )}
-          {canManageAttendance && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={handleAttendanceSave}
-                disabled={attendanceSaving || attendanceLoading}
-                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-              >
-                {attendanceSaving ? "Сохранение…" : "Сохранить посещаемость"}
-              </button>
-            </div>
-          )}
-        </section>
-      )}
+      <MeetingAttendancePanel
+        meetingId={meeting.id}
+        organizerId={meeting.organizerId}
+        participantIds={meeting.participants ?? []}
+        user={user}
+      />
     </div>
   );
 }
