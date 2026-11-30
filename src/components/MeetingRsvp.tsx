@@ -34,6 +34,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
 
   const isOrganizer = Number(meeting.organizerId) === Number(user.id);
   const canExport = isOrganizer || user.role === "admin";
+  const canManageAttendance = isOrganizer || user.role === "admin" || user.role === "moderator";
   const isParticipant = (meeting.participants ?? []).some((p) => Number(p) === Number(user.id));
   const canRespond = !isOrganizer && isParticipant && meeting.status !== "cancelled" && meeting.status !== "completed";
 
@@ -143,7 +144,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
       </div>
     );
   }
-  if (!isOrganizer && !isParticipant) return null;
+  if (!isOrganizer && !isParticipant && !canManageAttendance) return null;
 
   const myResponse = data?.myResponse ?? null;
   const summary = data?.summary;
@@ -241,7 +242,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
             <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
               <i className="fas fa-user-check text-indigo-500 mr-1.5"></i>Фактическое присутствие
             </h4>
-            {isOrganizer && <span className="text-xs text-gray-500">Отметки сохраняются в истории встречи</span>}
+            {canManageAttendance && <span className="text-xs text-gray-500">Отметки сохраняются в истории встречи</span>}
           </div>
           {attendanceLoading ? (
             <p className="text-xs text-gray-400">Загрузка отметок…</p>
@@ -256,7 +257,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
                   <div key={id} className="rounded-lg bg-gray-50 dark:bg-gray-800/70 p-2 space-y-1">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
                       <span className="text-xs font-medium text-gray-700 dark:text-gray-200">{row.name}</span>
-                      {isOrganizer || user.role === "admin" || user.role === "moderator" ? (
+                      {canManageAttendance ? (
                         <select
                           value={draft.status}
                           onChange={(event) => {
@@ -280,7 +281,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
                         </span>
                       )}
                     </div>
-                    {(isOrganizer || user.role === "admin" || user.role === "moderator") && (
+                    {canManageAttendance && (
                       <input
                         value={draft.note}
                         maxLength={500}
