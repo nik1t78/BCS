@@ -52,6 +52,7 @@ type Page =
   | "profile"
   | "admin";
 
+// prettier-ignore
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [currentPage, setCurrentPage] = useState<Page>("dashboard");
