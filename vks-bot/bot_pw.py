@@ -310,7 +310,7 @@ class VkxBotPlaywright:
                     password_input = visible(password_selectors)
                     if password_input is not None:
                         break
-                    if any(page.locator(s).count() for s in challenge_selectors):
+                    if visible(challenge_selectors) is not None:
                         raise RuntimeError(
                             "SaluteJazz запросил MFA/CAPTCHA. Автоматический обход отключён; "
                             "завершите дополнительную проверку вручную."
@@ -329,7 +329,7 @@ class VkxBotPlaywright:
 
             deadline = time.time() + 45
             while time.time() < deadline:
-                if any(page.locator(s).count() for s in challenge_selectors):
+                if visible(challenge_selectors) is not None:
                     raise RuntimeError(
                         "SaluteJazz запросил MFA/CAPTCHA. Автоматический обход отключён; "
                         "завершите дополнительную проверку вручную."
