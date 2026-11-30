@@ -35,6 +35,7 @@ type MaintenanceRequest = {
     from_status?: RequestStatus | null;
     to_status: RequestStatus;
     comment?: string | null;
+    changes?: { label: string; from: string; to: string }[];
     created_at: string;
     changed_by?: { name: string };
   }[];
@@ -378,7 +379,14 @@ export default function RoomMaintenanceCenter({ isAdmin, rooms }: { isAdmin: boo
                                 ? ` ${requestStatusLabels[event.from_status] || event.from_status} →`
                                 : ""}
                               {requestStatusLabels[event.to_status] || event.to_status}
-                              {event.comment ? ` — ${event.comment}` : ""}
+                              {event.changes?.map((change, index) => (
+                                <span key={index}>
+                                  {" · "}{change.label}: {change.from} → {change.to}
+                                </span>
+                              ))}
+                              {event.comment && !event.changes?.some((change) => change.label === "Решение")
+                                ? ` — ${event.comment}`
+                                : ""}
                             </li>
                           ))}
                         </ul>
