@@ -111,7 +111,7 @@ class RoomController extends Controller
         }
 
         // Проверка конкретного интервала (для формы создания встречи)
-        $available = true;
+        $available = !$room->maintenance_blocked;
         if (!empty($validated['start_time']) && !empty($validated['end_time'])) {
             $from = $validated['start_time'];
             $to = $validated['end_time'];
@@ -348,6 +348,9 @@ class RoomController extends Controller
             }
             if ($cursor < $dayEnd) {
                 $free[] = ['start' => $cursor, 'end' => $dayEnd];
+            }
+            if ($room->maintenance_blocked) {
+                $free = [];
             }
 
             return [
