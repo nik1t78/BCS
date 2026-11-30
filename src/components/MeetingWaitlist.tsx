@@ -24,7 +24,8 @@ interface RoomOption {
 function localDateTimeValue(daysAhead = 1): string {
   const date = new Date();
   date.setDate(date.getDate() + daysAhead);
-  date.setMinutes(0, 0, 0);
+  if (daysAhead === 0) date.setHours(date.getHours() + 1, 0, 0, 0);
+  else date.setMinutes(0, 0, 0);
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
