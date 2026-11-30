@@ -173,7 +173,7 @@ docker compose up -d --build
 # 4. Инициализация базы (только при ПЕРВОМ запуске)
 docker compose exec backend php artisan migrate --force
 # вложения отдаются nginx напрямую из storage/app/public (storage:link не обязателен)
-docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# Только для локальной/тестовой базы; production-сидер заблокирован.
 docker compose exec backend php artisan config:cache
 docker compose exec backend php artisan route:cache
 
@@ -585,7 +585,7 @@ docker compose exec backend php artisan migrate --force
 ```bash
 docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
 # или просто (он вызывается из DatabaseSeeder по умолчанию):
-docker compose exec backend php artisan db:seed --force
+# Не запускайте демо-сидер в production.
 ```
 
 ### nginx: `[emerg] unknown log format "buffer=32k"` (контейнер vks-nginx в цикле Restarting)
