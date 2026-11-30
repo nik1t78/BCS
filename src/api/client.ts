@@ -413,6 +413,15 @@ export const rsvpAPI = {
     }),
 };
 
+export const meetingAttendanceAPI = {
+  get: (meetingId: string) => apiRequest(`/meetings/${meetingId}/attendance`),
+  save: (meetingId: string, records: { user_id: number; status: string; note?: string }[]) =>
+    apiRequest(`/meetings/${meetingId}/attendance`, {
+      method: "PUT",
+      body: JSON.stringify({ records }),
+    }),
+};
+
 // NOTIFICATIONS API
 export const notificationsAPI = {
   /**
