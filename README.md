@@ -276,7 +276,7 @@ Compose сразу выдаст понятную ошибку вместо HTTP 
   ```bash
   docker compose run --rm --no-deps backend-assets
   docker compose exec backend php artisan migrate --force
-  docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+  # Не запускать на production: демо-сидер заблокирован. Для локального теста см. DOCS.md.
   docker compose exec backend php artisan optimize
   ```
 - **Права на storage** (см. пункт 5 ниже). Точную причину всегда показывает лог:
