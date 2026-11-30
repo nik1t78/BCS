@@ -504,13 +504,13 @@ function CreateMeetingForm({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа видеосвязи</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Платформа видеосвязи
+          </label>
           <select
             value={formData.vksProvider ?? "salutejazz"}
             disabled={editing}
-            onChange={(e) =>
-              setFormData({ ...formData, vksProvider: e.target.value as Meeting["vksProvider"] })
-            }
+            onChange={(e) => setFormData({ ...formData, vksProvider: e.target.value as Meeting["vksProvider"] })}
             className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500 disabled:opacity-60"
           >
             <option value="salutejazz">SaluteJazz</option>
