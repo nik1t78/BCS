@@ -56,7 +56,7 @@ class VerifyDatabaseBackup extends Command
 
         $hasDumpFooter = false;
         while (($line = gzgets($stream)) !== false) {
-            if (stripos($line, 'Dump completed') !== false) {
+            if (stripos($line, 'BCS backup completed') !== false || stripos($line, 'Dump completed') !== false) {
                 $hasDumpFooter = true;
             }
         }
