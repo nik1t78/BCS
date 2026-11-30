@@ -224,31 +224,25 @@ lint → format check → typecheck → build (+ тесты бэкенда).
 
 ## 4. Демо-доступы и тестовые данные
 
-Сид `backend/database/seeders/VksDatabaseSeeder.php` идемпотентен (повторный запуск
-обновляет записи, а не падает) и создаёт 4 пользователей и несколько демонстрационных
-конференций (стендап, планёрка, ретроспектива и др.):
+Сид `backend/database/seeders/VksDatabaseSeeder.php` предназначен только для development/test:
+он создаёт демонстрационные учётные записи и примеры конференций. В production сидер
+автоматически пропускается и не создаёт/не перезаписывает пользователей.
 
 | Роль          | Логин       | Пароль       | Отдел | Должность |
-| ------------- | ----------- | ------------ | ----- | --------- |
+| ------------- | ------------ | ------------ | ----- | --------- |
 | 👑 Администратор | `admin`     | `admin123`   | IT | Системный администратор |
 | 🔧 Модератор  | `sidorov`   | `sidorov123` | HR | HR Manager |
 | 👤 Пользователь | `ivanov`    | `ivanov123`  | Разработка | Frontend Developer |
 | 👤 Пользователь | `petrova`   | `petrova123` | Менеджмент | Project Manager |
 
-⚠️ **Важно:** актуальные доступы — только из таблицы выше (пароль = логин + `123`).
-Старые схемы (`vks_2026`, демо-аккаунты вида `admin@vks.local`, `user123`, `mod123`)
-из устаревших инструкций **больше не действуют**. Если при входе получаете 422
-«Неверный логин или пароль» — выполните заново сидирование (п.7 инструкции раздела 8):
-`docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force`
-— оно перезапишет корректные bcrypt-хэши.
+⚠️ **Эти пароли разрешены только в локальной демонстрационной/тестовой среде. Не используйте
+их в production.** В production не запускайте демо-сидер и команду `vks:reset-passwords`.
+Для первого администратора на новой production-базе используйте защищённую интерактивную
+команду `php artisan vks:admin-bootstrap`; инструкция: [docs/PRODUCTION-ADMIN-BOOTSTRAP-RU.md](docs/PRODUCTION-ADMIN-BOOTSTRAP-RU.md).
+Если администратор уже существует, меняйте пароль через штатную административную процедуру.
 
-В продакшене смените пароли (Админка → пользователи) и включите политику смены
-пароля при первом входе (`must_change_password`). Регистрация новых сотрудников —
-через приложение или Админ-панель.
-
-**Как начать работу после чистого запуска:** откройте `http://IP-сервера/`, войдите
-под `admin`, создайте первую встречу (Календарь → «Создать»), пригласите участников,
-проверьте in-app уведомление; при необходимости добавьте пользователей в Админ-панели.
+**Как начать работу после чистого тестового запуска:** используйте демо-аккаунт только
+в development/test, сразу смените пароль и проверьте in-app уведомления.
 
 ---
 
@@ -494,9 +488,11 @@ docker compose up -d --build
 # 6. Дождаться запуска mysql (STATUS = healthy), проверить:
 docker compose ps
 
-# 7. Миграции + демо-данные (пароли login+123):
+# 7. Миграции:
 docker compose exec backend php artisan migrate --force
-docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# Только для чистой development/test базы — демо-данные:
+# docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# В production демо-сидер автоматически пропускается; первый admin: vks:admin-bootstrap
 
 # 8. Кэши конфигурации и маршрутов (команду storage:link НЕ выполнять — не нужна):
 docker compose exec backend php artisan config:cache
@@ -526,14 +522,12 @@ New-NetFirewallRule -DisplayName 'VKS web' -Direction Inbound -Protocol TCP -Loc
 таблицы `users`). В текущем коде дубль убран. Если ошибка появилась на вашей машине:
 
 ```powershell
-# вариант А — данные не нужны, пересоздать базу с нуля (самый чистый):
-docker compose down -v          # удалит том mysql_data и все контейнеры
-docker compose up -d --build
-# дождаться "healthy" mysql (docker compose ps), затем:
-docker compose exec backend php artisan migrate --force
-docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# Не используйте docker compose down -v: это удаляет volumes и может уничтожить БД.
+# Сначала сделайте и проверьте резервную копию, затем диагностируйте состояние
+# миграции на копии базы. Не удаляйте запись из migrations в production без
+# проверки схемы и согласованного плана восстановления.
 
-# вариант Б — сохранить данные: удалить только запись о зависшей миграции и продолжить
+# Если требуется сохранить данные, сначала проверьте статус миграций:
 docker compose exec backend php artisan migrate:status
 docker compose exec mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" vks_schedule \
   -e "delete from migrations where migration='2024_01_01_000000_create_vks_tables';"
@@ -551,38 +545,30 @@ docker compose exec backend php artisan migrate --force
 
 ### Вход: 422 «Неверный логин или пароль» при правильном пароле
 
-Частые причины и решения (по порядку):
+Частые причины и решения:
 
-1. **Сид не запускался после создания базы** (например, база была пересоздана) —
-   таблицы есть, пользователей нет:
+1. **Пользователей нет в новой production-базе:** не запускайте демо-сидер.
+   Если администраторов ещё нет, выполните интерактивное создание первого admin:
    ```powershell
-   docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+   docker compose exec backend php artisan vks:admin-bootstrap
    ```
-2. **База «старой» версии** с двойным bcrypt-хэшем или забытым паролем — безопасная
-   починка без потери остальных данных (перезапишет только пароли демо-аккаунтов):
-   ```powershell
-   docker compose exec backend php artisan vks:reset-passwords
-   # или для одного аккаунта:
-   docker compose exec backend php artisan vks:reset-passwords --login=admin
-   ```
+2. **Старая или повреждённая учётная запись:** используйте сброс пароля через
+   существующую административную процедуру. Команда `vks:reset-passwords`
+   предназначена только для development/test и запрещена в production.
 3. **Лимит попыток входа** (10/мин на IP+логин) — подождите минуту; ответ сервера
    при этом 429 «Слишком много попыток входа».
-4. **Проверка, что хэш в базе корректный**:
-   ```powershell
-   docker compose exec backend php artisan tinker --execute="var_dump(\Illuminate\Support\Facades\Hash::check('admin123', \App\Models\User::where('login','admin')->value('password')));"
-   ```
-   `bool(true)` — пароль верный, проблема в кэше браузера (Ctrl+F5).
+4. **Проверка хэша:** поручите администратору проверить состояние учётной записи через
+   штатные средства, не выводя пароли и хэши в общие логи или чаты.
 
 Логин регистронезависимый: `Admin` = `admin`.
 
-### `Target class [Database\Seeders\VksDemoSeeder] does not exist`
+### `Target class [Database\\Seeders\\VksDemoSeeder] does not exist`
 
-Такого сидера нет — правильное имя класса `VksDatabaseSeeder`:
+Такого сидера нет — правильный класс `VksDatabaseSeeder`. Демонстрационные данные
+разрешено загружать только в development/test и только на чистую тестовую базу:
 
 ```bash
 docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
-# или просто (он вызывается из DatabaseSeeder по умолчанию):
-docker compose exec backend php artisan db:seed --force
 ```
 
 ### nginx: `[emerg] unknown log format "buffer=32k"` (контейнер vks-nginx в цикле Restarting)
@@ -916,18 +902,14 @@ php artisan optimize / optimize:clear  # кеш config/route/view
   «Предстоящие/Прошедшие» в `UserPanel` тоже использовал локальные часы браузера, тогда
   как серверная валидация создания смотрит на московское время. База единого времени —
   серверные часы (синхронизация при загрузке панели и каждые 5 минут).
-- **Бот ВКС / автопилот ссылок**: `VKSBOT_AUTO=true` по умолчанию в docker-compose и прокинут
-  в backend/queue/scheduler; значения читаются через `config()` (работает после `config:cache`).
-  При невыпущенном контейнере бота (`VKSBOT_EXPECTED=false`) задача `CreateVksLinkJob` мгновенно
-  записывает локальную ссылку вместо таймаута ~120 с и ретраев — новые встречи всегда получают
-  ссылку, дневник в админке («Бот ВКС») перестаёт быть пустым.
-- **«Дневник ВКС-бота» пустой**: два исправления. (1) В режиме без бота `CreateVksLinkJob`
-  записывал локальную ссылку молча, без строки в `bot_logs` — теперь каждая генерация ссылки
-  фиксируется в дневнике (success=true, trigger=queue). (2) Команда `vks:autopilot` при
-  `VKSBOT_EXPECTED=false` завершалась сразу и не ставила в очередь старые встречи без ссылок —
-  теперь в этом режиме она проходит по всем будущим встречам без ссылки и заполняет их
-  локальными ссылками (с записью в дневник). Примечание: вкладка «ВКС-бот» по умолчанию
-  показывает фильтр «за сегодня» — записи прошлых дней видны только с выключенным фильтром.
+- **Бот ВКС / автопилот ссылок**: `VKSBOT_AUTO=true` включает постановку задач создания
+  ссылок в очередь. Основной движок — Playwright с корпоративной авторизацией SaluteJazz и
+  persistent Chromium-профилем в отдельном Docker volume. Если бот выключен, недоступен или
+  авторизация не пройдена, встреча остаётся без ссылки со статусом ошибки; фиктивная ссылка
+  не создаётся. Настройте `VKSBOT_EXPECTED=true`, локальные секреты и профиль бота.
+- **«Дневник ВКС-бота» пустой**: проверьте, что профиль bot запущен, `BOT_TOKENS` совпадает
+  в backend и vks-bot, очередь работает, а в логах нет ошибок SaluteJazz. Запись об ошибке
+  создания сохраняется в `bot_logs`; фильтр «за сегодня» можно снять для просмотра истории.
 - **`/api/tv/{room}/next` отдавал 500 при наличии повторяющихся встреч**: контроллер
   `TvScreenController` передавал в `RecurrenceService::occursOn()` строку (`toDateString()`)
   вместо объекта `CarbonImmutable`, из-за чего возникал TypeError внутри замыкания map().
