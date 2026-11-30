@@ -24,13 +24,18 @@ config([
     'services.yandex_telemost.waiting_room_level' => 'ORGANIZATION',
 ]);
 $captured = null;
-Http::fake(function (Request $request) use (&$captured) {
-    $captured = [
-        'method' => $request->method(), 'url' => $request->url(),
-        'authorization' => implode(', ', (array) $request->header('Authorization')),
-        'data' => $request->data(),
-    ];
-    return Http::response(['id' => 'ci-meeting-123', 'join_url' => 'https://telemost.yandex.ru/j/ci-meeting-123'], 201);
+$requestCount = 0;
+Http::fake(function (Request $request) use (&$captured, &$requestCount) {
+    $requestCount++;
+    if ($requestCount === 1) {
+        $captured = [
+            'method' => $request->method(), 'url' => $request->url(),
+            'authorization' => implode(', ', (array) $request->header('Authorization')),
+            'data' => $request->data(),
+        ];
+        return Http::response(['id' => 'ci-meeting-123', 'join_url' => 'https://telemost.yandex.ru/j/ci-meeting-123'], 201);
+    }
+    return Http::response(['id' => 'bad', 'join_url' => 'https://attacker.example/j/bad'], 201);
 });
 $result = (new YandexTelemostClient())->create('Тестовая ВКС');
 assertTelemost(!empty($result['ok']), 'successful API response creates a Telemost result');
@@ -46,7 +51,6 @@ assertTelemost(
     && ($result['external_id'] ?? null) === 'ci-meeting-123',
     'response stores validated Telemost join URL and meeting id'
 );
-Http::fake(fn () => Http::response(['id' => 'bad', 'join_url' => 'https://attacker.example/j/bad'], 201));
 $invalid = (new YandexTelemostClient())->create('Invalid link fixture');
 assertTelemost(empty($invalid['ok']), 'untrusted join URL host is rejected');
 config(['services.yandex_telemost.token' => '']);
