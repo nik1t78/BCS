@@ -7,8 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RoomMaintenanceEvent extends Model
 {
+    protected $casts = ['changes' => 'array'];
+
     protected $fillable = [
-        'maintenance_request_id', 'changed_by', 'from_status', 'to_status', 'comment',
+        'maintenance_request_id', 'changed_by', 'from_status', 'to_status', 'comment', 'changes',
     ];
 
     public function request(): BelongsTo
