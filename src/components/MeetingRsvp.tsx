@@ -3,6 +3,7 @@ import { Meeting, User, RsvpData, RsvpResponse } from "../types";
 import { getMeetingRsvp, respondRsvp } from "../store-api";
 import MeetingAttendancePanel from "./MeetingAttendancePanel";
 import MeetingReadinessChecklist from "./MeetingReadinessChecklist";
+import MeetingTransferPanel from "./MeetingTransferPanel";
 
 const OPTIONS: { value: RsvpResponse; label: string; icon: string; activeCls: string }[] = [
   { value: "yes", label: "Приду", icon: "fa-check", activeCls: "bg-green-600 text-white border-green-600" },
@@ -138,6 +139,12 @@ export default function MeetingRsvp({ meeting, user }: Props) {
         user={user}
       />
       <MeetingReadinessChecklist meetingId={meeting.id} />
+      <MeetingTransferPanel
+        meetingId={meeting.id}
+        organizerId={meeting.organizerId}
+        status={meeting.status}
+        user={user}
+      />
     </div>
   );
 }
