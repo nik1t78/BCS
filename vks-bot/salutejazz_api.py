@@ -42,7 +42,9 @@ def _sdk_secret() -> dict:
     except Exception as exc:
         raise SaluteJazzApiError("SALUTEJAZZ_SDK_KEY имеет неверный Base64/JSON формат.") from exc
 
-    key = secret.get("key") if isinstance(secret, dict) else None
+    if not isinstance(secret, dict):
+        raise SaluteJazzApiError("SDK-ключ должен содержать JSON-объект.")
+    key = secret.get("key")
     if not isinstance(secret.get("projectId"), str) or not isinstance(key, dict):
         raise SaluteJazzApiError("В SDK-ключе отсутствуют projectId или key.")
     required = ("kty", "crv", "kid", "d", "x", "y")
