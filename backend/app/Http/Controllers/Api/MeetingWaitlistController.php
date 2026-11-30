@@ -80,14 +80,17 @@ class MeetingWaitlistController extends Controller
             abort(422, 'Предлагаемое время должно быть в будущем.');
         }
 
-        $room = Room::query()->findOrFail($data['proposed_room_id']);
-        abort_unless($room->is_active && !$room->maintenance_blocked, 422,
-            'Предложенная переговорная недоступна.');
-        $this->assertRoomIntervalAvailable($room, $data, (int) $waitlist->participant_count);
-
+        // Serialize competing offers for the same room: lock the room row and
+        // re-check its schedule/occupancy inside the transaction, not before it.
         $updated = DB::transaction(function () use ($waitlist, $data, $request) {
             $locked = MeetingWaitlistRequest::query()->lockForUpdate()->findOrFail($waitlist->id);
             abort_unless($locked->status === 'waiting', 409, 'Заявка уже обработана.');
+
+            $room = Room::query()->lockForUpdate()->findOrFail($data['proposed_room_id']);
+            abort_unless($room->is_active && !$room->maintenance_blocked, 422,
+                'Предложенная переговорная недоступна.');
+            $this->assertRoomIntervalAvailable($room, $data, (int) $locked->participant_count);
+
             $locked->update($data + [
                 'status' => 'offered',
                 'offered_by' => $request->user()->id,
