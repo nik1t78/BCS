@@ -50,7 +50,7 @@ class MeetingWaitlistController extends Controller
 
         if (!empty($data['room_id'])) {
             $room = Room::query()->findOrFail($data['room_id']);
-            abort_unless($room->is_active, 422, 'Выбранная переговорная отключена.');
+            abort_unless($room->is_active && !$room->maintenance_blocked, 422, 'Выбранная переговорная отключена или заблокирована на обслуживание.');
             if ($room->capacity && (int) $data['participant_count'] > (int) $room->capacity) {
                 abort(422, 'В выбранной переговорной недостаточно мест для указанного числа участников.');
             }
