@@ -600,8 +600,9 @@ class MeetingController extends Controller
             'tags.*' => 'integer|exists:tags,id',
         ]);
 
-        if (array_key_exists('room', $validated)) {
-            $this->validateRoomAccess($request, $validated['room']);
+        $scheduleOrRoomChanged = array_intersect(['room', 'date', 'start_time', 'end_time'], array_keys($validated)) !== [];
+        if ($scheduleOrRoomChanged) {
+            $this->validateRoomAccess($request, $validated['room'] ?? $meeting->room);
         }
 
         $tags = $validated['tags'] ?? null;
@@ -1016,18 +1017,25 @@ class MeetingController extends Controller
         if ($roomName === null || trim($roomName) === '') {
             return;
         }
+
+        $room = Room::where('name', trim($roomName))->first();
+        if (!$room) {
+            return; // Свободный текст в поле room сохраняет прежнюю совместимость.
+        }
+
+        if (!$room->is_active) {
+            abort(422, 'Эта переговорная отключена и недоступна для новых бронирований');
+        }
+        if ($room->maintenance_blocked) {
+            abort(422, 'Эта переговорная временно заблокирована из-за неисправности оборудования: '
+                . ($room->maintenance_reason ?: 'идёт обслуживание'));
+        }
+
         $user = $request->user();
-        if ($user->isAdmin() || $user->isModerator()) {
+        if ($user->isAdmin() || $user->isModerator() || !$room->department_id) {
             return;
         }
-        $room = Room::where('name', $roomName)->first();
-        // Свободный текст в поле room (не из справочника) разрешаем как раньше
-        if (!$room || !$room->department_id) {
-            return;
-        }
-        // Сопоставление: department_id комнаты может храниться как числовой id
-        // или совпадать с названием отдела пользователя. Таблицы departments в
-        // схеме нет — сверяем напрямую значения (число↔число, строка↔строка).
+
         $userDept = trim((string) ($user->department ?? ''));
         $roomDept = trim((string) $room->department_id);
         $matches = $userDept !== ''
