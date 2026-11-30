@@ -3,9 +3,10 @@
 
 Запуск:  uvicorn server:app --host 0.0.0.0 --port 8090   (или python server.py)
 
-Движок браузера выбирается переменной окружения VKSBOT_ENGINE:
-  playwright (по умолчанию) — bot_pw.VkxBotPlaywright, вход на сайт без логина;
-  selenium                  — старый движок bot.VkxBot (запасной вариант).
+Основной движок — Playwright (bot_pw.VkxBotPlaywright): корпоративная авторизация
+SaluteJazz, persistent Chromium-профиль и сохранение SSO cookies.
+Старый Selenium-движок можно выбрать через VKSBOT_ENGINE=selenium только для
+обратной совместимости; для корпоративного SSO используйте Playwright.
 
 Эндпоинты:
   GET  /health           -> {"ok": true}
