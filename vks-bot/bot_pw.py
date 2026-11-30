@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-VKS-бот (Playwright): автоматически заходит на https://salutejazz.ru/calls/create
-без логина, вводит название встречи и имя организатора, получает готовую ссылку.
+VKS-бот (Playwright): входит в корпоративный аккаунт SaluteJazz при необходимости,
+использует постоянный Chromium-профиль для сохранения SSO cookies, создаёт встречу
+и возвращает только фактически полученную ссылку.
 
-Публичный API идентичен bot.py (Selenium), поэтому server.py может выбирать
-движок через переменную окружения VKSBOT_ENGINE=playwright|selenium
-(по умолчанию — playwright; Selenium остаётся как запасной).
+Playwright — основной движок. Старый Selenium-модуль оставлен для обратной
+совместимости, но не обеспечивает persistent SSO-профиль; для корпоративной
+авторизации используйте VKSBOT_ENGINE=playwright.
 
 Запуск напрямую (отладка одного создания):
     python bot_pw.py --title "Планёрка" --name "Иван Петров" [--headful]
@@ -29,8 +30,8 @@ LINK_RE = re.compile(r"https://salutejazz\.ru/calls/[A-Za-z0-9_-]+(?:\?[^\s\"'<]
 
 # Таймауты и повторы. 45_000ms не всегда хватает через корпоративный NAT/SSL:
 # раньше одна неудачная попытка приводила к «бот не вернул ссылку» и встрече
-# без ссылки. Теперь goto идёт с повторами, wait_until="load" (SPA на
-# domcontentloaded ещё рисует форму), а общий timeout берём из env.
+# без ссылки. Теперь goto идёт с повторами и wait_until="domcontentloaded"; SPA-форму
+# дополнительно ожидаем отдельным циклом. Общий timeout берём из env.
 GOTO_TIMEOUT_MS = int(os.getenv("VKSBOT_GOTO_TIMEOUT_MS", "90000"))
 GOTO_ATTEMPTS = int(os.getenv("VKSBOT_GOTO_ATTEMPTS", "3"))
 CREATE_TIMEOUT_S = int(os.getenv("VKSBOT_TIMEOUT", "120"))
