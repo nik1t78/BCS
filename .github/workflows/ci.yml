@@ -195,6 +195,8 @@ jobs:
           python-version: '3.12'
       - name: Compile bot modules
         run: python -m compileall -q vks-bot
+      - name: Test SaluteJazz corporate login URL validation
+        run: python vks-bot/tests/test_auth_config.py
       - name: Validate backend entrypoint
         run: sh -n backend/docker-entrypoint.sh
 
