@@ -533,6 +533,14 @@ export const templatesAPI = {
     }),
 };
 
+// MEETING WAITLIST API
+export const meetingWaitlistAPI = {
+  getAll: () => apiRequest("/meeting-waitlist"),
+  create: (data: Record<string, unknown>) =>
+    apiRequest("/meeting-waitlist", { method: "POST", body: JSON.stringify(data) }),
+  cancel: (id: number) => apiRequest(`/meeting-waitlist/${id}`, { method: "DELETE" }),
+};
+
 // MEETING HISTORY API
 export const meetingHistoryAPI = {
   getByMeeting: (meetingId: string) => apiRequest(`/meetings/${meetingId}/history`),
