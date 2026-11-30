@@ -94,17 +94,11 @@ class RoomMaintenanceController extends Controller
     private function ensureRoomRequestAccess(Request $request, Room $room): void
     {
         $user = $request->user();
-        if ($user->isAdminOrModerator() || !$room->department_id) {
-            return;
-        }
-
-        $userDepartment = trim((string) ($user->department ?? ''));
-        $roomDepartment = trim((string) $room->department_id);
-        $matches = $userDepartment !== ''
-            && ($userDepartment === $roomDepartment
-                || (is_numeric($userDepartment) && (int) $userDepartment === (int) $roomDepartment));
-
-        if (!$matches) {
+        if (!RoomMaintenancePolicy::canRequestRoom(
+            $user->isAdminOrModerator(),
+            $user->department,
+            $room->department_id
+        )) {
             abort(403, 'Нельзя создать заявку для переговорной другого подразделения');
         }
     }
