@@ -7,7 +7,7 @@ function Write-Log($Message) { Add-Content -Path $LogFile -Value "$(Get-Date -Fo
 Set-Location $ProjectRoot
 $destinationFile = Join-Path $PSScriptRoot 'backup-destination.txt'
 $destination = if (Test-Path $destinationFile) { (Get-Content $destinationFile -Raw).Trim() } else { '' }
-if ([string]::IsNullOrWhiteSpace($destination)) { Write-Log 'External backup destination is not configured; skipped.'; exit 0 }
+if ([string]::IsNullOrWhiteSpace($destination)) { Write-Log 'ERROR: external backup destination is not configured. Local Docker-volume backups are unaffected; set ops\\windows\\backup-destination.txt to a separate disk or NAS path.'; exit 2 }
 if (-not (Test-Path $destination)) { New-Item -ItemType Directory -Force -Path $destination | Out-Null }
 
 # Run a fresh backup here too: if the machine was powered off at the Laravel
