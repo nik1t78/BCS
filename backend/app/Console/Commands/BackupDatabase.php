@@ -15,6 +15,8 @@ class BackupDatabase extends Command
 
     public function handle(): int
     {
+        // SQL dump, credentials file and archive contain sensitive data.
+        umask(0077);
         $dir = storage_path('app/backups');
         if (!is_dir($dir) && !mkdir($dir, 0770, true) && !is_dir($dir)) {
             return $this->backupFailed('Не удалось создать каталог резервных копий.');
