@@ -91,6 +91,24 @@ class RoomMaintenanceController extends Controller
         return response()->json(['data' => $query->limit(250)->get()]);
     }
 
+    private function ensureRoomRequestAccess(Request $request, Room $room): void
+    {
+        $user = $request->user();
+        if ($user->isAdminOrModerator() || !$room->department_id) {
+            return;
+        }
+
+        $userDepartment = trim((string) ($user->department ?? ''));
+        $roomDepartment = trim((string) $room->department_id);
+        $matches = $userDepartment !== ''
+            && ($userDepartment === $roomDepartment
+                || (is_numeric($userDepartment) && (int) $userDepartment === (int) $roomDepartment));
+
+        if (!$matches) {
+            abort(403, 'Нельзя создать заявку для переговорной другого подразделения');
+        }
+    }
+
     public function requestStore(Request $request)
     {
         $data = $request->validate([
@@ -100,6 +118,7 @@ class RoomMaintenanceController extends Controller
             'description' => ['nullable', 'string', 'max:4000'],
             'priority' => ['nullable', Rule::in(['low', 'normal', 'high', 'urgent'])],
         ]);
+        $this->ensureRoomRequestAccess($request, Room::findOrFail($data['room_id']));
         $data['requested_by'] = $request->user()->id;
         $data['status'] = 'open';
         $item = RoomMaintenanceRequest::create($data);
@@ -131,7 +150,7 @@ class RoomMaintenanceController extends Controller
     public function requestUpdate(Request $request, RoomMaintenanceRequest $maintenanceRequest)
     {
         $data = $request->validate([
-            'assigned_to' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
+            'assigned_to' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
             'status' => ['sometimes', 'required', Rule::in(['open', 'in_progress', 'resolved', 'rejected'])],
             'priority' => ['sometimes', 'required', Rule::in(['low', 'normal', 'high', 'urgent'])],
             'resolution' => ['sometimes', 'nullable', 'string', 'max:4000'],
