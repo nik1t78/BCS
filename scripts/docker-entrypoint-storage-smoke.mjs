@@ -38,6 +38,7 @@ try {
     "storage/framework/views",
     "storage/logs",
     "storage/app/heartbeat",
+    "storage/app/backups",
     "storage/app/public",
     "storage/app/private",
     "bootstrap/cache",
