@@ -132,7 +132,7 @@ docker compose exec backend php artisan migrate --force
 docker compose exec backend php artisan storage:link --force
 ```
 
-Не запускайте сидер на рабочей базе без необходимости: `VksDatabaseSeeder` создаёт демонстрационные учётные записи со стандартными паролями и примеры конференций. Для чистой тестовой установки его можно запустить отдельно, после чего сразу сменить все пароли.
+Демо-сидер `VksDatabaseSeeder` разрешён только вне production: он создаёт тестовые учётные записи с известными паролями и демонстрационные встречи. Для production не запускайте `db:seed`. Создайте первого администратора интерактивно: `docker compose exec backend php artisan vks:admin-bootstrap` (логин и уникальный пароль вводятся в консоли; пароль не выводится).
 
 ВАЖНО: весь бэкенд (код + vendor composer) живёт ВНУТРИ docker-образа — bind-mount `./backend` в `docker-compose.yml` удалён. Правки PHP-кода на хосте применяются после `docker compose up -d --build backend queue scheduler`.
 
@@ -162,7 +162,7 @@ npm install
 npm run dev
 ```
 
-### Демо-доступы (после сидинга)
+### Демо-доступы (только локальная разработка / тестовая база)
 
 | Роль          | Логин       | Пароль         |
 | ------------- | ----------- | -------------- |
