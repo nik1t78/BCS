@@ -82,18 +82,21 @@ class MeetingWaitlistController extends Controller
 
         // Use the same MySQL advisory lock as MeetingController::withRoomReservation.
         // A row lock on rooms alone would not serialize against ordinary booking requests.
-        $roomName = trim((string) $room->name);
+        $roomForLock = Room::query()->findOrFail($data['proposed_room_id']);
+        $roomName = trim((string) $roomForLock->name);
         $lockName = 'bcs_room_' . substr(hash('sha256', mb_strtolower($roomName)), 0, 48);
         $lock = DB::selectOne('SELECT GET_LOCK(?, 10) AS acquired', [$lockName]);
         abort_unless((int) ($lock->acquired ?? 0) === 1, 409,
             'Не удалось зарезервировать переговорную из-за параллельного запроса. Повторите попытку.');
 
         try {
-            $updated = DB::transaction(function () use ($waitlist, $data, $request) {
+            $updated = DB::transaction(function () use ($waitlist, $data, $request, $roomName) {
                 $locked = MeetingWaitlistRequest::query()->lockForUpdate()->findOrFail($waitlist->id);
                 abort_unless($locked->status === 'waiting', 409, 'Заявка уже обработана.');
 
                 $room = Room::query()->lockForUpdate()->findOrFail($data['proposed_room_id']);
+                abort_unless(mb_strtolower(trim((string) $room->name)) === mb_strtolower($roomName), 409,
+                    'Название переговорной изменилось. Повторите предложение.');
                 abort_unless($room->is_active && !$room->maintenance_blocked, 422,
                     'Предложенная переговорная недоступна.');
                 $this->assertRoomIntervalAvailable($room, $data, (int) $locked->participant_count);
