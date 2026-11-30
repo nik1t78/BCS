@@ -14,6 +14,7 @@ import argparse
 import json
 import logging
 import os
+from pathlib import Path
 import random
 import re
 import string
@@ -24,6 +25,8 @@ from datetime import datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 
 CREATE_URL = os.getenv("VKSBOT_CREATE_URL", "https://salutejazz.ru/calls/create")
+LOGIN_URL = os.getenv("SALUTEJAZZ_LOGIN_URL", "").strip()
+PROFILE_DIR = os.getenv("VKSBOT_PROFILE_DIR", "/var/lib/vks-bot/profile")
 LINK_RE = re.compile(r"https://salutejazz\.ru/calls/[A-Za-z0-9_-]+(?:\?[^\s\"'<]*)?")
 
 # Таймауты и повторы. 45_000ms не всегда хватает через корпоративный NAT/SSL:
@@ -135,21 +138,31 @@ class VkxBotPlaywright:
         # Держим Chromium запущенным между запросами: холодный запуск браузера
         # раньше происходил при каждом создании ВКС и занимал заметную часть времени.
         self._pw = None
-        self._browser = None
+        self._context = None
 
-    def _get_browser(self):
-        """Лениво запускает Chromium один раз и переиспользует его."""
-        if self._browser is not None:
+    def _get_context(self):
+        """Запускает Chromium с постоянным профилем: cookies/SSO переживают задачи и рестарты."""
+        if self._context is not None:
             try:
-                if self._browser.is_connected():
-                    return self._browser
+                browser = self._context.browser
+                if browser is None or browser.is_connected():
+                    return self._context
             except Exception:
                 pass
-            self._browser = None
+            self._context = None
         if self._pw is None:
             self._pw = sync_playwright().start()
+        Path(PROFILE_DIR).mkdir(parents=True, exist_ok=True)
         launch_kwargs = dict(
             headless=self.headless,
+            locale="ru-RU",
+            viewport={"width": 1280, "height": 900},
+            user_agent=(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/126.0 Safari/537.36"
+            ),
+            permissions=[],
             args=[
                 "--no-sandbox",
                 "--disable-dev-shm-usage",
@@ -168,19 +181,19 @@ class VkxBotPlaywright:
             launch_kwargs["executable_path"] = channel
         else:
             log.warning("Системный Chromium не найден — используется браузер Playwright")
-        self._browser = self._pw.chromium.launch(**launch_kwargs)
-        log.info("Chromium запущен и готов к повторному использованию")
-        return self._browser
+        self._context = self._pw.chromium.launch_persistent_context(PROFILE_DIR, **launch_kwargs)
+        log.info("Chromium запущен с постоянным профилем %s", PROFILE_DIR)
+        return self._context
 
     def close(self):
-        """Корректно закрывает постоянный браузер при остановке сервиса."""
+        """Закрывает постоянный браузер при остановке сервиса."""
         with self._lock:
             try:
-                if self._browser is not None:
-                    self._browser.close()
+                if self._context is not None:
+                    self._context.close()
             except Exception:
                 pass
-            self._browser = None
+            self._context = None
             try:
                 if self._pw is not None:
                     self._pw.stop()
@@ -224,6 +237,115 @@ class VkxBotPlaywright:
             time.sleep(0.3)
         return None, None
 
+    def _login_if_needed(self, page):
+        """Корпоративный вход email -> password; MFA/CAPTCHA не обходятся."""
+        email = os.getenv("SALUTEJAZZ_EMAIL", "").strip()
+        password = os.getenv("SALUTEJAZZ_PASSWORD", "")
+
+        def visible(selectors):
+            for selector in selectors:
+                try:
+                    locator = page.locator(selector).first
+                    if locator.count() and locator.is_visible():
+                        return locator
+                except Exception:
+                    continue
+            return None
+
+        email_selectors = [
+            "input[type='email']", "input[autocomplete='username']",
+            "input[name*='email' i]", "input[placeholder*='почт' i]",
+            "input[placeholder*='email' i]",
+        ]
+        password_selectors = [
+            "input[type='password']", "input[autocomplete='current-password']",
+            "input[name*='password' i]",
+        ]
+        challenge_selectors = [
+            "input[autocomplete='one-time-code']", "input[name*='otp' i]",
+            "iframe[src*='captcha' i]", "iframe[title*='captcha' i]",
+        ]
+
+        email_input = visible(email_selectors)
+        password_input = visible(password_selectors)
+
+        if email_input is None and password_input is None:
+            try:
+                cta = page.locator("a[href*='login' i], a[href*='auth' i], button").filter(
+                    has_text=re.compile(r"войти в аккаунт|авторизац|sign in|log in", re.I)
+                ).first
+                if cta.count() and cta.is_visible():
+                    cta.click(timeout=5000)
+                    page.wait_for_timeout(700)
+                    email_input = visible(email_selectors)
+                    password_input = visible(password_selectors)
+            except Exception:
+                pass
+
+        if email_input is None and password_input is None:
+            body = ""
+            try:
+                body = page.locator("body").inner_text(timeout=2000).lower()
+            except Exception:
+                pass
+            if any(word in body for word in ("войдите в аккаунт", "требуется авторизация", "sign in to continue")):
+                raise RuntimeError(
+                    "SaluteJazz требует вход, но форма корпоративной авторизации не распознана. "
+                    "Проверьте SALUTEJAZZ_LOGIN_URL и актуальные поля страницы."
+                )
+            # Действующая сессия может уже находиться в постоянном профиле.
+            return
+
+        if email_input is not None:
+            if not email:
+                raise RuntimeError("Для первого входа задайте SALUTEJAZZ_EMAIL в локальном .env.")
+            self._set_value(page, email_input, email)
+            log.info("Введён корпоративный адрес SaluteJazz")
+            if password_input is None:
+                submit = visible(["button[type='submit']", "input[type='submit']"])
+                if submit is not None:
+                    submit.click(timeout=8000)
+                else:
+                    email_input.press("Enter")
+                deadline = time.time() + 30
+                while time.time() < deadline:
+                    password_input = visible(password_selectors)
+                    if password_input is not None:
+                        break
+                    if any(page.locator(s).count() for s in challenge_selectors):
+                        raise RuntimeError(
+                            "SaluteJazz запросил MFA/CAPTCHA. Автоматический обход отключён; "
+                            "завершите дополнительную проверку вручную."
+                        )
+                    page.wait_for_timeout(300)
+
+        if password_input is not None:
+            if not password:
+                raise RuntimeError("Для первого входа задайте SALUTEJAZZ_PASSWORD в локальном .env.")
+            self._set_value(page, password_input, password)
+            submit = visible(["button[type='submit']", "input[type='submit']"])
+            if submit is not None:
+                submit.click(timeout=8000)
+            else:
+                password_input.press("Enter")
+
+            deadline = time.time() + 45
+            while time.time() < deadline:
+                if any(page.locator(s).count() for s in challenge_selectors):
+                    raise RuntimeError(
+                        "SaluteJazz запросил MFA/CAPTCHA. Автоматический обход отключён; "
+                        "завершите дополнительную проверку вручную."
+                    )
+                if visible(password_selectors) is None:
+                    break
+                page.wait_for_timeout(500)
+
+            if visible(password_selectors) is not None:
+                raise RuntimeError(
+                    "SaluteJazz не принял корпоративные учётные данные или не завершил вход."
+                )
+            log.info("Корпоративная авторизация SaluteJazz завершена")
+
     def create_call(self, title: str, name: str, timeout: int = CREATE_TIMEOUT_S,
                     date: str | None = None) -> dict:
         """Создать встречу на SaluteJazz и вернуть ссылку.
@@ -236,26 +358,12 @@ class VkxBotPlaywright:
         request_started = time.monotonic()
 
         with self._lock:
-            browser = None
             context = None
             page = None
             try:
-                browser = self._get_browser()
-                context = browser.new_context(
-                    locale="ru-RU",
-                    viewport={"width": 1280, "height": 900},
-                    user_agent=(
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                        "AppleWebKit/537.36 (KHTML, like Gecko) "
-                        "Chrome/126.0 Safari/537.36"
-                    ),
-                    permissions=[],
-                )
-                # микрофон/камера не просим — страница не должна показывать диалоги
-                context.clear_permissions()
-                # Не загружаем тяжёлые картинки/шрифты/медиа: для создания
-                # комнаты нужны JS, HTML и API-запросы платформы.
+                context = self._get_context()
                 page = context.new_page()
+                # Не запрашиваем микрофон/камеру: бот только создаёт комнату и получает ссылку.
                 page.route("**/*", lambda route: route.abort()
                            if route.request.resource_type in ("image", "font", "media")
                            else route.continue_())
@@ -280,10 +388,11 @@ class VkxBotPlaywright:
                         f"salutejazz.ru недоступен после {GOTO_ATTEMPTS} "
                         f"попыток: {last_err}")
 
-                # Не используем безусловный wait_for_selector: он раньше выбрасывал
-                # TimeoutError через 20 секунд и не давал отработать ниже циклу
-                # ожидания SPA/повторному поиску полей. Ждём форму в одном месте,
-                # регулярно закрывая возможные оверлеи.
+                if LOGIN_URL and LOGIN_URL != CREATE_URL and page.url == "about:blank":
+                    page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=GOTO_TIMEOUT_MS)
+                self._login_if_needed(page)
+                if page.url != CREATE_URL:
+                    page.goto(CREATE_URL, wait_until="domcontentloaded", timeout=GOTO_TIMEOUT_MS)
                 _dismiss_overlays(page)
 
                 def _form_ready() -> bool:
@@ -493,23 +602,22 @@ class VkxBotPlaywright:
                     snippet = ""
                 return {"ok": False, "error": str(e), "page_snippet": snippet}
             finally:
-                # Закрываем только изолированный контекст текущей задачи.
-                # Сам Chromium остаётся прогретым для следующей ВКС.
+                # Закрываем вкладку, но сохраняем persistent context и cookies.
                 try:
-                    if context is not None:
-                        context.close()
+                    if page is not None and not page.is_closed():
+                        page.close()
                 except Exception:
                     pass
-                # Если браузер аварийно отключился, сбрасываем ссылку —
-                # следующий запрос автоматически поднимет новый процесс.
                 try:
-                    if self._browser is not None and not self._browser.is_connected():
-                        self._browser = None
-                        if self._pw is not None:
-                            self._pw.stop()
-                            self._pw = None
+                    if self._context is not None:
+                        browser = self._context.browser
+                        if browser is not None and not browser.is_connected():
+                            self._context = None
+                            if self._pw is not None:
+                                self._pw.stop()
+                                self._pw = None
                 except Exception:
-                    self._browser = None
+                    self._context = None
                     self._pw = None
 
 
