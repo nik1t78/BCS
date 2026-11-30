@@ -7,6 +7,7 @@ use App\Models\Meeting;
 use App\Models\Notification;
 use App\Services\AdminAlert;
 use App\Services\VkSBotClient;
+use App\Services\YandexTelemostClient;
 use App\Support\MeetingCache;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -33,7 +34,7 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
         return 'create-vks-link:' . $this->meetingId;
     }
 
-    public function handle(VkSBotClient $client): void
+    public function handle(VkSBotClient $client, YandexTelemostClient $telemost): void
     {
         $meeting = Meeting::with('organizer')->find($this->meetingId);
         if ($meeting === null || in_array($meeting->status, ['cancelled', 'completed'], true)) {
@@ -47,11 +48,14 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
 
         $meeting->update(['vks_link_status' => 'creating']);
         $startedAt = microtime(true);
-        $result = $client->create(
-            (string) $meeting->title,
-            (string) ($meeting->organizer?->name ?: 'Организатор'),
-            $meeting->date
-        );
+        $provider = $meeting->vks_provider ?: 'salutejazz';
+        $result = $provider === 'yandex_telemost'
+            ? $telemost->create((string) $meeting->title)
+            : $client->create(
+                (string) $meeting->title,
+                (string) ($meeting->organizer?->name ?: 'Организатор'),
+                $meeting->date
+            );
         $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
 
         BotLog::create([
@@ -72,6 +76,7 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
 
         $meeting->update([
             'link' => $result['link'],
+            'vks_external_id' => $result['external_id'] ?? null,
             'vks_link_status' => 'created',
         ]);
         MeetingCache::bump(MeetingCache::roomIdsFromNames([$meeting->room]));
@@ -123,7 +128,7 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
 
         try {
             AdminAlert::send(sprintf(
-                '⚠️ Бот не создал комнату для ВКС «%s» (id %d): %s. Реальная ссылка не создана; требуется повторная попытка или ручное создание.',
+                '⚠️ Не удалось создать ссылку ВКС «%s» (id %d): %s. Требуется повторная попытка или ручное создание.',
                 $meeting->title,
                 $meeting->id,
                 mb_substr($exception->getMessage(), 0, 200)
