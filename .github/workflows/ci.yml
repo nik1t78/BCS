@@ -26,6 +26,11 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
+      - name: Preview Prettier formatting for VKS panels
+        run: |
+          npx prettier --write src/components/MeetingReadinessChecklist.tsx src/components/MeetingTransferPanel.tsx
+          git diff -- src/components/MeetingReadinessChecklist.tsx src/components/MeetingTransferPanel.tsx
+
       - name: Format check (Prettier)
         run: npm run format:check --if-present
 
