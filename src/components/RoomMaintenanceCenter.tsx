@@ -373,6 +373,9 @@ export default function RoomMaintenanceCenter({
                     <p className="mt-2 text-xs text-gray-400">
                       {item.requester?.name || "Заявитель"} · {new Date(item.created_at).toLocaleString("ru-RU")}
                     </p>
+                    {item.assignee?.name && (
+                      <p className="mt-1 text-xs text-gray-500">Ответственный: {item.assignee.name}</p>
+                    )}
                     {item.events && item.events.length > 0 && (
                       <details className="mt-2 text-xs text-gray-500">
                         <summary className="cursor-pointer">История изменений ({item.events.length})</summary>
