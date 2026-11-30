@@ -121,14 +121,14 @@ class MeetingAttendanceController extends Controller
                 ]);
                 $attendance->save();
 
-                $new = ['status' => $attendance->status, 'note' => $attendance->note];
+                $new = ['event_type' => 'attendance_updated', 'participant_id' => (int) $input['user_id'], 'status' => $attendance->status, 'note' => $attendance->note];
                 if ($old !== $new) {
                     MeetingHistory::create([
                         'meeting_id' => $meeting->id,
                         'user_id' => $user->id,
-                        'action' => 'attendance_updated',
+                        'action' => 'updated',
                         'old_values' => $old ?: null,
-                        'new_values' => $new + ['participant_id' => (int) $input['user_id']],
+                        'new_values' => $new,
                         'ip_address' => $request->ip(),
                         'user_agent' => $request->userAgent() ? mb_substr($request->userAgent(), 0, 255) : null,
                     ]);
