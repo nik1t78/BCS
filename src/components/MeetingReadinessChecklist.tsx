@@ -16,11 +16,7 @@ interface Result {
   checks: Check[];
 }
 
-export default function MeetingReadinessChecklist({
-  meetingId,
-}: {
-  meetingId: string;
-}) {
+export default function MeetingReadinessChecklist({ meetingId }: { meetingId: string }) {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
 
@@ -33,9 +29,7 @@ export default function MeetingReadinessChecklist({
       })
       .catch((requestError: any) => {
         if (active) {
-          setError(
-            requestError?.message || "Не удалось проверить готовность ВКС",
-          );
+          setError(requestError?.message || "Не удалось проверить готовность ВКС");
         }
       });
 
@@ -49,11 +43,7 @@ export default function MeetingReadinessChecklist({
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-sm font-semibold">Готовность ВКС</h4>
         {result && (
-          <span
-            className={`text-xs font-semibold ${
-              result.ready ? "text-green-600" : "text-amber-600"
-            }`}
-          >
+          <span className={`text-xs font-semibold ${result.ready ? "text-green-600" : "text-amber-600"}`}>
             {result.score}% · {result.ready ? "Готово" : "Есть замечания"}
           </span>
         )}
@@ -63,9 +53,7 @@ export default function MeetingReadinessChecklist({
           {error}
         </p>
       )}
-      {!result && !error && (
-        <p className="text-xs text-gray-400">Проверка…</p>
-      )}
+      {!result && !error && <p className="text-xs text-gray-400">Проверка…</p>}
       {result?.checks.map((check) => (
         <div key={check.key} className="flex items-start gap-2 text-xs">
           <span
@@ -77,17 +65,11 @@ export default function MeetingReadinessChecklist({
                   : "text-amber-600"
             }
           >
-            {check.status === "passed"
-              ? "✓"
-              : check.status === "blocked"
-                ? "!"
-                : "•"}
+            {check.status === "passed" ? "✓" : check.status === "blocked" ? "!" : "•"}
           </span>
           <div>
             <p className="font-medium">{check.label}</p>
-            {check.status !== "passed" && (
-              <p className="text-gray-500">{check.message}</p>
-            )}
+            {check.status !== "passed" && <p className="text-gray-500">{check.message}</p>}
           </div>
         </div>
       ))}
