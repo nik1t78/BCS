@@ -28,8 +28,7 @@ const STATUS_LABELS: Record<AttendanceStatus, string> = {
 };
 
 export default function MeetingAttendancePanel({ meetingId, organizerId, participantIds, user }: Props) {
-  const canManage =
-    Number(organizerId) === Number(user.id) || user.role === "admin" || user.role === "moderator";
+  const canManage = Number(organizerId) === Number(user.id) || user.role === "admin" || user.role === "moderator";
   const isParticipant = useMemo(
     () => participantIds.some((id) => Number(id) === Number(user.id)),
     [participantIds, user.id]
@@ -54,10 +53,7 @@ export default function MeetingAttendancePanel({ meetingId, organizerId, partici
         setRows(data);
         setDraft(
           Object.fromEntries(
-            data.map((row) => [
-              row.user_id,
-              { status: row.status || "", note: row.note || "" },
-            ])
+            data.map((row) => [row.user_id, { status: row.status || "", note: row.note || "" }])
           )
         );
       })
