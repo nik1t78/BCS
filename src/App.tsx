@@ -27,6 +27,7 @@ const AdminPanel = lazy(() => import("./components/AdminPanel"));
 const Stats = lazy(() => import("./components/Stats"));
 const Templates = lazy(() => import("./components/Templates"));
 const MeetingWaitlist = lazy(() => import("./components/MeetingWaitlist"));
+const RoomMaintenancePage = lazy(() => import("./components/RoomMaintenancePage"));
 const TagsManager = lazy(() => import("./components/TagsManager"));
 
 // Очистка «наследства» старых версий приложения: раньше демо-данные и копии
@@ -38,7 +39,7 @@ const TagsManager = lazy(() => import("./components/TagsManager"));
 );
 
 type Page =
-  "dashboard" | "schedule" | "meetings" | "waitlist" | "templates" | "tags" | "stats" | "notifications" | "profile" | "admin";
+  "dashboard" | "schedule" | "meetings" | "waitlist" | "maintenance" | "templates" | "tags" | "stats" | "notifications" | "profile" | "admin";
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -141,6 +142,7 @@ function App() {
     { id: "schedule", label: "Расписание", icon: "fa-calendar-alt", roles: ["admin", "user", "moderator"] },
     { id: "meetings", label: "Мои конференции", icon: "fa-video", roles: ["admin", "user", "moderator"] },
     { id: "waitlist", label: "Лист ожидания", icon: "fa-hourglass-half", roles: ["admin", "user", "moderator"] },
+    { id: "maintenance", label: "Обслуживание залов", icon: "fa-tools", roles: ["admin", "user", "moderator"] },
     { id: "templates", label: "Шаблоны", icon: "fa-copy", roles: ["admin", "moderator"] },
     { id: "tags", label: "Теги", icon: "fa-tags", roles: ["admin", "user", "moderator"] },
     { id: "stats", label: "Статистика", icon: "fa-chart-bar", roles: ["admin", "moderator"] },
@@ -299,6 +301,7 @@ function App() {
               />
             )}
             {currentPage === "waitlist" && <MeetingWaitlist user={user} />}
+            {currentPage === "maintenance" && <RoomMaintenancePage user={user} />}
             {currentPage === "templates" && <Templates userId={user.id} />}
             {currentPage === "tags" && <TagsManager userId={user.id} />}
             {currentPage === "stats" && <Stats user={user} />}
