@@ -8,6 +8,7 @@ $root = dirname(__DIR__);
 $backup = file_get_contents($root . '/app/Console/Commands/BackupDatabase.php');
 $kernel = file_get_contents($root . '/app/Console/Kernel.php');
 $copy = file_get_contents(dirname($root) . '/ops/windows/Copy-BCS-Backups.ps1');
+$verify = file_get_contents($root . '/app/Console/Commands/VerifyDatabaseBackup.php');
 
 $checks = [
     'backup command exposes a validated prefix option' =>
@@ -25,6 +26,14 @@ $checks = [
     'off-host copy verifies SHA-256 metadata before copying' =>
         str_contains($copy, 'Get-FileHash') &&
         str_contains($copy, '$meta.sha256'),
+    'manual verification command rejects archive paths' =>
+        str_contains($verify, '$name !== basename($name)'),
+    'manual verification checks archive hash and gzip SQL footer' =>
+        str_contains($verify, 'hash_equals') &&
+        str_contains($verify, 'Dump completed'),
+    'manual verification is read-only and does not restore into a database' =>
+        !str_contains($verify, 'DB::') &&
+        str_contains($verify, 'Восстановление в БД не выполнялось.'),
 ];
 
 foreach ($checks as $label => $passed) {
