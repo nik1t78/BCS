@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Models\RoomEquipment;
 use App\Models\RoomMaintenanceRequest;
+use App\Models\RoomMaintenanceEvent;
 use App\Support\RoomMaintenancePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -80,6 +81,7 @@ class RoomMaintenanceController extends Controller
     {
         $query = RoomMaintenanceRequest::with([
             'room:id,name', 'equipment:id,name,inventory_number', 'requester:id,name', 'assignee:id,name',
+            'events.changedBy:id,name',
         ])->latest();
         if (!$request->user()->isAdminOrModerator()) {
             $query->where('requested_by', $request->user()->id);
@@ -98,7 +100,15 @@ class RoomMaintenanceController extends Controller
         ]);
         $data['requested_by'] = $request->user()->id;
         $data['status'] = 'open';
-        $item = RoomMaintenanceRequest::create($data)->load(['room:id,name', 'equipment:id,name', 'requester:id,name']);
+        $item = RoomMaintenanceRequest::create($data);
+        RoomMaintenanceEvent::create([
+            'maintenance_request_id' => $item->id,
+            'changed_by' => $request->user()->id,
+            'from_status' => null,
+            'to_status' => 'open',
+            'comment' => 'Заявка создана',
+        ]);
+        $item->load(['room:id,name', 'equipment:id,name', 'requester:id,name', 'events.changedBy:id,name']);
         return response()->json(['data' => $item], 201);
     }
 
@@ -110,14 +120,27 @@ class RoomMaintenanceController extends Controller
             'priority' => ['sometimes', 'required', Rule::in(['low', 'normal', 'high', 'urgent'])],
             'resolution' => ['sometimes', 'nullable', 'string', 'max:4000'],
         ]);
+        $previousStatus = $maintenanceRequest->status;
         if (($data['status'] ?? null) === 'resolved') {
             $data['resolved_at'] = now();
         } elseif (($data['status'] ?? null) === 'open' || ($data['status'] ?? null) === 'in_progress') {
             $data['resolved_at'] = null;
         }
         $maintenanceRequest->update($data);
+
+        if ($maintenanceRequest->wasChanged(['status', 'assigned_to', 'priority', 'resolution'])) {
+            RoomMaintenanceEvent::create([
+                'maintenance_request_id' => $maintenanceRequest->id,
+                'changed_by' => $request->user()->id,
+                'from_status' => $previousStatus,
+                'to_status' => $maintenanceRequest->status,
+                'comment' => $data['resolution'] ?? null,
+            ]);
+        }
+
         return response()->json(['data' => $maintenanceRequest->fresh()->load([
             'room:id,name', 'equipment:id,name,inventory_number', 'requester:id,name', 'assignee:id,name',
+            'events.changedBy:id,name',
         ])]);
     }
 }
