@@ -27,6 +27,8 @@ import MeetingRsvp from "./MeetingRsvp";
 import { describeRRule, occursOn, withDate, MEETING_OCCURRENCES_LIMIT_DAYS } from "../utils/recurrence";
 import MeetingHistoryView from "./MeetingHistoryView";
 import MeetingMinutes from "./MeetingMinutes";
+import MeetingReadinessChecklist from "./MeetingReadinessChecklist";
+import MeetingTransferPanel from "./MeetingTransferPanel";
 import { SortMode, SORT_OPTIONS, sortMeetings, getMeetingGroup } from "../utils/meetingSort";
 import { exportMeetingToIcs } from "../utils/ics";
 import { getFavoriteIds, toggleFavorite, addFavorites } from "../utils/favorites";
@@ -2148,6 +2150,13 @@ export default function UserPanel({
 
                   {/* RSVP — подтверждение участия */}
                   <MeetingRsvp meeting={vm} user={user} />
+                  <MeetingReadinessChecklist meetingId={String(vm.id)} />
+                  <MeetingTransferPanel
+                    meetingId={String(vm.id)}
+                    organizerId={String(vm.organizerId)}
+                    status={String(vm.status)}
+                    user={user}
+                  />
 
                   {/* Протокол встречи и задачи (action items) */}
                   <MeetingMinutes
