@@ -106,5 +106,8 @@ jobs:
       - name: Verify browser-only bot configuration
         run: |
           ! grep -R -E "salutejazz_api|SALUTEJAZZ_SDK_KEY|SALUTEJAZZ_SUBJECT_ID" vks-bot
-      - name: Validate backend entrypoint
-        run: sh -n backend/docker-entrypoint.sh
+      - name: Validate backend entrypoint and backup volume permissions
+        run: |
+          sh -n backend/docker-entrypoint.sh
+          test "$(grep -c 'storage/app/backups' backend/docker-entrypoint.sh)" -eq 3
+          grep -q 'Dump completed' backend/app/Console/Commands/BackupDatabase.php
