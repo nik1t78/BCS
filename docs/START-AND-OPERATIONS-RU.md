@@ -224,7 +224,29 @@ docker compose logs --tail=100 vks-bot
 
 Без действующих токенов бот не сможет создавать комнаты. Не вставляйте токены в сообщения, тикеты или Git.
 
-## 11. MAX-уведомления
+## 11. Яндекс Телемост
+
+Интеграция создаёт ссылку через официальный REST API. Она доступна только аккаунтам Яндекс 360 для бизнеса на домене организации. Для OAuth-приложения требуется право `telemost-api:conferences.create`; токен передаётся серверу через корневой `.env` и не должен попадать в браузер или Git.
+
+В корневом `.env` задайте:
+
+```dotenv
+YANDEX_TELEMOST_ENABLED=true
+YANDEX_TELEMOST_OAUTH_TOKEN=ВАШ_OAUTH_ТОКЕН
+YANDEX_TELEMOST_API_URL=https://cloud-api.yandex.net/v1/telemost-api
+YANDEX_TELEMOST_WAITING_ROOM_LEVEL=PUBLIC
+```
+
+В интерфейсе создания ВКС выберите «Яндекс Телемост». После изменения конфигурации пересоздайте backend и фоновые службы, затем очистите кеш конфигурации:
+
+```powershell
+docker compose up -d --build backend queue scheduler
+docker compose exec backend php artisan config:clear
+```
+
+Сначала проверьте интеграцию на тестовой встрече. Реальное создание ссылки невозможно подтвердить без действующего OAuth-токена и организационного аккаунта Яндекс 360. Официальные инструкции: [доступ к API](https://yandex.com/dev/telemost/doc/ru/access) и [создание видеовстречи](https://yandex.ru/dev/yandex-360/telemost/ru/conferences/conference-create).
+
+## 12. MAX-уведомления
 
 В корневом `.env` настройте `MESSENGER=max`, `MAX_ENABLED=true`, `MAX_API_URL=https://platform-api2.max.ru`, `MAX_BOT_TOKEN` и `MAX_BOT_LINK` согласно настройкам вашего MAX-бота. Актуальный Bot API использует `POST /messages?chat_id=...` и заголовок `Authorization: <токен>` без `Bearer`. Старые адреса `https://maxapi.ru/v1` и `https://platform-api.max.ru` замените на `https://platform-api2.max.ru`. После изменения:
 
@@ -234,7 +256,7 @@ docker compose restart backend queue scheduler
 
 Каждый сотрудник должен самостоятельно привязать чат с ботом в профиле приложения. Без MAX in-app уведомления продолжают работать.
 
-## 12. Режим разработки без Docker (для разработчиков)
+## 13. Режим разработки без Docker (для разработчиков)
 
 Это отдельный режим, не рекомендуемый для обычного запуска на сервере.
 
@@ -266,7 +288,7 @@ npm run typecheck
 npm run build
 ```
 
-## 13. Частые ошибки
+## 14. Частые ошибки
 
 ### Docker Engine недоступен
 Запустите Docker Desktop, дождитесь состояния Engine running, затем повторите команду.
@@ -311,7 +333,7 @@ docker compose exec backend php artisan queue:failed
 
 Не очищайте очередь и не удаляйте failed jobs массово, пока не выяснили причину.
 
-## 14. Важные ограничения текущей ветки
+## 15. Важные ограничения текущей ветки
 
 - Ветка `vks/phase55-main-integration` содержит подготовленный интеграционный PR #185; до его слияния не считать эту версию установленной на production.
 - Этап 36 меняет загрузку формы создания ВКС: форма загружается динамически при открытии. Измерения CPU/LCP/INP на вашем сервере ещё нужно провести отдельно.

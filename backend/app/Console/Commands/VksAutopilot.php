@@ -56,6 +56,7 @@ class VksAutopilot extends Command
 
         $meetings = Meeting::query()
             ->where('status', 'scheduled')
+            ->where('vks_provider', 'salutejazz')
             ->whereDate('date', '=', $now->toDateString())
             ->whereNotNull('link')
             ->get()
@@ -115,6 +116,7 @@ class VksAutopilot extends Command
         // VKSBOT_AUTO) — тоже отдаём боту.
         $noLinkQuery = Meeting::query()
             ->where('status', 'scheduled')
+            ->where('vks_provider', 'salutejazz')
             ->where(function ($q) {
                 $q->whereNull('link')->orWhere('link', '');
             });

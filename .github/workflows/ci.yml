@@ -38,6 +38,9 @@ jobs:
       - name: Meeting time 30-minute snapping regression checks
         run: node scripts/meeting-time-snap-smoke.mjs
 
+      - name: Server timezone countdown regression checks
+        run: node scripts/server-timezone-countdown-smoke.mjs
+
       - name: Frontend API error redaction smoke checks
         run: node scripts/api-error-redaction-smoke.mjs
 
@@ -116,6 +119,9 @@ jobs:
 
       - name: Run MAX Bot API contract smoke tests
         run: php tests/max-messenger-api-smoke.php
+
+      - name: Run Yandex Telemost API contract smoke tests
+        run: php tests/yandex-telemost-api-smoke.php
 
       - name: Run notification stream ticket regression smoke tests
         run: php tests/notification-stream-ticket-smoke.php
