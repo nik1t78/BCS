@@ -33,6 +33,7 @@ class RoomMaintenanceController extends Controller
         ]);
         $item = RoomEquipment::create($data);
         $this->syncRoomMaintenanceBlock((int) $item->room_id);
+        \\App\\Support\\MeetingCache::bump();
         $item->load('room:id,name');
         return response()->json(['data' => $item], 201);
     }
