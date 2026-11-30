@@ -497,9 +497,9 @@ docker compose up -d --build
 # 6. Дождаться запуска mysql (STATUS = healthy), проверить:
 docker compose ps
 
-# 7. Миграции + демо-данные (пароли login+123):
+# 7. Миграции. Демо-данные добавляйте только на локальной/тестовой базе:
 docker compose exec backend php artisan migrate --force
-docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# Только локальная/тестовая база. В production демо-сидер заблокирован.
 
 # 8. Кэши конфигурации и маршрутов (команду storage:link НЕ выполнять — не нужна):
 docker compose exec backend php artisan config:cache
@@ -529,12 +529,12 @@ New-NetFirewallRule -DisplayName 'VKS web' -Direction Inbound -Protocol TCP -Loc
 таблицы `users`). В текущем коде дубль убран. Если ошибка появилась на вашей машине:
 
 ```powershell
-# вариант А — данные не нужны, пересоздать базу с нуля (самый чистый):
-docker compose down -v          # удалит том mysql_data и все контейнеры
+# вариант А — безопасная пересборка контейнеров с сохранением томов и БД:
+# Не удаляйте Docker volumes: в них находятся база и пользовательские данные.
 docker compose up -d --build
 # дождаться "healthy" mysql (docker compose ps), затем:
 docker compose exec backend php artisan migrate --force
-docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# Только локальная/тестовая база. В production демо-сидер заблокирован.
 
 # вариант Б — сохранить данные: удалить только запись о зависшей миграции и продолжить
 docker compose exec backend php artisan migrate:status
@@ -559,7 +559,7 @@ docker compose exec backend php artisan migrate --force
 1. **Сид не запускался после создания базы** (например, база была пересоздана) —
    таблицы есть, пользователей нет:
    ```powershell
-   docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+   docker compose exec backend php artisan vks:admin-bootstrap
    ```
 2. **База «старой» версии** с двойным bcrypt-хэшем или забытым паролем — безопасная
    починка без потери остальных данных (перезапишет только пароли демо-аккаунтов):
@@ -580,13 +580,7 @@ docker compose exec backend php artisan migrate --force
 
 ### `Target class [Database\Seeders\VksDemoSeeder] does not exist`
 
-Такого сидера нет — правильное имя класса `VksDatabaseSeeder`:
-
-```bash
-docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
-# или просто (он вызывается из DatabaseSeeder по умолчанию):
-# Не запускайте демо-сидер в production.
-```
+Такого сидера нет — правильное имя класса `VksDatabaseSeeder`. Он предназначен только для локальной разработки и тестов. Для первой production-учётной записи используйте `docker compose exec backend php artisan vks:admin-bootstrap`.
 
 ### nginx: `[emerg] unknown log format "buffer=32k"` (контейнер vks-nginx в цикле Restarting)
 
@@ -769,7 +763,7 @@ cp .env.example .env && cp backend/.env.example backend/.env   # затем dock
 docker compose up -d --build
 docker compose exec backend php artisan migrate --force
 # вложения отдаются nginx напрямую из storage/app/public (storage:link не обязателен)
-docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# Только локальная/тестовая база. В production демо-сидер заблокирован.
 docker compose exec backend php artisan optimize
 sudo systemctl enable docker           # автозапуск после перезагрузки
 sudo ufw allow 22,80,443/tcp
