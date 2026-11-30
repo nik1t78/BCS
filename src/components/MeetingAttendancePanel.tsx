@@ -43,6 +43,7 @@ const STATUS_LABELS: Record<AttendanceStatus, string> = {
   excused: "Уважительная причина",
 };
 
+// prettier-ignore
 export default function MeetingAttendancePanel({ meetingId, organizerId, participantIds, user }: Props) {
   const canManage = Number(organizerId) === Number(user.id) || user.role === "admin" || user.role === "moderator";
   const isParticipant = useMemo(
