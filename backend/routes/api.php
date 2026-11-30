@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MeetingController;
+use App\Http\Controllers\Api\MeetingWaitlistController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\TagController;
@@ -171,6 +172,11 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // Поиск общих свободных интервалов для участников и активных переговорных.
     Route::post('/meetings/suggest-slots', [\App\Http\Controllers\Api\MeetingSlotSuggestionController::class, 'index'])
         ->middleware('throttle:10,1');
+
+    // Лист ожидания: не создаёт бронирование автоматически; отдельный защищённый ресурс.
+    Route::get('/meeting-waitlist', [MeetingWaitlistController::class, 'index']);
+    Route::post('/meeting-waitlist', [MeetingWaitlistController::class, 'store']);
+    Route::delete('/meeting-waitlist/{entry}', [MeetingWaitlistController::class, 'destroy'])->whereNumber('entry');
 
     // Meetings
     Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
