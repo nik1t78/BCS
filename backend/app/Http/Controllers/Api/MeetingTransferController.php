@@ -50,6 +50,19 @@ class MeetingTransferController extends Controller
                 'Новый организатор должен быть другим активным пользователем.'
             );
 
+            $room = $lockedMeeting->room
+                ? Room::query()->where('name', $lockedMeeting->room)->lockForUpdate()->first()
+                : null;
+            abort_unless(
+                MeetingTransferPolicy::canOrganizeRoom(
+                    (string) $newOrganizer->role,
+                    $newOrganizer->department,
+                    $room?->department_id ? (int) $room->department_id : null
+                ),
+                403,
+                'Новый организатор не относится к подразделению, за которым закреплена переговорная.'
+            );
+
             $participants = array_values(array_unique(array_map(
                 'intval',
                 is_array($lockedMeeting->participants) ? $lockedMeeting->participants : []
