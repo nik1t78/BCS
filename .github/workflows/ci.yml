@@ -224,6 +224,10 @@ jobs:
         run: python -m compileall -q vks-bot
       - name: Test SaluteJazz corporate login URL validation
         run: python vks-bot/tests/test_auth_config.py
+      - name: Build and import the actual VKS bot container
+        run: |
+          docker build -t bcs-vks-bot-ci ./vks-bot
+          docker run --rm --entrypoint python bcs-vks-bot-ci -c "import auth_config, bot_pw, server; print('VKS bot container imports passed')"
       - name: Validate backend entrypoint
         run: sh -n backend/docker-entrypoint.sh
 
