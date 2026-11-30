@@ -61,7 +61,7 @@ class Kernel extends ConsoleKernel
         // Еженедельный бэкап (доп. копия вне суточного цикла, хранение 8 копий):
         // стабильность на месяцы вперёд — при порче суточных бэкапов остаётся
         // недельная линейка history.
-        $schedule->command('db:backup --keep=8')
+        $schedule->command('db:backup --keep=8 --prefix=weekly')
                  ->weekly()
                  ->sundayAt('04:00')
                  ->withoutOverlapping();
