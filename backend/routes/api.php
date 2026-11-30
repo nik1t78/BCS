@@ -293,6 +293,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::put('/rooms/{room}', [\App\Http\Controllers\Api\RoomController::class, 'update']);
         Route::delete('/rooms/{room}', [\App\Http\Controllers\Api\RoomController::class, 'destroy']);
 
+        Route::get('/room-equipment', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'equipmentIndex']);
+        Route::post('/room-equipment', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'equipmentStore']);
+        Route::put('/room-equipment/{equipment}', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'equipmentUpdate']);
+        Route::put('/room-maintenance-requests/{maintenanceRequest}', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'requestUpdate']);
         Route::get('/admin/users', [UserController::class, 'index']);
         Route::get('/admin/users/{id}', [UserController::class, 'show']);
         Route::put('/admin/users/{id}', [UserController::class, 'update']);
