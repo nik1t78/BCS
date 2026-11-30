@@ -106,7 +106,11 @@ test -n "$backup_name"
 docker compose exec -T mysql sh -lc '
   set -eu
   mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE bcs_restore_test"
-  gzip -dc "/var/backups/bcs/'"$backup_name"'" | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" bcs_restore_test
+'
+docker compose exec -T backend sh -lc 'gzip -dc "storage/app/backups/'"$backup_name"'"' | \
+  docker compose exec -T mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" bcs_restore_test'
+docker compose exec -T mysql sh -lc '
+  set -eu
   count="$(mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -Nse "SELECT COUNT(*) FROM bcs_restore_test.migrations")"
   test "$count" -gt 0
   mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE bcs_restore_test"
