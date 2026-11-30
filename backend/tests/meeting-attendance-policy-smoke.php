@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use App\\Support\\MeetingAttendancePolicy;
+use App\Support\MeetingAttendancePolicy;
 
 $checks = [
     'organizer can manage attendance' => MeetingAttendancePolicy::canManage(10, 10, 'user'),
