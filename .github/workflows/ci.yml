@@ -93,6 +93,9 @@ jobs:
       - name: Run meeting waitlist policy smoke tests
         run: php tests/meeting-waitlist-policy-smoke.php
 
+      - name: Run backup retention regression smoke tests
+        run: php tests/backup-retention-smoke.php
+
       - name: Run Laravel test suite
         shell: bash
         run: |
