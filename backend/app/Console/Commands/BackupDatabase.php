@@ -29,53 +29,19 @@ class BackupDatabase extends Command
         $stamp = now()->format('Y-m-d_H-i-s');
         $target = "{$dir}/backup-{$stamp}.sql.gz";
         $plain = "{$dir}/.backup-{$stamp}.sql";
-        $defaults = "{$dir}/.mysql-{$stamp}.cnf";
-        $errorFile = "{$dir}/.backup-{$stamp}.err";
-        $config = config('database.connections.' . config('database.default'));
         $completed = false;
 
         try {
-            if (($config['driver'] ?? '') !== 'mysql') {
+            if ((config('database.default') !== 'mysql') || (config('database.connections.mysql.driver') !== 'mysql')) {
                 return $this->backupFailed('Команда поддерживает резервное копирование MySQL.');
             }
 
-            // Пароль не передаётся аргументом процесса (ps/top) и не попадает в shell history.
-            $cnf = "[client]\n" .
-                'host=' . $this->cnfValue($config['host'] ?? '127.0.0.1') . "\n" .
-                'port=' . (int) ($config['port'] ?? 3306) . "\n" .
-                'user=' . $this->cnfValue($config['username'] ?? '') . "\n" .
-                'password=' . $this->cnfValue($config['password'] ?? '') . "\n";
-            if (file_put_contents($defaults, $cnf, LOCK_EX) === false) {
-                return $this->backupFailed('Не удалось создать временный файл доступа MySQL.');
-            }
-            chmod($defaults, 0600);
-
-            $dumpBinary = $this->findBinary(['mariadb-dump', 'mysqldump']);
-            if (!$dumpBinary) {
-                return $this->backupFailed('Не найден mariadb-dump/mysqldump. Установите mariadb-client в backend-образ.');
-            }
-
-            $command = [
-                $dumpBinary,
-                '--defaults-extra-file=' . $defaults,
-                // MySQL находится в закрытой внутренней Docker-сети (DB_HOST=mysql).
-                // Не проверяем самоподписанный TLS-сертификат контейнера БД:
-                // иначе mariadb-dump завершается с ошибкой 2026 до создания копии.
-                '--skip-ssl',
-                '--single-transaction', '--quick', '--routines', '--triggers',
-                '--hex-blob', '--default-character-set=utf8mb4',
-                (string) ($config['database'] ?? ''),
-            ];
-            $pipes = [];
-            $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['file', $plain, 'w'], 2 => ['file', $errorFile, 'w']], $pipes);
-            if (!is_resource($process)) {
-                return $this->backupFailed('Не удалось запустить процесс создания дампа.');
-            }
-            fclose($pipes[0]);
-            $exitCode = proc_close($process);
-            if ($exitCode !== 0 || !is_file($plain) || filesize($plain) < 100) {
-                $detail = is_file($errorFile) ? trim((string) file_get_contents($errorFile)) : '';
-                return $this->backupFailed('mysqldump завершился с ошибкой (код ' . $exitCode . '). ' . mb_substr($detail, 0, 300));
+            // Use Laravel's PDO/mysqlnd connection rather than mariadb-dump.
+            // This supports MySQL 8 caching_sha2_password without weakening the
+            // server authentication plugin or exposing credentials to a process.
+            $this->writeSqlDump($plain);
+            if (!is_file($plain) || filesize($plain) < 100) {
+                return $this->backupFailed('SQL-дамп пуст или не был создан.');
             }
 
             // Потоковое сжатие, без чтения всей БД в память PHP.
@@ -106,21 +72,21 @@ class BackupDatabase extends Command
                 return $this->backupFailed('Проверка целостности gzip не пройдена.');
             }
 
-            // CRC gzip подтверждает целостность архива, а footer — что mysqldump
-            // завершил формирование SQL, а не оборвался на середине потока.
+            // CRC gzip confirms archive integrity; the BCS footer confirms the
+            // SQL export completed rather than stopping halfway through.
             $reader = gzopen($target, 'rb');
             if (!$reader) {
                 return $this->backupFailed('Не удалось повторно прочитать сжатый SQL-дамп.');
             }
             $hasDumpFooter = false;
             while (($line = gzgets($reader)) !== false) {
-                if (stripos($line, 'Dump completed') !== false) {
+                if (stripos($line, 'BCS backup completed') !== false) {
                     $hasDumpFooter = true;
                 }
             }
             gzclose($reader);
             if (!$hasDumpFooter) {
-                return $this->backupFailed('SQL-дамп не содержит признака штатного завершения mysqldump; неполная копия отклонена.');
+                return $this->backupFailed('SQL-дамп не содержит признака штатного завершения экспорта; неполная копия отклонена.');
             }
 
             @chmod($target, 0600);
@@ -164,23 +130,118 @@ class BackupDatabase extends Command
                 @unlink($target . '.json');
             }
             @unlink($plain);
-            @unlink($defaults);
-            @unlink($errorFile);
         }
     }
 
-    private function cnfValue(string $value): string
+    /**
+     * Stream a consistent SQL snapshot using PDO/mysqlnd. Unlike the Alpine
+     * MariaDB client, mysqlnd supports MySQL 8 caching_sha2_password.
+     */
+    private function writeSqlDump(string $path): void
     {
-        return '"' . str_replace(["\\", '"', "\n", "\r"], ["\\\\", '\\"', '\\n', '\\r'], $value) . '"';
+        $pdo = DB::connection('mysql')->getPdo();
+        $output = fopen($path, 'wb');
+        if ($output === false) {
+            throw new \\RuntimeException('Не удалось открыть временный SQL-дамп для записи.');
+        }
+
+        try {
+            $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            $pdo->beginTransaction();
+            fwrite($output, "-- BCS database backup\\nSET NAMES utf8mb4;\\nSET FOREIGN_KEY_CHECKS=0;\\n");
+
+            $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(\\PDO::FETCH_NUM);
+            foreach ($tables as $tableRow) {
+                $table = (string) $tableRow[0];
+                $quotedTable = $this->quoteIdentifier($table);
+                $createRow = $pdo->query("SHOW CREATE TABLE {$quotedTable}")->fetch(\\PDO::FETCH_NUM);
+                if (!isset($createRow[1])) {
+                    throw new \\RuntimeException("Не удалось получить структуру таблицы {$table}.");
+                }
+
+                fwrite($output, "\\nDROP TABLE IF EXISTS {$quotedTable};\\n{$createRow[1]};\\n");
+                $columnRows = $pdo->query("SHOW FULL COLUMNS FROM {$quotedTable}")->fetchAll(\\PDO::FETCH_ASSOC);
+                $columns = [];
+                $types = [];
+                foreach ($columnRows as $columnRow) {
+                    $name = (string) $columnRow['Field'];
+                    $columns[] = $this->quoteIdentifier($name);
+                    $types[$name] = (string) $columnRow['Type'];
+                }
+                if ($columns === []) {
+                    continue;
+                }
+
+                $columnList = implode(', ', $columns);
+                $statement = $pdo->query("SELECT * FROM {$quotedTable}");
+                $batch = [];
+                while (($row = $statement->fetch(\\PDO::FETCH_ASSOC)) !== false) {
+                    $values = [];
+                    foreach ($row as $name => $value) {
+                        $values[] = $this->sqlValue($value, $types[$name] ?? '', $pdo);
+                    }
+                    $batch[] = '(' . implode(', ', $values) . ')';
+                    if (count($batch) >= 100) {
+                        fwrite($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\\n" . implode(",\\n", $batch) . ";\\n");
+                        $batch = [];
+                    }
+                }
+                $statement->closeCursor();
+                if ($batch !== []) {
+                    fwrite($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\\n" . implode(",\\n", $batch) . ";\\n");
+                }
+            }
+
+            $pdo->commit();
+
+            // Views are emitted after base tables so referenced tables exist.
+            $views = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'VIEW'")->fetchAll(\\PDO::FETCH_NUM);
+            foreach ($views as $viewRow) {
+                $view = (string) $viewRow[0];
+                $quotedView = $this->quoteIdentifier($view);
+                $createRow = $pdo->query("SHOW CREATE VIEW {$quotedView}")->fetch(\\PDO::FETCH_NUM);
+                if (!isset($createRow[1])) {
+                    throw new \\RuntimeException("Не удалось получить структуру представления {$view}.");
+                }
+                $createSql = preg_replace('/\\sDEFINER=`[^`]*`@`[^`]*`/i', '', (string) $createRow[1]);
+                fwrite($output, "\\nDROP VIEW IF EXISTS {$quotedView};\\n{$createSql};\\n");
+            }
+
+            fwrite($output, "\\nSET FOREIGN_KEY_CHECKS=1;\\n-- BCS backup completed\\n");
+        } finally {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            fclose($output);
+        }
     }
 
-    private function findBinary(array $names): ?string
+    private function quoteIdentifier(string $identifier): string
     {
-        foreach ($names as $name) {
-            $path = trim((string) shell_exec('command -v ' . escapeshellarg($name) . ' 2>/dev/null'));
-            if ($path !== '') return $path;
+        return '`' . str_replace('`', '``', $identifier) . '`';
+    }
+
+    private function sqlValue(mixed $value, string $type, \\PDO $pdo): string
+    {
+        if ($value === null) {
+            return 'NULL';
         }
-        return null;
+
+        if (preg_match('/^(tinyint|smallint|mediumint|int|bigint|decimal|numeric|float|double|real|year)\\b/i', $type)
+            && is_numeric($value)) {
+            return (string) $value;
+        }
+
+        if (preg_match('/(binary|blob|geometry|bit)/i', $type)) {
+            return "X'" . bin2hex((string) $value) . "'";
+        }
+
+        $quoted = $pdo->quote((string) $value);
+        if ($quoted === false) {
+            throw new \\RuntimeException('Не удалось экранировать значение при создании SQL-дампа.');
+        }
+
+        return $quoted;
     }
 
     private function backupFailed(string $message): int
