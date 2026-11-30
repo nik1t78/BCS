@@ -39,7 +39,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
   const canRespond = !isOrganizer && isParticipant && meeting.status !== "cancelled" && meeting.status !== "completed";
 
   const load = useCallback(async () => {
-    if (!isOrganizer && !isParticipant) {
+    if (!isOrganizer && !isParticipant && !canManageAttendance) {
       setData(null);
       setLoading(false);
       return;
@@ -81,7 +81,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
     return () => {
       active = false;
     };
-  }, [meeting.id, isOrganizer, isParticipant]);
+  }, [meeting.id, isOrganizer, isParticipant, canManageAttendance]);
 
   const handleRespond = async (response: RsvpResponse) => {
     setSaving(true);
@@ -106,7 +106,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
     setAttendanceError("");
     setAttendanceSaved(false);
     try {
-      const response = await meetingAttendanceAPI.save(meeting.id, records);
+      await meetingAttendanceAPI.save(meeting.id, records);
       const refreshed = await meetingAttendanceAPI.get(meeting.id);
       setAttendance(Array.isArray(refreshed?.data) ? refreshed.data : []);
       setAttendanceDraft(
@@ -245,7 +245,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
         </div>
       )}
 
-      {(isOrganizer || isParticipant) && (
+      {(isOrganizer || isParticipant || canManageAttendance) && (
         <section className="mt-4 border-t border-gray-200 dark:border-gray-700 pt-3 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
@@ -328,11 +328,9 @@ export default function MeetingRsvp({ meeting, user }: Props) {
             </p>
           )}
           {attendanceSaved && (
-            <p className="text-xs text-green-600">
-              Посещаемость сохранена и добавлена в историю встречи.
-            </p>
+            <p className="text-xs text-green-600">Посещаемость сохранена и добавлена в историю встречи.</p>
           )}
-          {(isOrganizer || user.role === "admin" || user.role === "moderator") && (
+          {canManageAttendance && (
             <div className="flex justify-end">
               <button
                 type="button"
