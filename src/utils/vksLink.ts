@@ -57,12 +57,12 @@ export function sanitizeVksLink(link?: string | null): string {
   // «Пригласить участников» копируют иногда целиком («Ссылка: https://... Пароль: ...») —
   // вырываем адрес встречи из произвольного текста; если его нет, берём первое слово
   const extracted = s.match(
-    /(?:https?:\/\/)?(?:www\.)?salutejazz\.ru\/calls\/[^\s"'<>]+|(?:https?:\/\/)[^\s"'<>]*salutejazz\.ru\/calls\/[^\s"'<>]+/i
+    /(?:https?:\/\/)?(?:www\.)?(?:salutejazz\.ru\/calls\/[^\s"'<>]+|jazz\.sberbank\.ru\/[A-Za-z0-9_-]+(?:\?[^\s"'<>]*)?)/i
   );
   s = (extracted ? extracted[0] : s.split(/\s+/)[0]) || "";
   if (!s) return "";
   // «salutejazz.ru/...» / «www....» / «//host/...» — дописываем схему
-  if (/^(www\.|salutejazz\.ru\/|\/\/)/i.test(s)) s = "https://" + s.replace(/^\/\//, "");
+  if (/^(www\.|salutejazz\.ru\/|jazz\.sberbank\.ru\/|\/\/)/i.test(s)) s = "https://" + s.replace(/^\/\//, "");
   try {
     let u: URL;
     try {
@@ -78,7 +78,7 @@ export function sanitizeVksLink(link?: string | null): string {
     if (u.hostname === "salutejazz.ru" && u.protocol === "http:") u.protocol = "https:";
     // Платформа SaluteJazz принимает и короткие коды комнат («09pa0i», 6 символов),
     // не только эталонные 8-значные — никогда не отбрасываем их как «мусор».
-    const shortCode = s.match(/\/calls\/([A-Za-z0-9_-]{4,})/);
+    const shortCode = s.match(/(?:\/calls\/|jazz\.sberbank\.ru\/)([A-Za-z0-9_-]{4,})/i);
     if (shortCode) {
       u.pathname = "/calls/" + shortCode[1];
       const pswMatch = s.match(/[?&]psw=([A-Za-z0-9_-]+)/i);
@@ -125,7 +125,7 @@ export function isVksLink(link?: string | null): boolean {
   // («Ссылка: salutejazz.ru/calls/... Пароль: ... Войти») — sanitizeVksLink/
   // normalizeVksLink доведут её до полного адреса при сохранении
   const s = sanitizeVksLink(link);
-  return /^https:\/\/(www\.)?salutejazz\.ru\/calls\//i.test(s);
+  return /^https:\/\/(www\.)?salutejazz\.ru\/calls\//i.test(s) || /^https:\/\/jazz\.sberbank\.ru\/[A-Za-z0-9_-]+(?:[?#]|$)/i.test(s);
 }
 
 /**
@@ -149,7 +149,7 @@ export function buildJoinUrl(
   const clean = sanitizeVksLink(link);
   try {
     const url = new URL(clean);
-    if (url.hostname === "salutejazz.ru" && !url.searchParams.get("psw")) {
+    if (["salutejazz.ru", "jazz.sberbank.ru"].includes(url.hostname) && !url.searchParams.get("psw")) {
       let psw = (meetingPassword || "").trim() || extractPswFromAny(link);
       if (!psw) {
         // пароль могли сохранить в описании/примечании встречи (вставка ссылки целиком)
@@ -202,12 +202,9 @@ export function vksPasswordFromLink(link?: string | null): string | null {
 }
 
 /**
- * Попытка создать комнату через API платформы SaluteJazz.
- * ВАЖНО: публичного API создания комнат у SaluteJazz нет (проверено: страница
- * SPA, эндпоинты скрыты за авторизацией SSO). Если организация получит
- * корпоративный токен, здесь подключается реальный вызов. Пока возвращаем
- * null — ссылка генерируется локально по формату платформы, комната
- * создаётся автоматически при первом входе организатора по ссылке.
+ * Создание комнаты выполняется только сервером BCS через официальный
+ * SaluteJazz REST API. Клиентский код не получает SDK-ключи и не генерирует
+ * фиктивные ссылки; эта функция оставлена как совместимый no-op.
  */
 export async function createRoomViaPlatformApi(_token?: string): Promise<{ link: string } | null> {
   void _token;
