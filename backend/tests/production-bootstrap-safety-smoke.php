@@ -18,7 +18,7 @@ $checks = [
         str_contains($bootstrap, "where('role', 'admin')->exists()") &&
         str_contains($bootstrap, 'never resets or replaces existing accounts'),
     'bootstrap requires a unique login' =>
-        str_contains($bootstrap, "whereRaw('LOWER(login) = ?', [$login])->exists()"),
+        str_contains($bootstrap, "whereRaw('LOWER(login) = ?', [\$login])->exists()"),
     'bootstrap requires a confirmed password of at least 16 characters' =>
         str_contains($bootstrap, 'strlen($password) < 16') &&
         str_contains($bootstrap, 'hash_equals($password, $confirmation)'),
