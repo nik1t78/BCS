@@ -440,7 +440,10 @@ export default function MeetingWaitlist({ user }: Props) {
                   </button>
                   {offerId === item.id && (
                     <div
-                      className="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-gray-50 p-3 dark:bg-gray-700/50 sm:grid-cols-2 lg:grid-cols-4"
+                      className={[
+                        "mt-3 grid grid-cols-1 gap-2 rounded-lg bg-gray-50 p-3",
+                        "dark:bg-gray-700/50 sm:grid-cols-2 lg:grid-cols-4",
+                      ].join(" ")}
                     >
                       <input
                         type="date"
