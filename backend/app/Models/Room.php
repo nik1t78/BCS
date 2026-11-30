@@ -16,11 +16,14 @@ class Room extends Model
         'is_active',
         'tv_token',
         'schedule',
+        'maintenance_blocked',
+        'maintenance_reason',
     ];
 
     protected $casts = [
         'equipment' => 'array',
         'is_active' => 'boolean',
+        'maintenance_blocked' => 'boolean',
         'department_id' => 'integer',
         'schedule' => 'array',
     ];
