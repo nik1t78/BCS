@@ -51,8 +51,6 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          # composer.json требует php ^8.4, а в lock-файле симфонийные пакеты
-          # версии 8.x (нужен php >= 8.4.1). На 8.2 composer install падает.
           php-version: '8.4'
           coverage: none
 
@@ -60,8 +58,6 @@ jobs:
         run: composer install --prefer-dist --no-progress --no-interaction
 
       - name: Verify composer.lock is in sync with composer.json
-        # Лок-файл обязателен: без него docker-build идёт на packagist за
-        # «latest» и падает по таймауту сети (curl error 28).
         run: composer check-platform-reqs && composer validate --no-check-publish --strict
 
       - name: Prepare environment
@@ -101,6 +97,16 @@ jobs:
           python-version: '3.12'
       - name: Compile bot modules
         run: python -m compileall -q vks-bot
+      - name: Validate Windows startup PowerShell syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/START-BCS-WINDOWS.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            exit 1
+          }
       - name: Build Playwright bot image
         run: docker build -t bcs-vks-bot:ci ./vks-bot
       - name: Verify browser-only bot configuration
