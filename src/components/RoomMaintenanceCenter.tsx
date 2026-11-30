@@ -386,9 +386,9 @@ export default function RoomMaintenanceCenter({ isAdmin, rooms }: { isAdmin: boo
                                 </span>
                               ))}
                               {event.comment &&
-                              !event.changes?.some((change) => change.label === "Решение")
-                                ? ` — ${event.comment}`
-                                : ""}
+                                !event.changes?.some((change) => change.label === "Решение")
+                                  ? ` — ${event.comment}`
+                                  : ""}
                             </li>
                           ))}
                         </ul>
