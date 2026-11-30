@@ -8,6 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::table('rooms', function (Blueprint $table) {
+            $table->boolean('maintenance_blocked')->default(false);
+            $table->string('maintenance_reason', 255)->nullable();
+        });
+
         Schema::create('room_equipment', function (Blueprint $table) {
             $table->id();
             $table->foreignId('room_id')->constrained()->cascadeOnDelete();
@@ -43,5 +48,8 @@ return new class extends Migration
     {
         Schema::dropIfExists('room_maintenance_requests');
         Schema::dropIfExists('room_equipment');
+        Schema::table('rooms', function (Blueprint $table) {
+            $table->dropColumn(['maintenance_blocked', 'maintenance_reason']);
+        });
     }
 };
