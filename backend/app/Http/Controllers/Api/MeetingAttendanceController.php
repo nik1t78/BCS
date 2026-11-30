@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api;
+namespace App\Http\Controllers\Api;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Meeting;
-use App\\Models\\MeetingAttendance;
-use App\\Models\\MeetingHistory;
-use App\\Models\\User;
-use App\\Support\\MeetingAttendancePolicy;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
+use App\Http\Controllers\Controller;
+use App\Models\Meeting;
+use App\Models\MeetingAttendance;
+use App\Models\MeetingHistory;
+use App\Models\User;
+use App\Support\MeetingAttendancePolicy;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MeetingAttendanceController extends Controller
 {
