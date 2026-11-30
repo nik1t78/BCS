@@ -431,7 +431,7 @@ nginx отдаёт статику — отдельно собирать `npm run
 ```bash
 docker compose stop       # остановить (данные сохраняются)
 docker compose down       # удалить контейнеры (данные БД в ./docker/mysql/data остаются)
-docker compose down -v    # + удалить volumes: frontend_build, backend_vendor, bootstrap_cache
+# Не используйте down -v: команда удаляет ВСЕ volumes, включая хранилище БД.
 # ⚠️ НИКОГДА не удаляйте вручную папку ./docker/mysql/data — в ней база данных.
 ```
 
