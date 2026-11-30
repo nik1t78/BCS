@@ -22,7 +22,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
-from auth_config import validated_login_url
+from auth_config import is_allowed_auth_page_url, validated_login_url
 
 CREATE_URL = os.getenv("VKSBOT_CREATE_URL", "https://salutejazz.ru/calls/create")
 LINK_RE = re.compile(r"https://salutejazz\.ru/calls/[A-Za-z0-9_-]+(?:\?[^\s\"'<]*)?")
@@ -268,15 +268,7 @@ class VkxBotPlaywright:
                 "Сайт запросил авторизацию. Настройте SALUTEJAZZ_EMAIL и SALUTEJAZZ_PASSWORD в локальном .env"
             )
 
-        from urllib.parse import urlparse
-        auth_page = urlparse(page.url)
-        host = (auth_page.hostname or "").lower()
-        allowed_host_set = {
-            item.strip().lower() for item in allowed_hosts.split(",") if item.strip()
-        }
-        if auth_page.scheme.lower() != "https" or not any(
-            host == item or host.endswith("." + item) for item in allowed_host_set
-        ):
+        if not is_allowed_auth_page_url(page.url, allowed_hosts):
             raise RuntimeError(
                 "Форма авторизации находится на домене, не разрешённом SALUTEJAZZ_AUTH_ALLOWED_HOSTS; "
                 "добавьте проверенный домен корпоративного провайдера вручную"
