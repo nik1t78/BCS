@@ -31,7 +31,7 @@ return [
         'waiting_room_level' => env('YANDEX_TELEMOST_WAITING_ROOM_LEVEL', 'PUBLIC'),
     ],
 
-    // Selenium-бот генерации ссылок ВКС (контейнер vks-bot, профиль "bot").
+    // Playwright-бот корпоративной авторизации SaluteJazz (контейнер vks-bot).
     'vks_bot' => [
         'url'      => env('VKSBOT_URL', 'http://vks-bot:8090'),
         // true — следить за доступностью бота и алертить админа (bot:monitor)
