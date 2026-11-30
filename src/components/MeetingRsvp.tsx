@@ -64,7 +64,12 @@ export default function MeetingRsvp({ meeting, user }: Props) {
         const rows = Array.isArray(response?.data) ? response.data : [];
         setAttendance(rows);
         setAttendanceDraft(
-          Object.fromEntries(rows.map((row: any) => [Number(row.user_id), { status: row.status || "", note: row.note || "" }]))
+          Object.fromEntries(
+            rows.map((row: any) => [
+              Number(row.user_id),
+              { status: row.status || "", note: row.note || "" },
+            ])
+          )
         );
       })
       .catch((error) => {
@@ -88,7 +93,11 @@ export default function MeetingRsvp({ meeting, user }: Props) {
   const handleAttendanceSave = async () => {
     const records = Object.entries(attendanceDraft)
       .filter(([, value]) => value.status)
-      .map(([userId, value]) => ({ user_id: Number(userId), status: value.status, note: value.note.trim() || undefined }));
+      .map(([userId, value]) => ({
+        user_id: Number(userId),
+        status: value.status,
+        note: value.note.trim() || undefined,
+      }));
     if (records.length === 0) {
       setAttendanceError("Сначала отметьте статус хотя бы одного участника.");
       return;
@@ -277,7 +286,14 @@ export default function MeetingRsvp({ meeting, user }: Props) {
                         </select>
                       ) : (
                         <span className="text-xs text-gray-500">
-                          {({ attended: "Присутствовал", late: "Опоздал", no_show: "Не явился", excused: "Уважительная причина" } as Record<string, string>)[row.status] || "Не отмечено"}
+                          {
+                            ({
+                              attended: "Присутствовал",
+                              late: "Опоздал",
+                              no_show: "Не явился",
+                              excused: "Уважительная причина",
+                            } as Record<string, string>)[row.status] || "Не отмечено"
+                          }
                         </span>
                       )}
                     </div>
@@ -297,7 +313,8 @@ export default function MeetingRsvp({ meeting, user }: Props) {
                     )}
                     {row.updated_at && (
                       <p className="text-[11px] text-gray-400">
-                        Последняя отметка: {row.updated_by || "ответственный"} · {new Date(row.updated_at).toLocaleString("ru-RU")}
+                        Последняя отметка: {row.updated_by || "ответственный"} ·{" "}
+                        {new Date(row.updated_at).toLocaleString("ru-RU")}
                       </p>
                     )}
                   </div>
@@ -305,8 +322,16 @@ export default function MeetingRsvp({ meeting, user }: Props) {
               })}
             </div>
           )}
-          {attendanceError && <p role="alert" className="text-xs text-red-600">{attendanceError}</p>}
-          {attendanceSaved && <p className="text-xs text-green-600">Посещаемость сохранена и добавлена в историю встречи.</p>}
+          {attendanceError && (
+            <p role="alert" className="text-xs text-red-600">
+              {attendanceError}
+            </p>
+          )}
+          {attendanceSaved && (
+            <p className="text-xs text-green-600">
+              Посещаемость сохранена и добавлена в историю встречи.
+            </p>
+          )}
           {(isOrganizer || user.role === "admin" || user.role === "moderator") && (
             <div className="flex justify-end">
               <button
