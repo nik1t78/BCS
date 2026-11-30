@@ -4,14 +4,14 @@ FROM python:3.12-slim
 # executable_path — отдельная `playwright install` не нужна).
 # chromium-driver оставлен для запасного Selenium-движка (VKSBOT_ENGINE=selenium).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    chromium chromium-driver ca-certificates fonts-liberation \
+    chromium ca-certificates fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /bot
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY bot.py bot_pw.py server.py ./
+COPY bot_pw.py server.py ./
 
 ENV BOT_HEADLESS=1
 ENV BOT_PORT=8090
