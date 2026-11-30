@@ -9,13 +9,14 @@ class MeetingWaitlistRequest extends Model
     protected $fillable = [
         'requester_id', 'room_id', 'requested_date', 'requested_start', 'requested_end',
         'participant_count', 'purpose', 'proposed_date', 'proposed_start', 'proposed_end',
-        'proposed_room_id', 'offered_by', 'status', 'response', 'responded_at',
+        'proposed_room_id', 'offered_by', 'offered_at', 'status', 'response', 'responded_at',
     ];
 
     protected $casts = [
         'requested_date' => 'date:Y-m-d',
         'proposed_date' => 'date:Y-m-d',
         'participant_count' => 'integer',
+        'offered_at' => 'datetime',
         'responded_at' => 'datetime',
     ];
 
