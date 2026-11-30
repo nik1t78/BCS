@@ -52,10 +52,12 @@ docker compose logs --tail=100
 docker compose up -d --build backend scheduler queue
 docker compose exec backend php artisan db:backup --keep=14
 docker compose exec backend sh -lc 'ls -lh storage/app/backups'
+# Проверить конкретный архив (имя файла, без пути):
+docker compose exec backend php artisan db:backup:verify backup-YYYY-MM-DD_HH-mm-ss.sql.gz
 docker compose logs --tail=100 scheduler
 ```
 
-Команда считает копию успешной только после проверки gzip CRC, штатного завершающего маркера SQL-дампа и записи SHA-256 метаданных. Это проверка целостности и завершённости дампа, но не полноценная пробная загрузка в отдельный MySQL — такую проверку восстановления нужно выполнять отдельно на тестовой БД, не поверх рабочей.
+Команда считает копию успешной только после проверки gzip CRC, штатного завершающего маркера SQL-дампа и записи SHA-256 метаданных. Команда `db:backup:verify` повторно проверяет размер, SHA-256, gzip CRC и завершающий маркер SQL без подключения к БД и без изменения данных. Это не полноценное восстановление: пробную загрузку нужно выполнять отдельно на тестовой БД, никогда поверх рабочей.
 
 ## Копия БД на отдельный диск или NAS
 1. Откройте `ops\windows\backup-destination.txt`.
