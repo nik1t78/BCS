@@ -179,6 +179,12 @@ jobs:
       - name: Run meeting waitlist policy smoke tests
         run: php tests/meeting-waitlist-policy-smoke.php
 
+      - name: Run backup retention and archive verification regression tests
+        run: php tests/backup-retention-smoke.php
+
+      - name: Verify read-only backup verification Artisan command registration
+        run: php artisan help db:backup:verify --no-interaction
+
       - name: Verify VKS readiness, transfer and waitlist API routes
         run: |
           php artisan route:list --path=meetings/readiness
