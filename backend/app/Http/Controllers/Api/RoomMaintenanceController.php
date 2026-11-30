@@ -120,7 +120,7 @@ class RoomMaintenanceController extends Controller
                     'read' => false,
                 ]);
             }
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             report($e);
         }
 
@@ -162,7 +162,7 @@ class RoomMaintenanceController extends Controller
                         'read' => false,
                     ]);
                 }
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 report($e);
             }
         }
