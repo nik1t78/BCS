@@ -20,6 +20,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Report resolved ESLint plugin versions
+        run: npm ls eslint eslint-plugin-react-hooks
+
       - name: Audit npm dependencies (block high and critical advisories)
         run: npm audit --audit-level=low
 
