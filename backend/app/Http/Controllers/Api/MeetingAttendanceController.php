@@ -110,9 +110,12 @@ class MeetingAttendanceController extends Controller
                 $oldNote = $attendance?->note;
                 $newStatus = $input['status'];
                 $newNote = $input['note'] ?? null;
-                $changed = !$attendance
-                    || $oldStatus !== $newStatus
-                    || $oldNote !== $newNote;
+                $changed = !$attendance || MeetingAttendancePolicy::hasChanged(
+                    $oldStatus,
+                    $oldNote,
+                    $newStatus,
+                    $newNote
+                );
 
                 // Re-saving an identical status should not change marked_at or
                 // generate duplicate history entries on every organizer refresh.
