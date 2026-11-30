@@ -15,6 +15,11 @@ class MeetingAttendancePolicy
             || in_array($userId, array_map('intval', $participantIds), true);
     }
 
+    public static function hasChanged(?string $oldStatus, ?string $oldNote, string $newStatus, ?string $newNote): bool
+    {
+        return $oldStatus !== $newStatus || $oldNote !== $newNote;
+    }
+
     public static function isValidStatus(string $status): bool
     {
         return in_array($status, ['attended', 'late', 'no_show', 'excused'], true);
