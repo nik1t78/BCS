@@ -4,6 +4,7 @@ import { serverTodayKey as guessServerTodayKey } from "../api/serverTime";
 import type { Room, RoomAvailability } from "../types";
 import type { RoomSchedule } from "../utils/roomSchedule";
 import ScheduleEditor from "./ScheduleEditor";
+import RoomMaintenanceCenter from "./RoomMaintenanceCenter";
 import { toDateKey } from "../utils/dateKey";
 
 interface RoomsManagerProps {
@@ -441,6 +442,8 @@ export default function RoomsManager({ isAdmin, userDepartment }: RoomsManagerPr
           ))}
         </div>
       )}
+
+      <RoomMaintenanceCenter isAdmin={isAdmin} rooms={rooms.map((room) => ({ id: room.id, name: room.name }))} />
     </div>
   );
 }
