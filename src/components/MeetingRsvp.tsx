@@ -47,7 +47,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
     setLoading(true);
     setData(await getMeetingRsvp(meeting.id));
     setLoading(false);
-  }, [meeting.id, isOrganizer, isParticipant]);
+  }, [meeting.id, isOrganizer, isParticipant, canManageAttendance]);
 
   useEffect(() => {
     load();
@@ -55,7 +55,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
 
   useEffect(() => {
     let active = true;
-    if (!isOrganizer && !isParticipant) return;
+    if (!isOrganizer && !isParticipant && !canManageAttendance) return;
     setAttendanceLoading(true);
     meetingAttendanceAPI
       .get(meeting.id)
