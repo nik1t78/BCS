@@ -52,14 +52,15 @@ class MeetingWaitlistController extends Controller
             $room = Room::query()->findOrFail($data['room_id']);
             abort_unless($room->is_active && !$room->maintenance_blocked, 422, 'Выбранная переговорная отключена или заблокирована на обслуживание.');
             $user = $request->user();
-            if (!$user->isAdmin() && !$user->isModerator() && $room->department_id) {
-                $userDepartment = trim((string) ($user->department ?? ''));
-                $roomDepartment = trim((string) $room->department_id);
-                $sameDepartment = $userDepartment !== ''
-                    && ($userDepartment === $roomDepartment
-                        || (is_numeric($userDepartment) && (int) $userDepartment === (int) $roomDepartment));
-                abort_unless($sameDepartment, 403, 'Эта переговорная закреплена за другим подразделением.');
-            }
+            abort_unless(
+                MeetingWaitlistPolicy::canRequestRoom(
+                    (string) $user->role,
+                    $user->department,
+                    $room->department_id ? (int) $room->department_id : null
+                ),
+                403,
+                'Эта переговорная закреплена за другим подразделением.'
+            );
             if ($room->capacity && (int) $data['participant_count'] > (int) $room->capacity) {
                 abort(422, 'В выбранной переговорной недостаточно мест для указанного числа участников.');
             }
