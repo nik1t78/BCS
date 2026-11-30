@@ -166,12 +166,12 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // Meetings
     Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
     Route::apiResource('meetings', MeetingController::class);
-    Route::post('/meetings/{meeting}/transfer', [\\App\\Http\\Controllers\\Api\\MeetingTransferController::class, 'transfer']);
-    Route::get('/meeting-waitlist', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'index']);
-    Route::post('/meeting-waitlist', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'store']);
-    Route::post('/meeting-waitlist/{waitlist}/offer', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'offer']);
-    Route::post('/meeting-waitlist/{waitlist}/respond', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'respond']);
-    Route::delete('/meeting-waitlist/{waitlist}', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'destroy']);
+    Route::post('/meetings/{meeting}/transfer', [\App\Http\Controllers\Api\MeetingTransferController::class, 'transfer']);
+    Route::get('/meeting-waitlist', [\App\Http\Controllers\Api\MeetingWaitlistController::class, 'index']);
+    Route::post('/meeting-waitlist', [\App\Http\Controllers\Api\MeetingWaitlistController::class, 'store']);
+    Route::post('/meeting-waitlist/{waitlist}/offer', [\App\Http\Controllers\Api\MeetingWaitlistController::class, 'offer']);
+    Route::post('/meeting-waitlist/{waitlist}/respond', [\App\Http\Controllers\Api\MeetingWaitlistController::class, 'respond']);
+    Route::delete('/meeting-waitlist/{waitlist}', [\App\Http\Controllers\Api\MeetingWaitlistController::class, 'destroy']);
     Route::get('/meetings-stats', [MeetingController::class, 'getStats']);
 
     // Пункт 8 плана: «Экспресс-бронь» — встреча на N минут в свободном зале одним кликом.
@@ -249,7 +249,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'store']);
     Route::get('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'index']);
     Route::put('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'bulkUpdate']);
-    Route::get('/meetings/{meeting}/readiness', [\\App\\Http\\Controllers\\Api\\MeetingReadinessController::class, 'show']);
+    Route::get('/meetings/{meeting}/readiness', [\App\Http\Controllers\Api\MeetingReadinessController::class, 'show']);
 
     // Переговорные комнаты: справочник и доступность (бронирование через поле room встречи)
     Route::get('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'index']);
