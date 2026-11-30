@@ -278,7 +278,8 @@ Compose сразу выдаст понятную ошибку вместо HTTP 
   ```bash
   docker compose run --rm --no-deps backend-assets
   docker compose exec backend php artisan migrate --force
-  docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+  # Только development/test: docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+  # Production: не запускайте demo seed; первый admin — vks:admin-bootstrap.
   docker compose exec backend php artisan optimize
   ```
 - **Права на storage** (см. пункт 5 ниже). Точную причину всегда показывает лог:
