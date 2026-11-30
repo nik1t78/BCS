@@ -16,6 +16,7 @@ interface RoomOption {
   id: number;
   name: string;
   is_active?: boolean;
+  isActive?: boolean;
   maintenance_blocked?: boolean;
   maintenanceBlocked?: boolean;
 }
