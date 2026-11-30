@@ -241,6 +241,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // RSVP: подтверждение присутствия участником + сводка для организатора
     Route::get('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'index']);
     Route::post('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'store']);
+    Route::get('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'index']);
+    Route::put('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'bulkUpdate']);
 
     // Переговорные комнаты: справочник и доступность (бронирование через поле room встречи)
     Route::get('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'index']);
