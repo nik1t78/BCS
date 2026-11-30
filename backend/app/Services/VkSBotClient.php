@@ -81,8 +81,17 @@ class VkSBotClient
             ? (string) $data['link']
             : null;
 
-        if ($link === null || !str_starts_with($link, 'https://salutejazz.ru/calls/')) {
-            return ['ok' => false, 'error' => 'бот не вернул ссылку', 'detail' => mb_substr(json_encode($data, JSON_UNESCAPED_UNICODE) ?: '', 0, 300)];
+        $parts = $link !== null ? parse_url($link) : false;
+        $host = is_array($parts) ? strtolower((string) ($parts['host'] ?? '')) : '';
+        $path = is_array($parts) ? (string) ($parts['path'] ?? '') : '';
+        $validSaluteJazzLink = is_array($parts)
+            && ($parts['scheme'] ?? '') === 'https'
+            && (
+                ($host === 'salutejazz.ru' && preg_match('#^/calls/[A-Za-z0-9_-]+$#', $path))
+                || ($host === 'jazz.sberbank.ru' && preg_match('#^/[A-Za-z0-9_-]+$#', $path))
+            );
+        if (!$validSaluteJazzLink) {
+            return ['ok' => false, 'error' => 'бот не вернул допустимую ссылку SaluteJazz', 'detail' => mb_substr(json_encode($data, JSON_UNESCAPED_UNICODE) ?: '', 0, 300)];
         }
 
         return [
