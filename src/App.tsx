@@ -40,7 +40,16 @@ const TagsManager = lazy(() => import("./components/TagsManager"));
 );
 
 type Page =
-  "dashboard" | "schedule" | "meetings" | "waitlist" | "templates" | "tags" | "stats" | "notifications" | "profile" | "admin";
+  | "dashboard"
+  | "schedule"
+  | "meetings"
+  | "waitlist"
+  | "templates"
+  | "tags"
+  | "stats"
+  | "notifications"
+  | "profile"
+  | "admin";
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
