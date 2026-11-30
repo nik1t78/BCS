@@ -93,8 +93,6 @@ export default function MeetingWaitlist({ user }: Props) {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [listResponse, roomResponse] = await Promise.all([
         apiRequest("/meeting-waitlist"),
