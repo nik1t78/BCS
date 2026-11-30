@@ -39,7 +39,8 @@ const TagsManager = lazy(() => import("./components/TagsManager"));
   localStorage.removeItem(k)
 );
 
-type Page =
+// prettier-ignore
+ type Page =
   | "dashboard"
   | "schedule"
   | "meetings"
@@ -147,6 +148,7 @@ function App() {
   const isAdmin = user.role === "admin";
   const isModerator = user.role === "moderator";
 
+  // prettier-ignore
   const navItems = [
     { id: "dashboard", label: "Главная", icon: "fa-home", roles: ["admin", "user", "moderator"] },
     { id: "schedule", label: "Расписание", icon: "fa-calendar-alt", roles: ["admin", "user", "moderator"] },
@@ -315,6 +317,7 @@ function App() {
                 onPrefillConsumed={() => setMeetingPrefill(null)}
               />
             )}
+            {/* prettier-ignore */}
             {currentPage === "waitlist" && (
               <MeetingWaitlist user={user} />
             )}
