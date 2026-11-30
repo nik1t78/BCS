@@ -130,7 +130,7 @@ class MeetingAttendanceController extends Controller
                         'old_values' => $old ?: null,
                         'new_values' => $new + ['participant_id' => (int) $input['user_id']],
                         'ip_address' => $request->ip(),
-                        'user_agent' => $request->userAgent(),
+                        'user_agent' => $request->userAgent() ? mb_substr($request->userAgent(), 0, 255) : null,
                     ]);
                 }
 
