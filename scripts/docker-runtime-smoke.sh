@@ -100,7 +100,7 @@ docker compose exec -T -e DB_ROOT_PASSWORD="$DB_ROOT_PASSWORD" backend sh -lc '
   gzip -t "$backup"
   test -f "$backup.json"
   php -r '\''$f=$argv[1]; $m=json_decode(file_get_contents($f.".json"), true); if (!is_array($m) || !hash_equals((string)($m["sha256"] ?? ""), hash_file("sha256", $f))) { fwrite(STDERR, "Backup SHA-256 metadata mismatch\\n"); exit(1); }'\'' "$backup"
-  printf "[client]\\nhost=mysql\\nuser=root\\npassword=%s\\n" "$DB_ROOT_PASSWORD" > /tmp/bcs-restore.cnf
+  printf "[client]\\nhost=mysql\\nuser=root\\npassword=%s\\nskip-ssl\\n" "$DB_ROOT_PASSWORD" > /tmp/bcs-restore.cnf
   chmod 600 /tmp/bcs-restore.cnf
   mysql --defaults-extra-file=/tmp/bcs-restore.cnf -e "CREATE DATABASE bcs_restore_test"
   gzip -dc "$backup" | mysql --defaults-extra-file=/tmp/bcs-restore.cnf bcs_restore_test
