@@ -42,10 +42,22 @@ return new class extends Migration
             $table->index(['status', 'priority']);
             $table->index(['room_id', 'created_at']);
         });
+
+        Schema::create('room_maintenance_events', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('maintenance_request_id')->constrained('room_maintenance_requests')->cascadeOnDelete();
+            $table->foreignId('changed_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('from_status', 24)->nullable();
+            $table->string('to_status', 24)->nullable();
+            $table->text('comment')->nullable();
+            $table->timestamps();
+            $table->index(['maintenance_request_id', 'created_at']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('room_maintenance_events');
         Schema::dropIfExists('room_maintenance_requests');
         Schema::dropIfExists('room_equipment');
         Schema::table('rooms', function (Blueprint $table) {
