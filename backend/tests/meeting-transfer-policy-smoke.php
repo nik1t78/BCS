@@ -16,6 +16,12 @@ $checks = [
     'active different target can be selected' => MeetingTransferPolicy::canSelectTarget(true, 12, 10),
     'inactive target is rejected' => !MeetingTransferPolicy::canSelectTarget(false, 12, 10),
     'current organizer cannot be selected again' => !MeetingTransferPolicy::canSelectTarget(true, 10, 10),
+    'target user can organize a room in own department' => MeetingTransferPolicy::canOrganizeRoom('user', '12', 12),
+    'target user cannot organize a room in another department' => !MeetingTransferPolicy::canOrganizeRoom('user', '12', 13),
+    'target user without department cannot organize assigned room' => !MeetingTransferPolicy::canOrganizeRoom('user', null, 13),
+    'admin can organize room across departments' => MeetingTransferPolicy::canOrganizeRoom('admin', null, 13),
+    'moderator can organize room across departments' => MeetingTransferPolicy::canOrganizeRoom('moderator', null, 13),
+    'unassigned room remains available to target user' => MeetingTransferPolicy::canOrganizeRoom('user', null, null),
 ];
 
 foreach ($checks as $label => $passed) {
