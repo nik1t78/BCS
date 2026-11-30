@@ -115,16 +115,21 @@ jobs:
           python-version: '3.12'
       - name: Compile bot modules
         run: python -m compileall -q vks-bot
-      - name: Validate Windows startup PowerShell syntax
+      - name: Validate all Windows operations PowerShell syntax
         shell: pwsh
         run: |
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/START-BCS-WINDOWS.ps1", [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count -gt 0) {
-            $errors | Format-List
-            exit 1
+          $files = @("$PWD/START-BCS-WINDOWS.ps1") + @(Get-ChildItem "$PWD/ops/windows" -Filter "*.ps1" -File -Recurse | ForEach-Object { $_.FullName })
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              Write-Error "PowerShell syntax errors in $file"
+              $errors | Format-List
+              exit 1
+            }
           }
+          Write-Host "Validated $($files.Count) PowerShell scripts."
       - name: Build Playwright bot image
         run: docker build -t bcs-vks-bot:ci ./vks-bot
       - name: Verify browser-only bot configuration
