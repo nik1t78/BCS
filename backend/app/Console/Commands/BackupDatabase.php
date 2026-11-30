@@ -148,7 +148,7 @@ class BackupDatabase extends Command
         try {
             $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
             $pdo->beginTransaction();
-            fwrite($output, "-- BCS database backup\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n");
+            $this->writeDumpChunk($output, "-- BCS database backup\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n");
 
             $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(\PDO::FETCH_NUM);
             foreach ($tables as $tableRow) {
@@ -159,7 +159,7 @@ class BackupDatabase extends Command
                     throw new \RuntimeException("Не удалось получить структуру таблицы {$table}.");
                 }
 
-                fwrite($output, "\nDROP TABLE IF EXISTS {$quotedTable};\n{$createRow[1]};\n");
+                $this->writeDumpChunk($output, "\nDROP TABLE IF EXISTS {$quotedTable};\n{$createRow[1]};\n");
                 $columnRows = $pdo->query("SHOW FULL COLUMNS FROM {$quotedTable}")->fetchAll(\PDO::FETCH_ASSOC);
                 $columns = [];
                 $types = [];
@@ -185,13 +185,13 @@ class BackupDatabase extends Command
                     }
                     $batch[] = '(' . implode(', ', $values) . ')';
                     if (count($batch) >= 100) {
-                        fwrite($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
+                        $this->writeDumpChunk($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
                         $batch = [];
                     }
                 }
                 $statement->closeCursor();
                 if ($batch !== []) {
-                    fwrite($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
+                    $this->writeDumpChunk($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
                 }
             }
 
@@ -207,15 +207,28 @@ class BackupDatabase extends Command
                     throw new \RuntimeException("Не удалось получить структуру представления {$view}.");
                 }
                 $createSql = preg_replace('/\sDEFINER=`[^`]*`@`[^`]*`/i', '', (string) $createRow[1]);
-                fwrite($output, "\nDROP VIEW IF EXISTS {$quotedView};\n{$createSql};\n");
+                $this->writeDumpChunk($output, "\nDROP VIEW IF EXISTS {$quotedView};\n{$createSql};\n");
             }
 
-            fwrite($output, "\nSET FOREIGN_KEY_CHECKS=1;\n-- BCS backup completed\n");
+            $this->writeDumpChunk($output, "\nSET FOREIGN_KEY_CHECKS=1;\n-- BCS backup completed\n");
         } finally {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
             fclose($output);
+        }
+    }
+
+    private function writeDumpChunk($output, string $contents): void
+    {
+        $length = strlen($contents);
+        $offset = 0;
+        while ($offset < $length) {
+            $written = fwrite($output, substr($contents, $offset));
+            if ($written === false || $written === 0) {
+                throw new \\RuntimeException('Ошибка записи SQL-дампа: недостаточно места или недоступен файл.');
+            }
+            $offset += $written;
         }
     }
 
