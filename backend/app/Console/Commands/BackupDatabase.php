@@ -10,7 +10,7 @@ use Throwable;
 /** Создание, проверка целостности и ротация резервных копий БД. */
 class BackupDatabase extends Command
 {
-    protected $signature = 'db:backup {--keep=14 : Сколько последних проверенных бэкапов хранить}';
+    protected $signature = 'db:backup {--keep=14 : Сколько последних проверенных бэкапов хранить} {--prefix=backup : Префикс отдельной линейки копий (backup или weekly)}';
     protected $description = 'Создать и проверить резервную копию базы данных';
 
     public function handle(): int
@@ -26,9 +26,14 @@ class BackupDatabase extends Command
             return $this->backupFailed('Каталог резервных копий недоступен для записи. Проверьте владельца и права Docker-тома db_backups.');
         }
 
+        $prefix = (string) $this->option('prefix');
+        if (!preg_match('/^[a-z0-9][a-z0-9_-]{0,20}$/', $prefix)) {
+            return $this->backupFailed('Недопустимый префикс резервной копии.');
+        }
+
         $stamp = now()->format('Y-m-d_H-i-s');
-        $target = "{$dir}/backup-{$stamp}.sql.gz";
-        $plain = "{$dir}/.backup-{$stamp}.sql";
+        $target = "{$dir}/{$prefix}-{$stamp}.sql.gz";
+        $plain = "{$dir}/.{$prefix}-{$stamp}.sql";
         $completed = false;
 
         try {
@@ -103,7 +108,7 @@ class BackupDatabase extends Command
             $completed = true;
 
             $keep = max(1, min(90, (int) $this->option('keep')));
-            $files = glob("{$dir}/backup-*.sql.gz") ?: [];
+            $files = glob("{$dir}/{$prefix}-*.sql.gz") ?: [];
             usort($files, fn ($a, $b) => filemtime($b) <=> filemtime($a));
             foreach (array_slice($files, $keep) as $old) {
                 @unlink($old);
