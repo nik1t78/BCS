@@ -305,7 +305,7 @@ services:
     init: true
     networks: [vks-network]
 
-  # Опциональный Selenium-бот ВКС (по умолчанию НЕ запускается):
+  # Опциональный Playwright-бот SaluteJazz с persistent SSO-профилем:
   #   docker compose --profile bot up -d vks-bot
   vks-bot:
     profiles: ["bot"]
