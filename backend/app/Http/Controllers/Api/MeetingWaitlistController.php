@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Meeting;
 use App\Models\MeetingWaitlistRequest;
 use App\Models\Notification;
 use App\Models\Room;
 use App\Models\User;
+use App\Services\RecurrenceService;
 use App\Support\MeetingWaitlistPolicy;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -44,6 +47,9 @@ class MeetingWaitlistController extends Controller
         if (!empty($data['room_id'])) {
             $room = Room::query()->findOrFail($data['room_id']);
             abort_unless($room->is_active, 422, 'Выбранная переговорная отключена.');
+            if ($room->capacity && (int) $data['participant_count'] > (int) $room->capacity) {
+                abort(422, 'В выбранной переговорной недостаточно мест для указанного числа участников.');
+            }
         }
 
         $item = MeetingWaitlistRequest::create($data + [
@@ -69,6 +75,7 @@ class MeetingWaitlistController extends Controller
         $room = Room::query()->findOrFail($data['proposed_room_id']);
         abort_unless($room->is_active && !$room->maintenance_blocked, 422,
             'Предложенная переговорная недоступна.');
+        $this->assertRoomIntervalAvailable($room, $data, (int) $waitlist->participant_count);
 
         $updated = DB::transaction(function () use ($waitlist, $data, $request) {
             $locked = MeetingWaitlistRequest::query()->lockForUpdate()->findOrFail($waitlist->id);
@@ -96,6 +103,53 @@ class MeetingWaitlistController extends Controller
         ]);
 
         return response()->json(['data' => $updated]);
+    }
+
+
+    /**
+     * Never offer a room/time that is outside its working schedule, too small,
+     * under maintenance, or already occupied (including recurring meetings).
+     */
+    private function assertRoomIntervalAvailable(Room $room, array $slot, int $participantCount): void
+    {
+        if ($room->capacity && $participantCount > (int) $room->capacity) {
+            abort(422, 'В предложенной переговорной недостаточно мест.');
+        }
+
+        $day = CarbonImmutable::createFromFormat('Y-m-d', $slot['proposed_date']);
+        $hours = $room->hoursForDateNormalized(
+            $day->toDateString(),
+            is_array($room->schedule) && !empty($room->schedule) ? $room->schedule : null
+        );
+        if (!$hours
+            || $slot['proposed_start'] < $hours['start']
+            || $slot['proposed_end'] > $hours['end']) {
+            abort(422, 'Предложенное время выходит за рабочие часы переговорной.');
+        }
+
+        $bookings = Meeting::query()
+            ->where(function ($query) use ($day) {
+                $query->whereDate('date', $day->toDateString())
+                    ->orWhere(function ($recurring) use ($day) {
+                        $recurring->where('recurring', '!=', 'none')
+                            ->whereNotNull('recurring')
+                            ->whereDate('date', '<=', $day->toDateString())
+                            ->whereDate('date', '>=', $day->copy()->subDays(RecurrenceService::HORIZON_DAYS)->toDateString());
+                    });
+            })
+            ->where('room', $room->name)
+            ->whereIn('status', ['scheduled', 'in-progress'])
+            ->get(['date', 'start_time', 'end_time', 'recurring', 'repeat_until', 'rrule'])
+            ->filter(fn (Meeting $meeting) => $meeting->date->toDateString() === $day->toDateString()
+                || RecurrenceService::occursOn($meeting, $day));
+
+        $conflict = $bookings->contains(function (Meeting $meeting) use ($slot) {
+            $start = substr((string) $meeting->start_time, 0, 5);
+            $end = substr((string) $meeting->end_time, 0, 5);
+            return $slot['proposed_start'] < $end && $slot['proposed_end'] > $start;
+        });
+
+        abort_unless(!$conflict, 422, 'Предложенный интервал уже занят. Выберите другое время.');
     }
 
     public function respond(Request $request, MeetingWaitlistRequest $waitlist)
