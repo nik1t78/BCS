@@ -167,6 +167,11 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
     Route::apiResource('meetings', MeetingController::class);
     Route::post('/meetings/{meeting}/transfer', [\\App\\Http\\Controllers\\Api\\MeetingTransferController::class, 'transfer']);
+    Route::get('/meeting-waitlist', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'index']);
+    Route::post('/meeting-waitlist', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'store']);
+    Route::post('/meeting-waitlist/{waitlist}/offer', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'offer']);
+    Route::post('/meeting-waitlist/{waitlist}/respond', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'respond']);
+    Route::delete('/meeting-waitlist/{waitlist}', [\\App\\Http\\Controllers\\Api\\MeetingWaitlistController::class, 'destroy']);
     Route::get('/meetings-stats', [MeetingController::class, 'getStats']);
 
     // Пункт 8 плана: «Экспресс-бронь» — встреча на N минут в свободном зале одним кликом.
