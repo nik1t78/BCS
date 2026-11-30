@@ -71,6 +71,7 @@ class RoomMaintenanceController extends Controller
                 ? 'Оборудование требует обслуживания: ' . $problemItems->take(3)->implode(', ')
                 : null,
         ])->save();
+        \\App\\Support\\MeetingCache::bump();
     }
 
     public function requestsIndex(Request $request)
