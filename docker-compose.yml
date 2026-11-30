@@ -339,7 +339,9 @@ services:
       SALUTEJAZZ_EMAIL_SELECTOR: "${SALUTEJAZZ_EMAIL_SELECTOR:-input[type=email], input[name=email], input[name=username], input[autocomplete=username]}"
       SALUTEJAZZ_PASSWORD_SELECTOR: "${SALUTEJAZZ_PASSWORD_SELECTOR:-input[type=password]}"
       SALUTEJAZZ_SUBMIT_SELECTOR: "${SALUTEJAZZ_SUBMIT_SELECTOR:-button[type=submit], input[type=submit]}"
-      VKSBOT_CONCURRENCY: "${VKSBOT_CONCURRENCY:-2}"
+      # Единый профиль Chromium хранит SSO cookies между перезапусками.
+      VKSBOT_PROFILE_DIR: "/var/lib/vks-bot/profile"
+      VKSBOT_CONCURRENCY: "1"
       VKSBOT_QUEUE_LIMIT: "${VKSBOT_QUEUE_LIMIT:-20}"
       VKSBOT_ENGINE: "${VKSBOT_ENGINE:-playwright}"
       # Оптимизированный Playwright: повторное использование Chromium,
@@ -348,6 +350,10 @@ services:
       VKSBOT_GOTO_TIMEOUT_MS: "${VKSBOT_GOTO_TIMEOUT_MS:-45000}"
       VKSBOT_GOTO_ATTEMPTS: "${VKSBOT_GOTO_ATTEMPTS:-2}"
       TZ: "${TZ:-Europe/Moscow}"
+    volumes:
+      - type: volume
+        source: salutejazz_profile
+        target: /var/lib/vks-bot/profile
     # Healthcheck: мониторинг доступности бота (используется и bot:monitor,
     # и `docker compose ps` — статус unhealthy виден сразу).
     healthcheck:
@@ -372,3 +378,5 @@ volumes:
   db_backups:
   backend_bootstrap_cache:
   backend_public:
+  # SSO cookies SaluteJazz сохраняются отдельно от контейнера и кода бота.
+  salutejazz_profile:
