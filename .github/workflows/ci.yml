@@ -144,6 +144,14 @@ jobs:
       - name: Run room lifecycle regression smoke tests
         run: php tests/room-lifecycle-smoke.php
 
+      - name: Run room maintenance booking policy smoke tests
+        run: php tests/room-maintenance-policy-smoke.php
+
+      - name: Verify room maintenance API routes
+        run: |
+          php artisan route:list --path=room-maintenance
+          php artisan route:list --path=room-equipment
+
       - name: Run user administration policy regression smoke tests
         run: php tests/user-administration-policy-smoke.php
 
