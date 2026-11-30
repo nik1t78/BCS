@@ -173,7 +173,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         ->middleware('throttle:10,1');
 
     // Checklist de préparation avant la réunion : read-only, scoped to meeting participants/organizer.
-    Route::get('/meetings/{meeting}/readiness', [\\App\\Http\\Controllers\\Api\\MeetingReadinessController::class, 'show'])->whereNumber('meeting');
+    Route::get('/meetings/{meeting}/readiness', [\App\Http\Controllers\Api\MeetingReadinessController::class, 'show'])->whereNumber('meeting');
 
     // Meetings
     Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
