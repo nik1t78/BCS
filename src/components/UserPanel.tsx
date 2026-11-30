@@ -508,14 +508,17 @@ function CreateMeetingForm({
           <select
             value={formData.vksProvider ?? "salutejazz"}
             disabled={editing}
-            onChange={(e) => setFormData({ ...formData, vksProvider: e.target.value as Meeting["vksProvider"] })}
+            onChange={(e) =>
+              setFormData({ ...formData, vksProvider: e.target.value as Meeting["vksProvider"] })
+            }
             className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500 disabled:opacity-60"
           >
             <option value="salutejazz">SaluteJazz</option>
             <option value="yandex_telemost">Яндекс Телемост</option>
           </select>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Для автоматического создания встречи в Телемосте администратор должен настроить OAuth-токен Яндекс 360 на сервере.
+            Для автоматического создания встречи в Телемосте администратор должен настроить OAuth-токен Яндекс 360 на
+            сервере.
           </p>
         </div>
 
@@ -536,7 +539,11 @@ function CreateMeetingForm({
                 }
               }}
               className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-              placeholder={formData.vksProvider === "yandex_telemost" ? "https://telemost.yandex.ru/... или вставьте ссылку" : "https://salutejazz.ru/calls/... или вставьте свою ссылку"}
+              placeholder={
+                formData.vksProvider === "yandex_telemost"
+                  ? "https://telemost.yandex.ru/... или вставьте ссылку"
+                  : "https://salutejazz.ru/calls/... или вставьте свою ссылку"
+              }
             />
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
