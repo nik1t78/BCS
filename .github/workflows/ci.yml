@@ -26,6 +26,11 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
+      - name: Temporary attendance formatting diagnostic
+        run: |
+          npx prettier --write src/components/MeetingAttendancePanel.tsx
+          git diff -- src/components/MeetingAttendancePanel.tsx
+
       - name: Format check (Prettier)
         run: npm run format:check --if-present
 
