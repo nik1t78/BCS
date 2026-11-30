@@ -30,6 +30,7 @@ chmod -R ug+rwX \
   storage/framework \
   storage/logs \
   storage/app/heartbeat \
+  storage/app/backups \
   storage/app/public \
   storage/app/private \
   bootstrap/cache
