@@ -14,6 +14,13 @@ class VksDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo accounts use public, predictable passwords and must never be
+        // created or overwritten in production, even when db:seed is invoked.
+        if (app()->environment('production')) {
+            $this->command?->warn('VksDatabaseSeeder skipped: demo accounts are disabled in production.');
+            return;
+        }
+
         // Идемпотентный сид: при повторном запуске существующие пользователи
         // обновляются, а не вызывают ошибку уникальности login.
         // Пароли задаются ПРЕДВЫЧИСЛЕННЫМИ bcrypt-хэшами со статическим salt.
