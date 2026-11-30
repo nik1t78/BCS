@@ -144,6 +144,14 @@ class Meeting extends Model
     }
 
     /**
+     * Фактическое присутствие участников встречи.
+     */
+    public function attendance()
+    {
+        return $this->hasMany(MeetingAttendance::class);
+    }
+
+    /**
      * Scope: корзина (только мягко удалённые), виден админу/модератору целиком,
      * обычному пользователю — только его встречи
      */
