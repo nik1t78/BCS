@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-VKS-бот (Playwright): автоматически заходит на https://salutejazz.ru/calls/create
-без логина, вводит название встречи и имя организатора, получает готовую ссылку.
+VKS-бот (Playwright): входит в корпоративный аккаунт SaluteJazz через браузер,
+создаёт встречу и получает фактическую ссылку. SSO cookies сохраняются в профиле Chromium.
 
 Публичный API идентичен bot.py (Selenium), поэтому server.py может выбирать
 движок через переменную окружения VKSBOT_ENGINE=playwright|selenium
@@ -15,9 +15,7 @@ import json
 import logging
 import os
 from pathlib import Path
-import random
 import re
-import string
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -617,13 +615,6 @@ class VkxBotPlaywright:
                 except Exception:
                     self._context = None
                     self._pw = None
-
-
-def fallback_local_link() -> str:
-    """Локальная генерация ссылки в эталонном формате (если бот недоступен)."""
-    rnd = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
-    psw = "".join(random.choices(string.ascii_uppercase + string.digits, k=16))
-    return f"https://salutejazz.ru/calls/{rnd}?psw={psw}"
 
 
 if __name__ == "__main__":
