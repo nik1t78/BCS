@@ -227,6 +227,25 @@ jobs:
       - name: Validate backend entrypoint
         run: sh -n backend/docker-entrypoint.sh
 
+  windows-ops:
+    name: Windows PowerShell operations scripts
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Parse all Windows PowerShell scripts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem -Path 'ops/windows' -Filter '*.ps1' -File | ForEach-Object {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | Format-List | Out-String | Write-Error
+            }
+            Write-Host "Parsed $($_.Name)"
+          }
+
   nginx:
     name: Nginx configuration
     runs-on: ubuntu-latest
