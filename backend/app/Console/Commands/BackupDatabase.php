@@ -176,20 +176,25 @@ class BackupDatabase extends Command
                 }
 
                 $columnList = implode(', ', $columns);
+                $pdo->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
                 $statement = $pdo->query("SELECT {$columnList} FROM {$quotedTable}");
                 $batch = [];
-                while (($row = $statement->fetch(\PDO::FETCH_ASSOC)) !== false) {
-                    $values = [];
-                    foreach ($row as $name => $value) {
-                        $values[] = $this->sqlValue($value, $types[$name] ?? '', $pdo);
+                try {
+                    while (($row = $statement->fetch(\PDO::FETCH_ASSOC)) !== false) {
+                        $values = [];
+                        foreach ($row as $name => $value) {
+                            $values[] = $this->sqlValue($value, $types[$name] ?? '', $pdo);
+                        }
+                        $batch[] = '(' . implode(', ', $values) . ')';
+                        if (count($batch) >= 100) {
+                            $this->writeDumpChunk($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
+                            $batch = [];
+                        }
                     }
-                    $batch[] = '(' . implode(', ', $values) . ')';
-                    if (count($batch) >= 100) {
-                        $this->writeDumpChunk($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
-                        $batch = [];
-                    }
+                } finally {
+                    $statement->closeCursor();
+                    $pdo->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
                 }
-                $statement->closeCursor();
                 if ($batch !== []) {
                     $this->writeDumpChunk($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
                 }
