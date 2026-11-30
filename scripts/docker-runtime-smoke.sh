@@ -103,6 +103,7 @@ docker compose exec -T backend sh -lc '
 '
 backup_name="$(docker compose exec -T backend sh -lc 'basename "$(find storage/app/backups -maxdepth 1 -type f -name "backup-*.sql.gz" | sort | tail -n 1)"' | tr -d '\r')"
 test -n "$backup_name"
+docker compose exec -T backend php artisan db:backup:verify "$backup_name"
 docker compose exec -T mysql sh -lc '
   set -eu
   mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE bcs_restore_test"
