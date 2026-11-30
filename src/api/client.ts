@@ -840,6 +840,19 @@ export const roomsAPI = {
   remove: (roomId: string | number) => apiRequest(`/rooms/${roomId}`, { method: "DELETE" }),
 };
 
+export const roomMaintenanceAPI = {
+  equipment: () => apiRequest("/room-equipment"),
+  createEquipment: (data: Record<string, unknown>) =>
+    apiRequest("/room-equipment", { method: "POST", body: JSON.stringify(data) }),
+  updateEquipment: (id: number, data: Record<string, unknown>) =>
+    apiRequest(`/room-equipment/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  requests: () => apiRequest("/room-maintenance-requests"),
+  createRequest: (data: Record<string, unknown>) =>
+    apiRequest("/room-maintenance-requests", { method: "POST", body: JSON.stringify(data) }),
+  updateRequest: (id: number, data: Record<string, unknown>) =>
+    apiRequest(`/room-maintenance-requests/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+};
+
 // Управление неудачными задачами очереди (только администратор).
 export const failedJobsAPI = {
   list: (page = 1, perPage = 25) =>
