@@ -152,7 +152,6 @@ class RoomMaintenanceController extends Controller
         $previousStatus = $maintenanceRequest->status;
         $previousAssigneeName = $maintenanceRequest->assignee()->value('name') ?: 'Не назначен';
         $previousPriority = $maintenanceRequest->priority;
-        $previousResolution = $maintenanceRequest->resolution;
         if (($data['status'] ?? null) === 'resolved') {
             $data['resolved_at'] = now();
         } elseif (($data['status'] ?? null) === 'open' || ($data['status'] ?? null) === 'in_progress') {
