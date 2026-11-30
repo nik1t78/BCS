@@ -4,6 +4,7 @@ import { serverTodayKey as guessServerTodayKey } from "../api/serverTime";
 import type { Room, RoomAvailability } from "../types";
 import type { RoomSchedule } from "../utils/roomSchedule";
 import ScheduleEditor from "./ScheduleEditor";
+import RoomMaintenanceCenter from "./RoomMaintenanceCenter";
 import { toDateKey } from "../utils/dateKey";
 
 interface RoomsManagerProps {
@@ -82,6 +83,7 @@ function TvPreviewModal({ url, onClose }: { url: string; onClose: () => void }) 
           sandbox="allow-scripts"
         />
       </div>
+      <RoomMaintenanceCenter isAdmin={isAdmin} rooms={rooms.map((room) => ({ id: room.id, name: room.name }))} />
     </div>
   );
 }
@@ -167,6 +169,8 @@ export default function RoomsManager({ isAdmin, userDepartment }: RoomsManagerPr
         isActive: !!r.is_active,
         tvToken: r.tv_token ?? null,
         schedule: r.schedule ?? null,
+        maintenanceBlocked: !!r.maintenance_blocked,
+        maintenanceReason: r.maintenance_reason ?? null,
       }));
       setRooms(data);
     } catch (e: any) {
@@ -339,6 +343,11 @@ export default function RoomsManager({ isAdmin, userDepartment }: RoomsManagerPr
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-gray-800 dark:text-gray-100">{r.name}</span>
+                {r.maintenanceBlocked && (
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300" title={r.maintenanceReason || "Требуется обслуживание"}>
+                    <i className="fas fa-wrench mr-1"></i>На обслуживании
+                  </span>
+                )}
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   👤 {r.capacity} мест{r.location ? ` • ${r.location}` : ""}
                 </span>
