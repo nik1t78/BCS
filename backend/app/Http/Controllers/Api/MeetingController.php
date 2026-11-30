@@ -299,7 +299,7 @@ class MeetingController extends Controller
         $validated['vks_provider'] = $validated['vks_provider'] ?? 'salutejazz';
         if (empty($validated['link']) && $validated['vks_provider'] === 'yandex_telemost'
             && (!config('services.yandex_telemost.enabled', false) || !filled(config('services.yandex_telemost.token', '')))) {
-            throw \Illuminate\\Validation\\ValidationException::withMessages([
+            throw \Illuminate\Validation\ValidationException::withMessages([
                 'vks_provider' => ['Яндекс Телемост не настроен на сервере. Администратору нужно добавить OAuth-токен и включить интеграцию.'],
             ]);
         }
