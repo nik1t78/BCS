@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Meeting, User, RsvpData, RsvpResponse } from "../types";
 import { getMeetingRsvp, respondRsvp } from "../store-api";
+import MeetingAttendancePanel from "./MeetingAttendancePanel";
 
 const OPTIONS: { value: RsvpResponse; label: string; icon: string; activeCls: string }[] = [
   { value: "yes", label: "Приду", icon: "fa-check", activeCls: "bg-green-600 text-white border-green-600" },
@@ -129,6 +130,12 @@ export default function MeetingRsvp({ meeting, user }: Props) {
           )}
         </ul>
       )}
+      <MeetingAttendancePanel
+        meetingId={meeting.id}
+        organizerId={meeting.organizerId}
+        participantIds={meeting.participants ?? []}
+        user={user}
+      />
     </div>
   );
 }
