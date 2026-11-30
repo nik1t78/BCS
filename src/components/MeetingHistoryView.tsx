@@ -136,6 +136,18 @@ export default function MeetingHistoryView({ meetingId }: MeetingHistoryProps) {
                             }
                             return null;
                           })}
+                      </div>
+                    )}
+
+                    <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                      <i className="fas fa-globe mr-1"></i>
+                      {ipAddress}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className="text-center py-8 text-gray-400 dark:text-gray-500">
