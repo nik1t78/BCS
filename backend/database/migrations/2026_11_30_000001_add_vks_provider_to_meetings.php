@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -18,6 +19,15 @@ return new class extends Migration
                 $table->string('vks_external_id', 128)->nullable()->after('vks_provider');
             });
         }
+
+        // Существующие вручную вставленные ссылки на Zoom/Teams и другие сервисы
+        // не должны попасть под SaluteJazz-автопроверку после добавления поля.
+        DB::table('meetings')
+            ->whereNotNull('link')
+            ->where('link', '<>', '')
+            ->where('link', 'not like', 'https://salutejazz.ru/calls/%')
+            ->where('link', 'not like', 'http://salutejazz.ru/calls/%')
+            ->update(['vks_provider' => 'manual']);
     }
     public function down(): void
     {

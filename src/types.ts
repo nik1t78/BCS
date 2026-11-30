@@ -29,7 +29,7 @@ export interface Meeting {
   link?: string;
   vksLinkStatus?: "not_required" | "pending" | "creating" | "created" | "failed";
   /** Платформа видеосвязи для встречи. */
-  vksProvider?: "salutejazz" | "yandex_telemost";
+  vksProvider?: "salutejazz" | "yandex_telemost" | "manual";
   room?: string;
   status: "scheduled" | "in-progress" | "completed" | "cancelled";
   reminderMinutes: number;

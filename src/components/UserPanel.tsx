@@ -515,6 +515,7 @@ function CreateMeetingForm({
           >
             <option value="salutejazz">SaluteJazz</option>
             <option value="yandex_telemost">Яндекс Телемост</option>
+            <option value="manual">Своя ссылка</option>
           </select>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
             Для автоматического создания встречи в Телемосте администратор должен настроить OAuth-токен Яндекс 360 на
@@ -542,7 +543,9 @@ function CreateMeetingForm({
               placeholder={
                 formData.vksProvider === "yandex_telemost"
                   ? "https://telemost.yandex.ru/... или вставьте ссылку"
-                  : "https://salutejazz.ru/calls/... или вставьте свою ссылку"
+                  : formData.vksProvider === "manual"
+                    ? "Вставьте ссылку на видеовстречу"
+                    : "https://salutejazz.ru/calls/... или вставьте свою ссылку"
               }
             />
           </div>

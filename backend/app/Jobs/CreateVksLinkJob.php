@@ -17,7 +17,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
-/** Создаёт реальную комнату SaluteJazz в фоновой очереди. */
+/** Создаёт ссылку выбранной платформы ВКС в фоновой очереди. */
 class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -71,7 +71,7 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
         ]);
 
         if (empty($result['ok']) || empty($result['link'])) {
-            throw new \RuntimeException('VKSBot: ' . ($result['error'] ?? 'не удалось создать комнату') . ' ' . ($result['detail'] ?? ''));
+            throw new \RuntimeException('VKS provider: ' . ($result['error'] ?? 'не удалось создать комнату') . ' ' . ($result['detail'] ?? ''));
         }
 
         $meeting->update([
@@ -121,7 +121,7 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
             'duration_ms' => 0,
         ]);
 
-        Log::warning('CreateVksLinkJob: SaluteJazz room creation failed', [
+        Log::warning('CreateVksLinkJob: video conference link creation failed', [
             'meeting_id' => $meeting->id,
             'error' => $exception->getMessage(),
         ]);
