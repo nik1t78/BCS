@@ -179,6 +179,12 @@ jobs:
       - name: Run meeting waitlist policy smoke tests
         run: php tests/meeting-waitlist-policy-smoke.php
 
+      - name: Run backup retention and archive verification regression tests
+        run: php tests/backup-retention-smoke.php
+
+      - name: Verify read-only backup verification Artisan command registration
+        run: php artisan help db:backup:verify --no-interaction
+
       - name: Verify VKS readiness, transfer and waitlist API routes
         run: |
           php artisan route:list --path=meetings/readiness
@@ -220,6 +226,26 @@ jobs:
         run: python vks-bot/tests/test_auth_config.py
       - name: Validate backend entrypoint
         run: sh -n backend/docker-entrypoint.sh
+
+  windows-ops:
+    name: Windows PowerShell operations scripts
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Parse all Windows PowerShell scripts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem -Path 'ops/windows' -Filter '*.ps1' -File | ForEach-Object {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $details = ($parseErrors | ForEach-Object { "$($_.Extent.StartLineNumber): $($_.Message)" }) -join '; '
+              throw "PowerShell parse error in $($_.Name): $details"
+            }
+            Write-Host "Parsed $($_.Name)"
+          }
 
   nginx:
     name: Nginx configuration
