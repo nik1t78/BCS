@@ -139,7 +139,8 @@ jobs:
         run: |
           sh -n backend/docker-entrypoint.sh
           test "$(grep -c 'storage/app/backups' backend/docker-entrypoint.sh)" -eq 3
-          grep -q 'Dump completed' backend/app/Console/Commands/BackupDatabase.php
+          grep -q 'BCS backup completed' backend/app/Console/Commands/BackupDatabase.php
+          grep -q 'BCS backup completed' backend/app/Console/Commands/VerifyDatabaseBackup.php
 
   nginx:
     name: Nginx and Docker Compose configuration
