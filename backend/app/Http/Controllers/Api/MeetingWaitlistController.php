@@ -46,6 +46,11 @@ class MeetingWaitlistController extends Controller
         $participantIds[] = (int) $request->user()->id;
         $participantIds = array_values(array_unique($participantIds));
 
+        $activeParticipantIds = User::query()->active()->whereIn('id', $participantIds)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (count($activeParticipantIds) !== count($participantIds)) {
+            return response()->json(['message' => 'В списке есть неактивные участники.'], 422);
+        }
+
         $entry = MeetingWaitlistEntry::create([
             'requester_id' => $request->user()->id,
             'room_id' => $room?->id,
