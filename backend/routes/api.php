@@ -258,6 +258,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'index']);
     Route::get('/meetings/{meeting}/rsvp/export', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'export']);
     Route::post('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'store']);
+    // Фактическое присутствие, опоздания и неявки; изменения попадают в историю встречи.
+    Route::get('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'index']);
+    Route::put('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'bulkUpdate']);
 
     // Переговорные комнаты: справочник и доступность (бронирование через поле room встречи)
     Route::get('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'index']);
