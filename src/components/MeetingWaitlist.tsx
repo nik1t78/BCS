@@ -11,6 +11,7 @@ interface Item {
   purpose?: string | null; proposed_date?: string | null; proposed_start?: string | null;
   proposed_end?: string | null; proposed_room?: RoomOption | null; status: Status;
 }
+// prettier-ignore
 export default function MeetingWaitlist({ user }: { user: User }) {
   const canManage = user.role === "admin" || user.role === "moderator";
   const [items, setItems] = useState<Item[]>([]);
