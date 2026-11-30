@@ -27,25 +27,15 @@ const STATUS_LABELS: Record<AttendanceStatus, string> = {
   excused: "Уважительная причина",
 };
 
-export default function MeetingAttendancePanel({
-  meetingId,
-  organizerId,
-  participantIds,
-  user,
-}: Props) {
-  const canManage =
-    Number(organizerId) === Number(user.id) ||
-    user.role === "admin" ||
-    user.role === "moderator";
+export default function MeetingAttendancePanel({ meetingId, organizerId, participantIds, user }: Props) {
+  const canManage = Number(organizerId) === Number(user.id) || user.role === "admin" || user.role === "moderator";
   const isParticipant = useMemo(
     () => participantIds.some((id) => Number(id) === Number(user.id)),
-    [participantIds, user.id],
+    [participantIds, user.id]
   );
   const canView = canManage || isParticipant;
   const [rows, setRows] = useState<AttendanceRow[]>([]);
-  const [draft, setDraft] = useState<
-    Record<number, { status: AttendanceStatus | ""; note: string }>
-  >({});
+  const [draft, setDraft] = useState<Record<number, { status: AttendanceStatus | ""; note: string }>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -62,12 +52,7 @@ export default function MeetingAttendancePanel({
         const data = (Array.isArray(response?.data) ? response.data : []) as AttendanceRow[];
         setRows(data);
         setDraft(
-          Object.fromEntries(
-            data.map((row) => [
-              row.user_id,
-              { status: row.status || "", note: row.note || "" },
-            ]),
-          ),
+          Object.fromEntries(data.map((row) => [row.user_id, { status: row.status || "", note: row.note || "" }]))
         );
       })
       .catch((requestError: any) => {
@@ -103,12 +88,7 @@ export default function MeetingAttendancePanel({
       const data = (Array.isArray(response?.data) ? response.data : []) as AttendanceRow[];
       setRows(data);
       setDraft(
-        Object.fromEntries(
-          data.map((row) => [
-            row.user_id,
-            { status: row.status || "", note: row.note || "" },
-          ]),
-        ),
+        Object.fromEntries(data.map((row) => [row.user_id, { status: row.status || "", note: row.note || "" }]))
       );
       setSaved(true);
     } catch (requestError: any) {
@@ -126,11 +106,7 @@ export default function MeetingAttendancePanel({
         <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
           <i className="fas fa-user-check text-indigo-500 mr-1.5"></i>Фактическое присутствие
         </h4>
-        {canManage && (
-          <span className="text-xs text-gray-500">
-            Отметки сохраняются в истории встречи
-          </span>
-        )}
+        {canManage && <span className="text-xs text-gray-500">Отметки сохраняются в истории встречи</span>}
       </div>
 
       {loading ? (
@@ -142,14 +118,9 @@ export default function MeetingAttendancePanel({
           {rows.map((row) => {
             const value = draft[row.user_id] || { status: "", note: "" };
             return (
-              <div
-                key={row.user_id}
-                className="rounded-lg bg-gray-50 dark:bg-gray-800/70 p-2 space-y-1"
-              >
+              <div key={row.user_id} className="rounded-lg bg-gray-50 dark:bg-gray-800/70 p-2 space-y-1">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
-                  <span className="text-xs font-medium text-gray-700 dark:text-gray-200">
-                    {row.name}
-                  </span>
+                  <span className="text-xs font-medium text-gray-700 dark:text-gray-200">{row.name}</span>
                   {canManage ? (
                     <select
                       value={value.status}
@@ -212,11 +183,7 @@ export default function MeetingAttendancePanel({
           {error}
         </p>
       )}
-      {saved && (
-        <p className="text-xs text-green-600">
-          Посещаемость сохранена и добавлена в историю встречи.
-        </p>
-      )}
+      {saved && <p className="text-xs text-green-600">Посещаемость сохранена и добавлена в историю встречи.</p>}
       {canManage && (
         <div className="flex justify-end">
           <button
