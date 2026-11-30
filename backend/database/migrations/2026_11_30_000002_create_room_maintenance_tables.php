@@ -50,6 +50,7 @@ return new class extends Migration
             $table->string('from_status', 24)->nullable();
             $table->string('to_status', 24)->nullable();
             $table->text('comment')->nullable();
+            $table->json('changes')->nullable();
             $table->timestamps();
             $table->index(['maintenance_request_id', 'created_at']);
         });
