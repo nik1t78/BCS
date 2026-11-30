@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use App\\Support\\MeetingReadinessPolicy;
+use App\Support\MeetingReadinessPolicy;
 
 $base = [
     'title' => 'Планёрка',
