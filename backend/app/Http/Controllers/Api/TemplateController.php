@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\MeetingTemplate;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class TemplateController extends Controller
 {
@@ -48,7 +49,7 @@ class TemplateController extends Controller
             'reminder_minutes' => min($reminderMinutes, 1440),
             'recurring' => $request->recurring,
             'is_private' => $request->is_private ?? false,
-            'default_participants' => array_values(array_unique(array_map('intval', $request->input('default_participants', [])))),
+            'default_participants' => array_values(array_unique(array_map('intval', ($request->input('default_participants') ?? [])))),
         ]);
 
         return response()->json($template, 201);
