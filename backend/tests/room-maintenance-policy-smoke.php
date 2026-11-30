@@ -14,6 +14,7 @@ $checks = [
     'manager can request maintenance in any room' => RoomMaintenancePolicy::canRequestRoom(true, null, 12) === true,
     'user can request maintenance in own department' => RoomMaintenancePolicy::canRequestRoom(false, '12', 12) === true,
     'user cannot request maintenance in another department' => RoomMaintenancePolicy::canRequestRoom(false, '12', 13) === false,
+    'legacy text department does not cause false denial' => RoomMaintenancePolicy::canRequestRoom(false, 'Отдел кадров', 13) === true,
     'public room accepts request from any department' => RoomMaintenancePolicy::canRequestRoom(false, null, null) === true,
 ];
 
