@@ -150,6 +150,9 @@ class RoomMaintenanceController extends Controller
             'resolution' => ['sometimes', 'nullable', 'string', 'max:4000'],
         ]);
         $previousStatus = $maintenanceRequest->status;
+        $previousAssigneeName = $maintenanceRequest->assignee()->value('name') ?: 'Не назначен';
+        $previousPriority = $maintenanceRequest->priority;
+        $previousResolution = $maintenanceRequest->resolution;
         if (($data['status'] ?? null) === 'resolved') {
             $data['resolved_at'] = now();
         } elseif (($data['status'] ?? null) === 'open' || ($data['status'] ?? null) === 'in_progress') {
@@ -158,12 +161,36 @@ class RoomMaintenanceController extends Controller
         $maintenanceRequest->update($data);
 
         if ($maintenanceRequest->wasChanged(['status', 'assigned_to', 'priority', 'resolution'])) {
+            $changes = [];
+            if ($maintenanceRequest->wasChanged('assigned_to')) {
+                $changes[] = [
+                    'label' => 'Ответственный',
+                    'from' => $previousAssigneeName,
+                    'to' => $maintenanceRequest->assignee()->value('name') ?: 'Не назначен',
+                ];
+            }
+            if ($maintenanceRequest->wasChanged('priority')) {
+                $priorityLabels = ['low' => 'Низкий', 'normal' => 'Обычный', 'high' => 'Высокий', 'urgent' => 'Срочный'];
+                $changes[] = [
+                    'label' => 'Приоритет',
+                    'from' => $priorityLabels[$previousPriority] ?? (string) $previousPriority,
+                    'to' => $priorityLabels[$maintenanceRequest->priority] ?? (string) $maintenanceRequest->priority,
+                ];
+            }
+            if ($maintenanceRequest->wasChanged('resolution')) {
+                $changes[] = [
+                    'label' => 'Решение',
+                    'from' => (string) ($previousResolution ?: '—'),
+                    'to' => (string) ($maintenanceRequest->resolution ?: '—'),
+                ];
+            }
             RoomMaintenanceEvent::create([
                 'maintenance_request_id' => $maintenanceRequest->id,
                 'changed_by' => $request->user()->id,
                 'from_status' => $previousStatus,
                 'to_status' => $maintenanceRequest->status,
                 'comment' => $data['resolution'] ?? null,
+                'changes' => $changes,
             ]);
             try {
                 if ($maintenanceRequest->requested_by) {
