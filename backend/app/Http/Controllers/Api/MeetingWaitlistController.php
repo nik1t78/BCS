@@ -44,6 +44,10 @@ class MeetingWaitlistController extends Controller
             'purpose' => ['nullable', 'string', 'max:500'],
         ]);
 
+        if (!CarbonImmutable::parse($data['requested_date'] . ' ' . $data['requested_start'])->isFuture()) {
+            abort(422, 'Время заявки должно быть в будущем.');
+        }
+
         if (!empty($data['room_id'])) {
             $room = Room::query()->findOrFail($data['room_id']);
             abort_unless($room->is_active, 422, 'Выбранная переговорная отключена.');
@@ -71,6 +75,10 @@ class MeetingWaitlistController extends Controller
             'proposed_end' => ['required', 'date_format:H:i', 'after:proposed_start'],
             'proposed_room_id' => ['required', 'integer', 'exists:rooms,id'],
         ]);
+
+        if (!CarbonImmutable::parse($data['proposed_date'] . ' ' . $data['proposed_start'])->isFuture()) {
+            abort(422, 'Предлагаемое время должно быть в будущем.');
+        }
 
         $room = Room::query()->findOrFail($data['proposed_room_id']);
         abort_unless($room->is_active && !$room->maintenance_blocked, 422,
