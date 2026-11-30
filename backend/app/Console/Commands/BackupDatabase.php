@@ -64,7 +64,7 @@ class BackupDatabase extends Command
             gzclose($output);
 
             // Проверка gzip-трейлера/CRC перед тем, как считать копию пригодной.
-            $gzipTest = proc_open(['gzip', '-t', $target], [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', $errorFile, 'a']], $testPipes);
+            $gzipTest = proc_open(['gzip', '-t', $target], [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $testPipes);
             if (!is_resource($gzipTest)) return $this->backupFailed('Не удалось проверить архив: gzip недоступен.');
             fclose($testPipes[0]);
             $verifyCode = proc_close($gzipTest);
@@ -142,25 +142,25 @@ class BackupDatabase extends Command
         $pdo = DB::connection('mysql')->getPdo();
         $output = fopen($path, 'wb');
         if ($output === false) {
-            throw new \\RuntimeException('Не удалось открыть временный SQL-дамп для записи.');
+            throw new \RuntimeException('Не удалось открыть временный SQL-дамп для записи.');
         }
 
         try {
             $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
             $pdo->beginTransaction();
-            fwrite($output, "-- BCS database backup\\nSET NAMES utf8mb4;\\nSET FOREIGN_KEY_CHECKS=0;\\n");
+            fwrite($output, "-- BCS database backup\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n");
 
-            $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(\\PDO::FETCH_NUM);
+            $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(\PDO::FETCH_NUM);
             foreach ($tables as $tableRow) {
                 $table = (string) $tableRow[0];
                 $quotedTable = $this->quoteIdentifier($table);
-                $createRow = $pdo->query("SHOW CREATE TABLE {$quotedTable}")->fetch(\\PDO::FETCH_NUM);
+                $createRow = $pdo->query("SHOW CREATE TABLE {$quotedTable}")->fetch(\PDO::FETCH_NUM);
                 if (!isset($createRow[1])) {
-                    throw new \\RuntimeException("Не удалось получить структуру таблицы {$table}.");
+                    throw new \RuntimeException("Не удалось получить структуру таблицы {$table}.");
                 }
 
-                fwrite($output, "\\nDROP TABLE IF EXISTS {$quotedTable};\\n{$createRow[1]};\\n");
-                $columnRows = $pdo->query("SHOW FULL COLUMNS FROM {$quotedTable}")->fetchAll(\\PDO::FETCH_ASSOC);
+                fwrite($output, "\nDROP TABLE IF EXISTS {$quotedTable};\n{$createRow[1]};\n");
+                $columnRows = $pdo->query("SHOW FULL COLUMNS FROM {$quotedTable}")->fetchAll(\PDO::FETCH_ASSOC);
                 $columns = [];
                 $types = [];
                 foreach ($columnRows as $columnRow) {
@@ -175,39 +175,39 @@ class BackupDatabase extends Command
                 $columnList = implode(', ', $columns);
                 $statement = $pdo->query("SELECT * FROM {$quotedTable}");
                 $batch = [];
-                while (($row = $statement->fetch(\\PDO::FETCH_ASSOC)) !== false) {
+                while (($row = $statement->fetch(\PDO::FETCH_ASSOC)) !== false) {
                     $values = [];
                     foreach ($row as $name => $value) {
                         $values[] = $this->sqlValue($value, $types[$name] ?? '', $pdo);
                     }
                     $batch[] = '(' . implode(', ', $values) . ')';
                     if (count($batch) >= 100) {
-                        fwrite($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\\n" . implode(",\\n", $batch) . ";\\n");
+                        fwrite($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
                         $batch = [];
                     }
                 }
                 $statement->closeCursor();
                 if ($batch !== []) {
-                    fwrite($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\\n" . implode(",\\n", $batch) . ";\\n");
+                    fwrite($output, "INSERT INTO {$quotedTable} ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
                 }
             }
 
             $pdo->commit();
 
             // Views are emitted after base tables so referenced tables exist.
-            $views = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'VIEW'")->fetchAll(\\PDO::FETCH_NUM);
+            $views = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'VIEW'")->fetchAll(\PDO::FETCH_NUM);
             foreach ($views as $viewRow) {
                 $view = (string) $viewRow[0];
                 $quotedView = $this->quoteIdentifier($view);
-                $createRow = $pdo->query("SHOW CREATE VIEW {$quotedView}")->fetch(\\PDO::FETCH_NUM);
+                $createRow = $pdo->query("SHOW CREATE VIEW {$quotedView}")->fetch(\PDO::FETCH_NUM);
                 if (!isset($createRow[1])) {
-                    throw new \\RuntimeException("Не удалось получить структуру представления {$view}.");
+                    throw new \RuntimeException("Не удалось получить структуру представления {$view}.");
                 }
-                $createSql = preg_replace('/\\sDEFINER=`[^`]*`@`[^`]*`/i', '', (string) $createRow[1]);
-                fwrite($output, "\\nDROP VIEW IF EXISTS {$quotedView};\\n{$createSql};\\n");
+                $createSql = preg_replace('/\sDEFINER=`[^`]*`@`[^`]*`/i', '', (string) $createRow[1]);
+                fwrite($output, "\nDROP VIEW IF EXISTS {$quotedView};\n{$createSql};\n");
             }
 
-            fwrite($output, "\\nSET FOREIGN_KEY_CHECKS=1;\\n-- BCS backup completed\\n");
+            fwrite($output, "\nSET FOREIGN_KEY_CHECKS=1;\n-- BCS backup completed\n");
         } finally {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -221,13 +221,13 @@ class BackupDatabase extends Command
         return '`' . str_replace('`', '``', $identifier) . '`';
     }
 
-    private function sqlValue(mixed $value, string $type, \\PDO $pdo): string
+    private function sqlValue(mixed $value, string $type, \PDO $pdo): string
     {
         if ($value === null) {
             return 'NULL';
         }
 
-        if (preg_match('/^(tinyint|smallint|mediumint|int|bigint|decimal|numeric|float|double|real|year)\\b/i', $type)
+        if (preg_match('/^(tinyint|smallint|mediumint|int|bigint|decimal|numeric|float|double|real|year)\b/i', $type)
             && is_numeric($value)) {
             return (string) $value;
         }
@@ -238,7 +238,7 @@ class BackupDatabase extends Command
 
         $quoted = $pdo->quote((string) $value);
         if ($quoted === false) {
-            throw new \\RuntimeException('Не удалось экранировать значение при создании SQL-дампа.');
+            throw new \RuntimeException('Не удалось экранировать значение при создании SQL-дампа.');
         }
 
         return $quoted;
