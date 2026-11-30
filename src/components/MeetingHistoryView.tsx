@@ -23,13 +23,15 @@ export default function MeetingHistoryView({ meetingId }: Props) {
     return () => { active = false; };
   }, [meetingId]);
 
-  const actionLabel = (action: string) => ({
+  const actionLabels: Record<string, string> = {
     created: "Создана", updated: "Обновлена", status_changed: "Статус изменён", deleted: "Удалена",
-  }[action] || action);
-  const actionIcon = (action: string) => ({
+  };
+  const actionIcons: Record<string, string> = {
     created: "fa-plus-circle text-green-500", updated: "fa-edit text-blue-500",
     status_changed: "fa-exchange-alt text-purple-500", deleted: "fa-trash text-red-500",
-  }[action] || "fa-circle text-gray-500");
+  };
+  const actionLabel = (action: string) => actionLabels[action] || action;
+  const actionIcon = (action: string) => actionIcons[action] || "fa-circle text-gray-500";
 
   if (loading) return <div className="flex items-center justify-center h-32 text-gray-500"><i className="fas fa-spinner fa-spin mr-2" />Загрузка истории…</div>;
 
