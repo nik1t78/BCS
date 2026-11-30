@@ -202,9 +202,13 @@ class MeetingWaitlistController extends Controller
 
         $data = $request->validate(['response' => ['required', 'in:accepted,declined']]);
 
-        $updated = DB::transaction(function () use ($waitlist, $data) {
+        $updated = DB::transaction(function () use ($waitlist, $data, $request) {
             $locked = MeetingWaitlistRequest::query()->lockForUpdate()->findOrFail($waitlist->id);
-            abort_unless($locked->status === 'offered', 409, 'Предложение уже обработано.');
+            abort_unless(MeetingWaitlistPolicy::canRespond(
+                (int) $locked->requester_id,
+                (int) $request->user()->id,
+                $locked->status
+            ), 409, 'Предложение уже обработано или недоступно этому пользователю.');
             $locked->update([
                 'status' => $data['response'],
                 'response' => $data['response'],
@@ -243,7 +247,17 @@ class MeetingWaitlistController extends Controller
             $waitlist->status
         ), 403, 'Нельзя отменить эту заявку.');
 
-        $waitlist->update(['status' => 'cancelled']);
+        DB::transaction(function () use ($waitlist, $request) {
+            $locked = MeetingWaitlistRequest::query()->lockForUpdate()->findOrFail($waitlist->id);
+            abort_unless(MeetingWaitlistPolicy::canCancel(
+                $request->user()->role,
+                (int) $locked->requester_id,
+                (int) $request->user()->id,
+                $locked->status
+            ), 409, 'Заявку уже обработали, отмена невозможна.');
+            $locked->update(['status' => 'cancelled']);
+        });
+
         return response()->json(['message' => 'Заявка удалена из листа ожидания.']);
     }
 }
