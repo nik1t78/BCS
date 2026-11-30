@@ -11,6 +11,10 @@ $checks = [
     'broken equipment blocks room bookings' => RoomMaintenancePolicy::blocksBookings(['working', 'broken']) === true,
     'equipment under repair blocks room bookings' => RoomMaintenancePolicy::blocksBookings(['repair']) === true,
     'empty inventory does not block room bookings' => RoomMaintenancePolicy::blocksBookings([]) === false,
+    'manager can request maintenance in any room' => RoomMaintenancePolicy::canRequestRoom(true, null, 12) === true,
+    'user can request maintenance in own department' => RoomMaintenancePolicy::canRequestRoom(false, '12', 12) === true,
+    'user cannot request maintenance in another department' => RoomMaintenancePolicy::canRequestRoom(false, '12', 13) === false,
+    'public room accepts request from any department' => RoomMaintenancePolicy::canRequestRoom(false, null, null) === true,
 ];
 
 foreach ($checks as $label => $passed) {
