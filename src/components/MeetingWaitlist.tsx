@@ -32,11 +32,7 @@ function localDateTimeValue(daysAhead = 1): string {
   }
 
   const pad = (value: number) => String(value).padStart(2, "0");
-  const day = [
-    date.getFullYear(),
-    pad(date.getMonth() + 1),
-    pad(date.getDate()),
-  ].join("-");
+  const day = [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-");
   const time = [pad(date.getHours()), pad(date.getMinutes())].join(":");
 
   return `${day}T${time}`;
@@ -45,9 +41,7 @@ function localDateTimeValue(daysAhead = 1): string {
 function displayDate(value: string): string {
   const date = new Date(value);
 
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString("ru-RU");
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("ru-RU");
 }
 
 export default function MeetingWaitlist() {
@@ -71,28 +65,20 @@ export default function MeetingWaitlist() {
         meetingWaitlistAPI.getAll(),
         roomsAPI.list().catch(() => ({ data: [] })),
       ]);
-      const list = Array.isArray(listResponse?.data)
-        ? listResponse.data
-        : [];
-      const roomList = Array.isArray(roomResponse)
-        ? roomResponse
-        : (roomResponse?.data ?? []);
+      const list = Array.isArray(listResponse?.data) ? listResponse.data : [];
+      const roomList = Array.isArray(roomResponse) ? roomResponse : (roomResponse?.data ?? []);
 
       setEntries(list);
       setRooms(
         roomList.filter((room: RoomOption) => {
           const active = room.is_active !== false && room.isActive !== false;
-          const available =
-            room.maintenance_blocked !== true &&
-            room.maintenanceBlocked !== true;
+          const available = room.maintenance_blocked !== true && room.maintenanceBlocked !== true;
 
           return active && available;
         })
       );
     } catch (requestError: any) {
-      setError(
-        requestError?.message || "Не удалось загрузить лист ожидания."
-      );
+      setError(requestError?.message || "Не удалось загрузить лист ожидания.");
     } finally {
       setLoading(false);
     }
@@ -146,15 +132,11 @@ export default function MeetingWaitlist() {
     <div className="space-y-6">
       <header>
         <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-          <i
-            className="fas fa-hourglass-half mr-2 text-blue-500"
-            aria-hidden="true"
-          ></i>
+          <i className="fas fa-hourglass-half mr-2 text-blue-500" aria-hidden="true"></i>
           Лист ожидания
         </h2>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Оставьте заявку на желаемое время. Это не резервирует зал
-          автоматически.
+          Оставьте заявку на желаемое время. Это не резервирует зал автоматически.
         </p>
       </header>
 
@@ -179,9 +161,7 @@ export default function MeetingWaitlist() {
         onSubmit={submit}
         className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
       >
-        <h3 className="font-semibold text-gray-800 dark:text-gray-100">
-          Новая заявка
-        </h3>
+        <h3 className="font-semibold text-gray-800 dark:text-gray-100">Новая заявка</h3>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <label className="block text-sm text-gray-700 dark:text-gray-300">
@@ -203,13 +183,11 @@ export default function MeetingWaitlist() {
               onChange={(event) => setDuration(Number(event.target.value))}
               className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900"
             >
-              {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map(
-                (minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {minutes} минут
-                  </option>
-                )
-              )}
+              {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes} минут
+                </option>
+              ))}
             </select>
           </label>
 
@@ -253,9 +231,7 @@ export default function MeetingWaitlist() {
 
       <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h3 className="font-semibold text-gray-800 dark:text-gray-100">
-            Мои заявки
-          </h3>
+          <h3 className="font-semibold text-gray-800 dark:text-gray-100">Мои заявки</h3>
           <button
             type="button"
             onClick={() => void load()}
@@ -270,9 +246,7 @@ export default function MeetingWaitlist() {
         {loading ? (
           <p className="py-6 text-center text-sm text-gray-500">Загрузка…</p>
         ) : entries.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-500">
-            Заявок пока нет.
-          </p>
+          <p className="py-6 text-center text-sm text-gray-500">Заявок пока нет.</p>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-700">
             {entries.map((entry) => (
@@ -281,18 +255,11 @@ export default function MeetingWaitlist() {
                 className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="font-medium text-gray-800 dark:text-gray-100">
-                    {displayDate(entry.preferred_start)}
-                  </p>
+                  <p className="font-medium text-gray-800 dark:text-gray-100">{displayDate(entry.preferred_start)}</p>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {entry.room?.name || "Любая подходящая переговорная"} ·{" "}
-                    {entry.duration_minutes} мин.
+                    {entry.room?.name || "Любая подходящая переговорная"} · {entry.duration_minutes} мин.
                   </p>
-                  {entry.notes && (
-                    <p className="mt-1 whitespace-pre-wrap text-sm text-gray-500">
-                      {entry.notes}
-                    </p>
-                  )}
+                  {entry.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-gray-500">{entry.notes}</p>}
                   <span
                     className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs ${
                       entry.status === "pending"
