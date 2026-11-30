@@ -16,7 +16,7 @@ SALUTEJAZZ_LOGIN_URL=
 SALUTEJAZZ_AUTH_ALLOWED_HOSTS=salutejazz.ru
 ```
 
-Если платформа использует корпоративный SSO на отдельном домене, сначала проверьте домен вручную, затем добавьте его в `SALUTEJAZZ_AUTH_ALLOWED_HOSTS` через запятую. Не добавляйте широкие домены вроде `com` или `ru`. При изменении формы можно настроить CSS-селекторы через `SALUTEJAZZ_EMAIL_SELECTOR`, `SALUTEJAZZ_PASSWORD_SELECTOR` и `SALUTEJAZZ_SUBMIT_SELECTOR`.
+Если платформа использует корпоративный SSO на отдельном домене, сначала проверьте домен вручную, затем добавьте его в `SALUTEJAZZ_AUTH_ALLOWED_HOSTS` через запятую. Не добавляйте широкие домены вроде `com` или `ru`. `SALUTEJAZZ_LOGIN_URL` должен быть HTTPS-адресом на одном из явно разрешённых доменов; HTTP, нестандартные порты и URL со встроенными логином/паролем бот отклоняет до перехода на страницу. При изменении формы можно настроить CSS-селекторы через `SALUTEJAZZ_EMAIL_SELECTOR`, `SALUTEJAZZ_PASSWORD_SELECTOR` и `SALUTEJAZZ_SUBMIT_SELECTOR`.
 
 ## Запуск
 
