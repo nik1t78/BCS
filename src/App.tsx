@@ -40,7 +40,7 @@ const TagsManager = lazy(() => import("./components/TagsManager"));
 );
 
 // prettier-ignore
- type Page =
+type Page =
   | "dashboard"
   | "schedule"
   | "meetings"
