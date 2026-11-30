@@ -847,6 +847,7 @@ export const roomMaintenanceAPI = {
   updateEquipment: (id: number, data: Record<string, unknown>) =>
     apiRequest(`/room-equipment/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   requests: () => apiRequest("/room-maintenance-requests"),
+  users: () => apiRequest("/users"),
   createRequest: (data: Record<string, unknown>) =>
     apiRequest("/room-maintenance-requests", { method: "POST", body: JSON.stringify(data) }),
   updateRequest: (id: number, data: Record<string, unknown>) =>
