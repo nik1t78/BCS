@@ -247,16 +247,16 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // RSVP: подтверждение присутствия участником + сводка для организатора
     Route::get('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'index']);
     Route::post('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'store']);
-    Route::get('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'index']);
-    Route::put('/meetings/{meeting}/attendance', [\\App\\Http\\Controllers\\Api\\MeetingAttendanceController::class, 'bulkUpdate']);
+    Route::get('/meetings/{meeting}/attendance', [\App\Http\Controllers\Api\MeetingAttendanceController::class, 'index']);
+    Route::put('/meetings/{meeting}/attendance', [\App\Http\Controllers\Api\MeetingAttendanceController::class, 'bulkUpdate']);
     Route::get('/meetings/{meeting}/readiness', [\App\Http\Controllers\Api\MeetingReadinessController::class, 'show']);
 
     // Переговорные комнаты: справочник и доступность (бронирование через поле room встречи)
     Route::get('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'index']);
     Route::get('/rooms/{room}/availability', [\App\Http\Controllers\Api\RoomController::class, 'availability']);
 
-    Route::get('/room-maintenance-requests', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'requestsIndex']);
-    Route::post('/room-maintenance-requests', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'requestStore']);
+    Route::get('/room-maintenance-requests', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'requestsIndex']);
+    Route::post('/room-maintenance-requests', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'requestStore']);
 
     // Массовая загрузка участников встречи списком/CSV (id, логин или ФИО через ; , \n)
     Route::post('/meetings/{meeting}/participants/bulk', [\App\Http\Controllers\Api\MeetingBulkParticipantsController::class, 'store']);
@@ -303,10 +303,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::put('/rooms/{room}', [\App\Http\Controllers\Api\RoomController::class, 'update']);
         Route::delete('/rooms/{room}', [\App\Http\Controllers\Api\RoomController::class, 'destroy']);
 
-        Route::get('/room-equipment', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'equipmentIndex']);
-        Route::post('/room-equipment', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'equipmentStore']);
-        Route::put('/room-equipment/{equipment}', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'equipmentUpdate']);
-        Route::put('/room-maintenance-requests/{maintenanceRequest}', [\\App\\Http\\Controllers\\Api\\RoomMaintenanceController::class, 'requestUpdate']);
+        Route::get('/room-equipment', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'equipmentIndex']);
+        Route::post('/room-equipment', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'equipmentStore']);
+        Route::put('/room-equipment/{equipment}', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'equipmentUpdate']);
+        Route::put('/room-maintenance-requests/{maintenanceRequest}', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'requestUpdate']);
         Route::get('/admin/users', [UserController::class, 'index']);
         Route::get('/admin/users/{id}', [UserController::class, 'show']);
         Route::put('/admin/users/{id}', [UserController::class, 'update']);
