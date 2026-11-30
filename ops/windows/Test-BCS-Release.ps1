@@ -49,13 +49,16 @@ $hasBotToken = $envText -match '(?m)^BOT_TOKENS=.+$'
 $hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
 Write-Result 'SaluteJazz token configured' $hasBotToken 'Значение секрета не выводится'
 Write-Result 'MAX token configured' $hasMaxToken 'Значение секрета не выводится'
-if ($IncludeBot) {
+if ($IncludeBot.IsPresent) {
     docker compose --profile bot up -d vks-bot
     $pythonHealthCheck = 'import urllib.request; print(urllib.request.urlopen("http://127.0.0.1:8090/health", timeout=5).read().decode())'
     $bot = docker compose exec -T vks-bot python -c $pythonHealthCheck 2>&1
-    Write-Result 'VKS bot health' ($LASTEXITCODE -eq 0) (($bot -join ' ').Trim())
-} else {
-    Add-Content $report '[SKIP] VKS bot health :: запустите скрипт с -IncludeBot для включения профиля bot'
+    $botOk = ($LASTEXITCODE -eq 0)
+    $botDetails = ($bot | Out-String).Trim()
+    Write-Result -Name 'VKS bot health' -Ok $botOk -Details $botDetails
+}
+if (-not $IncludeBot.IsPresent) {
+    Add-Content -Path $report -Value '[SKIP] VKS bot health :: запустите скрипт с -IncludeBot для включения профиля bot'
 }
 Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
 Write-Host 'Скрипт не меняет и не удаляет базу данных или Docker volumes.'
