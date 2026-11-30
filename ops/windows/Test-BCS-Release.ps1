@@ -51,7 +51,8 @@ Write-Result 'SaluteJazz token configured' $hasBotToken 'Значение сек
 Write-Result 'MAX token configured' $hasMaxToken 'Значение секрета не выводится'
 if ($IncludeBot) {
     docker compose --profile bot up -d vks-bot
-    $bot = docker compose exec -T vks-bot python -c 'import urllib.request; print(urllib.request.urlopen("http://127.0.0.1:8090/health",timeout=5).read().decode())' 2>&1
+    $pythonHealthCheck = 'import urllib.request; print(urllib.request.urlopen("http://127.0.0.1:8090/health", timeout=5).read().decode())'
+    $bot = docker compose exec -T vks-bot python -c $pythonHealthCheck 2>&1
     Write-Result 'VKS bot health' ($LASTEXITCODE -eq 0) (($bot -join ' ').Trim())
 } else {
     Add-Content $report '[SKIP] VKS bot health :: запустите скрипт с -IncludeBot для включения профиля bot'
