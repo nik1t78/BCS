@@ -379,16 +379,13 @@ export default function RoomMaintenanceCenter({ isAdmin, rooms }: { isAdmin: boo
                                 ? ` ${requestStatusLabels[event.from_status] || event.from_status} →`
                                 : ""}
                               {requestStatusLabels[event.to_status] || event.to_status}
-                              {event.changes?.map((change, index) => (
-                                <span key={index}>
+                              {event.changes?.map((change) => (
+                                <span key={change.label}>
                                   {" · "}
                                   {change.label}: {change.from} → {change.to}
                                 </span>
                               ))}
-                              {event.comment &&
-                                !event.changes?.some((change) => change.label === "Решение")
-                                  ? ` — ${event.comment}`
-                                  : ""}
+                              {event.comment ? ` — ${event.comment}` : ""}
                             </li>
                           ))}
                         </ul>
