@@ -15,6 +15,7 @@ interface AttendanceRow {
 
 interface Props {
   meetingId: string;
+  organizerId: string;
   participantIds: string[];
   user: User;
 }
@@ -26,10 +27,9 @@ const STATUS_LABELS: Record<AttendanceStatus, string> = {
   excused: "Уважительная причина",
 };
 
-export default function MeetingAttendancePanel({ meetingId, participantIds, user }: Props) {
+export default function MeetingAttendancePanel({ meetingId, organizerId, participantIds, user }: Props) {
   const canManage =
-    Number(user.id) === Number((user as any).id) &&
-    (user.role === "admin" || user.role === "moderator" || Number((user as any).organizerId) === Number(user.id));
+    Number(organizerId) === Number(user.id) || user.role === "admin" || user.role === "moderator";
   const isParticipant = useMemo(
     () => participantIds.some((id) => Number(id) === Number(user.id)),
     [participantIds, user.id]
