@@ -16,6 +16,8 @@ class Room extends Model
         'is_active',
         'tv_token',
         'schedule',
+        'maintenance_blocked',
+        'maintenance_reason',
     ];
 
     protected $casts = [
