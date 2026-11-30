@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use Illuminate\\Console\\Command;
+use Illuminate\Console\Command;
 use JsonException;
 
 /**
@@ -16,7 +16,7 @@ class VerifyDatabaseBackup extends Command
     public function handle(): int
     {
         $name = (string) $this->argument('archive');
-        if ($name !== basename($name) || !preg_match('/^(backup|weekly)-\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}\\.sql\\.gz$/', $name)) {
+        if ($name !== basename($name) || !preg_match('/^(backup|weekly)-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.sql\.gz$/', $name)) {
             $this->error('Укажите только имя архива backup-*.sql.gz или weekly-*.sql.gz, без пути.');
             return self::FAILURE;
         }
