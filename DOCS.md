@@ -175,7 +175,9 @@ docker compose up -d --build
 # 4. Инициализация базы (только при ПЕРВОМ запуске)
 docker compose exec backend php artisan migrate --force
 # вложения отдаются nginx напрямую из storage/app/public (storage:link не обязателен)
-docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# Только для чистой development/test базы:
+# docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# В production демо-сидер пропускается; создайте первого admin через vks:admin-bootstrap.
 docker compose exec backend php artisan config:cache
 docker compose exec backend php artisan route:cache
 
@@ -422,7 +424,9 @@ nginx отдаёт статику — отдельно собирать `npm run
 ```bash
 docker compose stop       # остановить (данные сохраняются)
 docker compose down       # удалить контейнеры (данные БД в ./docker/mysql/data остаются)
-docker compose down -v    # + удалить volumes: frontend_build, backend_vendor, bootstrap_cache
+# Не используйте docker compose down -v на рабочей системе: это удаляет volumes.
+# Для очистки только тестовых build-cache/статических томов используйте отдельную
+# процедуру с проверкой состава томов; БД и storage volumes не удаляйте.
 # ⚠️ НИКОГДА не удаляйте вручную папку ./docker/mysql/data — в ней база данных.
 ```
 
@@ -529,9 +533,9 @@ New-NetFirewallRule -DisplayName 'VKS web' -Direction Inbound -Protocol TCP -Loc
 
 # Если требуется сохранить данные, сначала проверьте статус миграций:
 docker compose exec backend php artisan migrate:status
-docker compose exec mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" vks_schedule \
-  -e "delete from migrations where migration='2024_01_01_000000_create_vks_tables';"
-docker compose exec backend php artisan migrate --force
+# Не удаляйте строки из таблицы migrations и не запускайте миграции повторно
+# до сравнения схемы с ожидаемыми миграциями на отдельной копии БД.
+# После диагностики применяйте только согласованное исправление.
 ```
 
 После `git pull` повторите `docker compose build` (образы содержат старые миграции)
@@ -752,7 +756,8 @@ cp .env.example .env && cp backend/.env.example backend/.env   # затем dock
 docker compose up -d --build
 docker compose exec backend php artisan migrate --force
 # вложения отдаются nginx напрямую из storage/app/public (storage:link не обязателен)
-docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# Только development/test: docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+# Production: первый администратор создаётся через vks:admin-bootstrap.
 docker compose exec backend php artisan optimize
 sudo systemctl enable docker           # автозапуск после перезагрузки
 sudo ufw allow 22,80,443/tcp
