@@ -369,8 +369,10 @@ class VkxBotPlaywright:
                     try:
                         # Для формы достаточно DOM + JS; ждать все картинки,
                         # шрифты и сторонние ресурсы (load) не требуется.
-                        login_url = os.getenv("SALUTEJAZZ_LOGIN_URL", "").strip()
-                        page.goto(login_url or CREATE_URL, wait_until="domcontentloaded",
+                        # Always enter through the trusted SaluteJazz origin.
+                        # A custom SSO URL is validated for HTTPS/allowlisted host
+                        # inside _authenticate_if_needed before the bot navigates to it.
+                        page.goto(CREATE_URL, wait_until="domcontentloaded",
                                   timeout=GOTO_TIMEOUT_MS)
                         last_err = None
                         break
