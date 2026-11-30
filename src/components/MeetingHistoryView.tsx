@@ -101,7 +101,11 @@ export default function MeetingHistoryView({ meetingId }: MeetingHistoryProps) {
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="font-medium text-gray-800 dark:text-gray-100">{entry.action === "updated" && entry.newValues?.event_type === "attendance_updated" ? "Посещаемость изменена" : getActionLabel(entry.action)}</p>
+                    <p className="font-medium text-gray-800 dark:text-gray-100">
+                      {entry.action === "updated" && entry.newValues?.event_type === "attendance_updated"
+                        ? "Посещаемость изменена"
+                        : getActionLabel(entry.action)}
+                    </p>
                     <p className="text-sm text-gray-500 dark:text-gray-400">
                       {new Date(entry.createdAt).toLocaleString("ru-RU")}
                     </p>
