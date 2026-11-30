@@ -33,4 +33,9 @@ class RoomMaintenanceRequest extends Model
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
+
+    public function events(): \\Illuminate\\Database\\Eloquent\\Relations\\HasMany
+    {
+        return $this->hasMany(RoomMaintenanceEvent::class, 'maintenance_request_id')->latest();
+    }
 }
