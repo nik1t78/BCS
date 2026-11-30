@@ -33,6 +33,11 @@ class ResetDemoPasswords extends Command
 
     public function handle(): int
     {
+        if (app()->environment('production')) {
+            $this->error('Fixed demo password reset is disabled in production. Use the authenticated admin panel for existing accounts.');
+            return self::FAILURE;
+        }
+
         $only = $this->option('login');
 
         // Отключаем каст 'hashed', чтобы передать готовый хэш как есть:
