@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RoomMaintenanceRequest extends Model
 {
@@ -34,7 +35,7 @@ class RoomMaintenanceRequest extends Model
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
-    public function events(): \\Illuminate\\Database\\Eloquent\\Relations\\HasMany
+    public function events(): HasMany
     {
         return $this->hasMany(RoomMaintenanceEvent::class, 'maintenance_request_id')->latest();
     }
