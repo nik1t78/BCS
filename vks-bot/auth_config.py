@@ -35,3 +35,26 @@ def validated_login_url(login_url: str, allowed_hosts: str = "salutejazz.ru") ->
             "из SALUTEJAZZ_AUTH_ALLOWED_HOSTS; логин, пароль и нестандартный порт запрещены"
         )
     return value
+
+
+def is_allowed_auth_page_url(page_url: str, allowed_hosts: str = "salutejazz.ru") -> bool:
+    """Check the final URL after redirects before any credentials are entered."""
+    try:
+        parsed = urlparse((page_url or "").strip())
+        host = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError:
+        return False
+
+    allowed = {
+        item.strip().lower()
+        for item in (allowed_hosts or "").split(",")
+        if item.strip()
+    }
+    return (
+        parsed.scheme.lower() == "https"
+        and any(host == item or host.endswith("." + item) for item in allowed)
+        and parsed.username is None
+        and parsed.password is None
+        and port in (None, 443)
+    )
