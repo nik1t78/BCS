@@ -94,6 +94,9 @@ class MeetingAttendanceController extends Controller
         }
 
         $saved = DB::transaction(function () use ($validated, $meeting, $user, $request) {
+            // Serialize attendance writes per meeting. Locking only an existing
+            // attendance row does not protect the first insert for a participant.
+            Meeting::query()->lockForUpdate()->findOrFail($meeting->id);
             $result = [];
 
             foreach ($validated['records'] as $input) {
@@ -103,10 +106,20 @@ class MeetingAttendanceController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                $old = $attendance ? [
-                    'status' => $attendance->status,
-                    'note' => $attendance->note,
-                ] : [];
+                $oldStatus = $attendance?->status;
+                $oldNote = $attendance?->note;
+                $newStatus = $input['status'];
+                $newNote = $input['note'] ?? null;
+                $changed = !$attendance
+                    || $oldStatus !== $newStatus
+                    || $oldNote !== $newNote;
+
+                // Re-saving an identical status should not change marked_at or
+                // generate duplicate history entries on every organizer refresh.
+                if (!$changed) {
+                    $result[] = $attendance->fresh()->load('user:id,name', 'updatedBy:id,name');
+                    continue;
+                }
 
                 $attendance ??= new MeetingAttendance([
                     'meeting_id' => $meeting->id,
@@ -114,25 +127,34 @@ class MeetingAttendanceController extends Controller
                 ]);
 
                 $attendance->fill([
-                    'status' => $input['status'],
-                    'note' => $input['note'] ?? null,
+                    'status' => $newStatus,
+                    'note' => $newNote,
                     'updated_by' => $user->id,
                     'marked_at' => now(),
                 ]);
                 $attendance->save();
 
-                $new = ['event_type' => 'attendance_updated', 'participant_id' => (int) $input['user_id'], 'status' => $attendance->status, 'note' => $attendance->note];
-                if ($old !== $new) {
-                    MeetingHistory::create([
-                        'meeting_id' => $meeting->id,
-                        'user_id' => $user->id,
-                        'action' => 'updated',
-                        'old_values' => $old ?: null,
-                        'new_values' => $new,
-                        'ip_address' => $request->ip(),
-                        'user_agent' => $request->userAgent() ? mb_substr($request->userAgent(), 0, 255) : null,
-                    ]);
-                }
+                $new = [
+                    'event_type' => 'attendance_updated',
+                    'participant_id' => (int) $input['user_id'],
+                    'status' => $attendance->status,
+                    'note' => $attendance->note,
+                ];
+                $old = [
+                    'event_type' => 'attendance_updated',
+                    'participant_id' => (int) $input['user_id'],
+                    'status' => $oldStatus,
+                    'note' => $oldNote,
+                ];
+                MeetingHistory::create([
+                    'meeting_id' => $meeting->id,
+                    'user_id' => $user->id,
+                    'action' => 'updated',
+                    'old_values' => $old,
+                    'new_values' => $new,
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent() ? mb_substr($request->userAgent(), 0, 255) : null,
+                ]);
 
                 $result[] = $attendance->fresh()->load('user:id,name', 'updatedBy:id,name');
             }
