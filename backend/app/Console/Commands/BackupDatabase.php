@@ -165,6 +165,9 @@ class BackupDatabase extends Command
                 $types = [];
                 foreach ($columnRows as $columnRow) {
                     $name = (string) $columnRow['Field'];
+                    if (str_contains(strtolower((string) ($columnRow['Extra'] ?? '')), 'generated')) {
+                        continue;
+                    }
                     $columns[] = $this->quoteIdentifier($name);
                     $types[$name] = (string) $columnRow['Type'];
                 }
@@ -173,7 +176,7 @@ class BackupDatabase extends Command
                 }
 
                 $columnList = implode(', ', $columns);
-                $statement = $pdo->query("SELECT * FROM {$quotedTable}");
+                $statement = $pdo->query("SELECT {$columnList} FROM {$quotedTable}");
                 $batch = [];
                 while (($row = $statement->fetch(\PDO::FETCH_ASSOC)) !== false) {
                     $values = [];
