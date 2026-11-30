@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MeetingController;
+use App\Http\Controllers\Api\MeetingTransferController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\TagController;
@@ -174,6 +175,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     // Meetings
     Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
+    Route::post('/meetings/{meeting}/transfer', [MeetingTransferController::class, 'transfer'])->whereNumber('meeting');
     Route::apiResource('meetings', MeetingController::class);
     Route::get('/meetings-stats', [MeetingController::class, 'getStats']);
 
