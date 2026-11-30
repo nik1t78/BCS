@@ -120,7 +120,7 @@ docker compose exec -T mysql sh -lc '
 
   # Verify that the restore contains the application tables introduced by
   # the current schema, not merely a migrations table with some rows.
-  restored_core_tables="$(mysql -uroot -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'bcs_restore_test' AND table_name IN ('users', 'rooms', 'meetings', 'room_equipment', 'meeting_attendance', 'meeting_waitlist_requests')")"
+  restored_core_tables="$(mysql -uroot -Nse 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = "bcs_restore_test" AND table_name IN ("users", "rooms", "meetings", "room_equipment", "meeting_attendance", "meeting_waitlist_requests")')"
   test "$restored_core_tables" -eq 6
 
   mysql -uroot -e "DROP DATABASE bcs_restore_test"
