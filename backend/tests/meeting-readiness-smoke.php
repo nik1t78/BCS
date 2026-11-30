@@ -20,12 +20,12 @@ $room = ['is_active' => true, 'maintenance_blocked' => false, 'equipment' => ['c
 
 $checks = [
     'physical room meeting can be ready' => MeetingReadinessPolicy::evaluate($base, $room)['ready'] === true,
-    'blocked maintenance prevents readiness' => MeetingReadinessPolicy::evaluate($base, $room + ['maintenance_blocked' => true])['ready'] === false,
-    'missing title is a blocker' => MeetingReadinessPolicy::evaluate($base + ['title' => ''], $room)['ready'] === false,
-    'online meeting requires a valid conference URL' => MeetingReadinessPolicy::evaluate($base + ['room' => 'Онлайн'], null)['ready'] === false,
-    'online meeting with URL is ready' => MeetingReadinessPolicy::evaluate($base + ['room' => 'Онлайн', 'link' => 'https://meet.example.org/abc'], null)['ready'] === true,
-    'missing participants is a warning, not a blocker' => MeetingReadinessPolicy::evaluate($base + ['participants' => []], $room)['ready'] === true,
-    'missing equipment lowers checklist completeness but does not block' => MeetingReadinessPolicy::evaluate($base, $room + ['equipment' => []])['ready'] === true,
+    'blocked maintenance prevents readiness' => MeetingReadinessPolicy::evaluate($base, array_replace($room, ['maintenance_blocked' => true]))['ready'] === false,
+    'missing title is a blocker' => MeetingReadinessPolicy::evaluate(array_replace($base, ['title' => '']), $room)['ready'] === false,
+    'online meeting requires a valid conference URL' => MeetingReadinessPolicy::evaluate(array_replace($base, ['room' => 'Онлайн']), null)['ready'] === false,
+    'online meeting with URL is ready' => MeetingReadinessPolicy::evaluate(array_replace($base, ['room' => 'Онлайн', 'link' => 'https://meet.example.org/abc']), null)['ready'] === true,
+    'missing participants is a warning, not a blocker' => MeetingReadinessPolicy::evaluate(array_replace($base, ['participants' => []]), $room)['ready'] === true,
+    'missing equipment lowers checklist completeness but does not block' => MeetingReadinessPolicy::evaluate($base, array_replace($room, ['equipment' => []]))['ready'] === true,
 ];
 
 foreach ($checks as $label => $passed) {
