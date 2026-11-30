@@ -325,6 +325,10 @@ services:
       VKSBOT_CONCURRENCY: "${VKSBOT_CONCURRENCY:-2}"
       VKSBOT_QUEUE_LIMIT: "${VKSBOT_QUEUE_LIMIT:-20}"
       VKSBOT_ENGINE: "${VKSBOT_ENGINE:-playwright}"
+      SALUTEJAZZ_PROVIDER: "${SALUTEJAZZ_PROVIDER:-browser}"
+      SALUTEJAZZ_API_URL: "${SALUTEJAZZ_API_URL:-https://api.salutejazz.ru}"
+      SALUTEJAZZ_SDK_KEY: "${SALUTEJAZZ_SDK_KEY:-}"
+      SALUTEJAZZ_SUBJECT_ID: "${SALUTEJAZZ_SUBJECT_ID:-}"
       # Оптимизированный Playwright: повторное использование Chromium,
       # ожидание DOM вместо полной загрузки всех ресурсов.
       VKSBOT_TIMEOUT: "${VKSBOT_TIMEOUT:-90}"
