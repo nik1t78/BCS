@@ -43,6 +43,23 @@ class RoomMaintenanceController extends Controller
             'purchased_at' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ]);
         $equipment->update($data);
+
+        // Переговорная автоматически блокируется для новых бронирований,
+        // если хотя бы одна единица оборудования неисправна или находится в ремонте.
+        $room = Room::find($equipment->room_id);
+        if ($room) {
+            $problemItems = RoomEquipment::where('room_id', $room->id)
+                ->whereIn('status', ['broken', 'repair'])
+                ->pluck('name');
+            $room->forceFill([
+                'maintenance_blocked' => $problemItems->isNotEmpty(),
+                'maintenance_reason' => $problemItems->isNotEmpty()
+                    ? 'Оборудование требует обслуживания: ' . $problemItems->take(3)->implode(', ')
+                    : null,
+            ])->save();
+            \\App\\Support\\MeetingCache::bump();
+        }
+
         return response()->json(['data' => $equipment->fresh()->load('room:id,name')]);
     }
 
