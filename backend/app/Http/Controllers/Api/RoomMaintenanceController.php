@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Models\RoomEquipment;
 use App\Models\RoomMaintenanceRequest;
+use App\Support\RoomMaintenancePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -63,12 +64,13 @@ class RoomMaintenanceController extends Controller
 
         $problemItems = RoomEquipment::where('room_id', $roomId)
             ->whereIn('status', ['broken', 'repair'])
-            ->pluck('name');
+            ->get(['name', 'status']);
+        $blocked = RoomMaintenancePolicy::blocksBookings($problemItems->pluck('status'));
 
         $room->forceFill([
-            'maintenance_blocked' => $problemItems->isNotEmpty(),
-            'maintenance_reason' => $problemItems->isNotEmpty()
-                ? 'Оборудование требует обслуживания: ' . $problemItems->take(3)->implode(', ')
+            'maintenance_blocked' => $blocked,
+            'maintenance_reason' => $blocked
+                ? 'Оборудование требует обслуживания: ' . $problemItems->pluck('name')->take(3)->implode(', ')
                 : null,
         ])->save();
         \\App\\Support\\MeetingCache::bump();
