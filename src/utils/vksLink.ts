@@ -79,7 +79,7 @@ export function sanitizeVksLink(link?: string | null): string {
     // Платформа SaluteJazz принимает и короткие коды комнат («09pa0i», 6 символов),
     // не только эталонные 8-значные — никогда не отбрасываем их как «мусор».
     const shortCode = s.match(/(?:\/calls\/|jazz\.sberbank\.ru\/)([A-Za-z0-9_-]{4,})/i);
-    if (shortCode) {
+    if (shortCode && u.hostname === "salutejazz.ru") {
       u.pathname = "/calls/" + shortCode[1];
       const pswMatch = s.match(/[?&]psw=([A-Za-z0-9_-]+)/i);
       if (pswMatch) u.search = "?psw=" + pswMatch[1];
