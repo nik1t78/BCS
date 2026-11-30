@@ -32,6 +32,7 @@ import re
 
 import urllib.request
 import urllib.error
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
@@ -40,16 +41,24 @@ from pydantic import BaseModel, Field
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [vks-bot-server] %(message)s")
 log = logging.getLogger("vks-bot-server")
 
-ENGINE = os.getenv("VKSBOT_ENGINE", "playwright").strip().lower()
-if ENGINE == "selenium":
-    from bot import VkxBot as _BotImpl
-    log.info("Движок VKS-бота: Selenium (bot.py)")
+PROVIDER = os.getenv("SALUTEJAZZ_PROVIDER", "browser").strip().lower()
+if PROVIDER == "api":
+    _BotImpl = None
+    ENGINE = "salutejazz-api"
+    log.info("Провайдер ВКС: официальный SaluteJazz REST API")
 else:
-    from bot_pw import VkxBotPlaywright as _BotImpl
-    ENGINE = "playwright"
-    log.info("Движок VKS-бота: Playwright (bot_pw.py)")
+    PROVIDER = "browser"
+    ENGINE = os.getenv("VKSBOT_ENGINE", "playwright").strip().lower()
+    if ENGINE == "selenium":
+        from bot import VkxBot as _BotImpl
+        log.info("Движок VKS-бота: Selenium (bot.py)")
+    else:
+        from bot_pw import VkxBotPlaywright as _BotImpl
+        ENGINE = "playwright"
+        log.info("Движок VKS-бота: Playwright (bot_pw.py)")
 
-app = FastAPI(title=f"VKS Bot ({ENGINE})", version="1.1")
+app = FastAPI(title=f"VKS Bot ({ENGINE})", version="1.2")
+
 # Playwright Sync API привязан к потоку. Поэтому каждый worker создаёт
 # собственный экземпляр бота/Chromium в своём потоке и переиспользует его.
 # Так несколько конференций создаются одновременно без совместного доступа
@@ -173,24 +182,22 @@ def _check_token(token: str | None):
 
 
 def _room_alive(link: str, timeout: float = 6.0) -> bool:
-    """HEAD-запрос к комнате: True, если страница встречи отвечает (не 404/410)."""
-    m = re.search(r"https://salutejazz\.ru/calls/[A-Za-z0-9_-]+", link or "")
-    if not m:
+    """HEAD-запрос к комнате SaluteJazz; поддерживает ссылки API и браузерного бота."""
+    parsed = urlparse(link or "")
+    if parsed.scheme != "https" or parsed.hostname not in {"salutejazz.ru", "jazz.sberbank.ru"}:
         return False
-    url = m.group(0)
-    if url.rstrip("/").endswith("/create"):
+    if parsed.hostname == "salutejazz.ru" and not re.fullmatch(r"/calls/[A-Za-z0-9_-]+", parsed.path):
         return False
-    req = urllib.request.Request(url, method="HEAD",
-                                 headers={"User-Agent": "vks-bot/1.1"})
+    if parsed.hostname == "jazz.sberbank.ru" and not re.fullmatch(r"/[A-Za-z0-9_-]+", parsed.path):
+        return False
+    req = urllib.request.Request(link, method="HEAD",
+                                 headers={"User-Agent": "vks-bot/1.2"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.status < 400
     except urllib.error.HTTPError:
-        # 4xx/5xx — комната мертва или сервер недоступен
         return False
     except Exception:
-        # Таймаут — не уверены, что ссылка жива; создаём новую (ссылки на
-        # несуществующую комнату дают «битые» приглашения хуже, чем дубль).
         return False
 
 
@@ -201,9 +208,18 @@ def health():
             status_code=503,
             content={"ok": False, "service": f"vks-{ENGINE}-bot", "error": "BOT_TOKENS is not configured"},
         )
+    if PROVIDER == "api":
+        configured = bool(os.getenv("SALUTEJAZZ_SDK_KEY", "").strip()
+                          and os.getenv("SALUTEJAZZ_SUBJECT_ID", "").strip())
+        if not configured:
+            return JSONResponse(status_code=503, content={
+                "ok": False, "service": f"vks-{ENGINE}-bot",
+                "provider": PROVIDER, "error": "SaluteJazz SDK key/subject is not configured",
+            })
+        return {"ok": True, "service": f"vks-{ENGINE}-bot", "provider": PROVIDER}
     with worker_pool._active_lock:
         active = worker_pool.active
-    return {"ok": True, "service": f"vks-{ENGINE}-bot",
+    return {"ok": True, "service": f"vks-{ENGINE}-bot", "provider": PROVIDER,
             "workers": BOT_CONCURRENCY, "active": active,
             "queued": worker_pool.jobs.qsize()}
 
@@ -211,7 +227,10 @@ def health():
 @app.on_event("startup")
 async def startup_bot():
     if not ALLOWED_TOKENS:
-        log.error("BOT_TOKENS не настроен: browser workers не запускаются")
+        log.error("BOT_TOKENS не настроен: VKS API закрыт")
+        return
+    if PROVIDER == "api":
+        log.info("Browser workers не запускаются: используется официальный SaluteJazz API")
         return
     worker_pool.start()
 
@@ -267,9 +286,22 @@ def _do_create(bot_instance, title: str, name: str, date: str | None = None) -> 
     return result
 
 
+def _do_create_api(title: str, name: str) -> dict:
+    """Create a real room through the official SaluteJazz REST API."""
+    try:
+        from salutejazz_api import create_room
+        return create_room(title, name)
+    except Exception as exc:
+        log.warning("Не удалось создать комнату через SaluteJazz API: %s", str(exc)[:300])
+        return {"ok": False, "provider": "salutejazz-api",
+                "error": str(exc)[:300] or "SaluteJazz API error"}
+
+
 @app.post("/create")
 async def create(req: CreateReq, x_bot_token: str | None = Header(default=None)):
     _check_token(x_bot_token)
+    if PROVIDER == "api":
+        return await asyncio.to_thread(_do_create_api, req.title, req.name)
     future = worker_pool.submit(_do_create, req.title, req.name, req.date)
     return await asyncio.wrap_future(future)
 
@@ -279,6 +311,8 @@ async def create(req: CreateReq, x_bot_token: str | None = Header(default=None))
 @app.post("/create-link")
 async def create_link(req: CreateReq, x_bot_token: str | None = Header(default=None)):
     _check_token(x_bot_token)
+    if PROVIDER == "api":
+        return await asyncio.to_thread(_do_create_api, req.title, req.name)
     future = worker_pool.submit(_do_create, req.title, req.name, req.date)
     return await asyncio.wrap_future(future)
 
@@ -297,6 +331,13 @@ async def check_and_create(req: CheckAndCreateReq,
                            x_bot_token: str | None = Header(default=None)):
     """Переиспользовать живую ссылку или создать новую в выделенном потоке."""
     _check_token(x_bot_token)
+    if PROVIDER == "api":
+        if req.link and _room_alive(req.link):
+            return {"ok": True, "reused": True, "link": req.link,
+                    "provider": "salutejazz-api"}
+        result = await asyncio.to_thread(_do_create_api, req.title, req.name)
+        result.setdefault("reused", False)
+        return result
     future = worker_pool.submit(_check_and_create_sync, req)
     return await asyncio.wrap_future(future)
 
