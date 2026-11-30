@@ -504,6 +504,22 @@ function CreateMeetingForm({
         </div>
 
         <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа видеосвязи</label>
+          <select
+            value={formData.vksProvider ?? "salutejazz"}
+            disabled={editing}
+            onChange={(e) => setFormData({ ...formData, vksProvider: e.target.value as Meeting["vksProvider"] })}
+            className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500 disabled:opacity-60"
+          >
+            <option value="salutejazz">SaluteJazz</option>
+            <option value="yandex_telemost">Яндекс Телемост</option>
+          </select>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            Для автоматического создания встречи в Телемосте администратор должен настроить OAuth-токен Яндекс 360 на сервере.
+          </p>
+        </div>
+
+        <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ссылка ВКС</label>
           <div className="flex gap-2 flex-wrap">
             <input
@@ -520,13 +536,12 @@ function CreateMeetingForm({
                 }
               }}
               className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-              placeholder="https://salutejazz.ru/calls/... или вставьте свою ссылку"
+              placeholder={formData.vksProvider === "yandex_telemost" ? "https://telemost.yandex.ru/... или вставьте ссылку" : "https://salutejazz.ru/calls/... или вставьте свою ссылку"}
             />
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            После сохранения встречи сервер поставит создание реальной комнаты SaluteJazz в очередь. Ссылка появится
-            автоматически после завершения; при желании можно вставить свою ссылку вручную. Данные для приглашения
-            участников показаны ниже.
+            После сохранения встречи сервер поставит создание ссылки выбранной платформы в очередь. Для Яндекс Телемоста
+            требуется корпоративный OAuth-токен на сервере; при желании можно вставить готовую ссылку вручную.
           </p>
           {isVksLink(formData.link) && vksHint && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
@@ -824,6 +839,7 @@ export default function UserPanel({
     // Ссылка ВКС остаётся пустой до создания реальной комнаты серверной очередью.
     // Локальная заглушка давала несуществующий код комнаты и ошибку входа.
     link: "",
+    vksProvider: "salutejazz",
     room: "",
     status: "scheduled",
     reminderMinutes: getDefaultReminder(),

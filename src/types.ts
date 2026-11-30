@@ -28,6 +28,8 @@ export interface Meeting {
   participantEmails?: string[]; // for guests
   link?: string;
   vksLinkStatus?: "not_required" | "pending" | "creating" | "created" | "failed";
+  /** Платформа видеосвязи для встречи. */
+  vksProvider?: "salutejazz" | "yandex_telemost";
   room?: string;
   status: "scheduled" | "in-progress" | "completed" | "cancelled";
   reminderMinutes: number;
