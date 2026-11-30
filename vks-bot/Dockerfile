@@ -11,7 +11,7 @@ WORKDIR /bot
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY bot.py bot_pw.py server.py salutejazz_api.py ./
+COPY bot.py bot_pw.py server.py ./
 
 ENV BOT_HEADLESS=1
 ENV BOT_PORT=8090
