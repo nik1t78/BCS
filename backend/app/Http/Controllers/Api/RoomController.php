@@ -110,12 +110,16 @@ class RoomController extends Controller
             $free[] = ['start' => $cursor, 'end' => $dayEnd];
         }
 
+        if ($room->maintenance_blocked) {
+            $free = [];
+        }
+
         // Проверка конкретного интервала (для формы создания встречи)
-        $available = true;
+        $available = !$room->maintenance_blocked;
         if (!empty($validated['start_time']) && !empty($validated['end_time'])) {
             $from = $validated['start_time'];
             $to = $validated['end_time'];
-            $available = !$busy->contains(fn ($b) => $from < $b['end'] && $to > $b['start']);
+            $available = !$room->maintenance_blocked && !$busy->contains(fn ($b) => $from < $b['end'] && $to > $b['start']);
         }
 
         return response()->json([
@@ -124,6 +128,8 @@ class RoomController extends Controller
             'busy' => $busy,
             'free' => $free,
             'available' => $available,
+            'maintenance_blocked' => (bool) $room->maintenance_blocked,
+            'maintenance_reason' => $room->maintenance_reason,
             'hours' => $hours, // null = зал закрыт на эту дату (праздник/выходной)
         ]);
     }
@@ -289,7 +295,7 @@ class RoomController extends Controller
      */
     private function buildAllAvailability(\Carbon\CarbonImmutable $day)
     {
-        $rooms = Room::where('is_active', true)->orderBy('name')->get(['id', 'name', 'capacity']);
+        $rooms = Room::where('is_active', true)->orderBy('name')->get(['id', 'name', 'capacity', 'maintenance_blocked', 'maintenance_reason']);
 
         // Все встречи на день (точные + потенциальные occurrence повторяющихся серий)
         $bookings = Meeting::query()
@@ -347,6 +353,9 @@ class RoomController extends Controller
             if ($cursor < $dayEnd) {
                 $free[] = ['start' => $cursor, 'end' => $dayEnd];
             }
+            if ($room->maintenance_blocked) {
+                $free = [];
+            }
 
             return [
                 'id' => $room->id,
@@ -355,6 +364,8 @@ class RoomController extends Controller
                 'busy' => $busy,
                 'free' => $free,
                 'hours' => $hours,
+                'maintenance_blocked' => (bool) $room->maintenance_blocked,
+                'maintenance_reason' => $room->maintenance_reason,
             ];
         })->values();
 
