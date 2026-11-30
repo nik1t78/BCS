@@ -14,10 +14,9 @@ import argparse
 import json
 import logging
 import os
-import random
 import re
-import string
 import threading
+from pathlib import Path
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -25,6 +24,7 @@ from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 from auth_config import is_allowed_auth_page_url, validated_login_url
 
 CREATE_URL = os.getenv("VKSBOT_CREATE_URL", "https://salutejazz.ru/calls/create")
+PROFILE_DIR = os.getenv("VKSBOT_PROFILE_DIR", "/var/lib/vks-bot/profile")
 LINK_RE = re.compile(r"https://salutejazz\.ru/calls/[A-Za-z0-9_-]+(?:\?[^\s\"'<]*)?")
 
 # Таймауты и повторы. 45_000ms не всегда хватает через корпоративный NAT/SSL:
@@ -133,24 +133,32 @@ class VkxBotPlaywright:
     def __init__(self, headless: bool = True):
         self.headless = headless
         self._lock = threading.Lock()
-        # Держим Chromium запущенным между запросами: холодный запуск браузера
-        # раньше происходил при каждом создании ВКС и занимал заметную часть времени.
+        # Persistent context сохраняет SSO cookies между задачами и рестартами контейнера.
         self._pw = None
-        self._browser = None
+        self._context = None
 
-    def _get_browser(self):
-        """Лениво запускает Chromium один раз и переиспользует его."""
-        if self._browser is not None:
+    def _get_context(self):
+        """Запускает Chromium с постоянным профилем: cookies/SSO переживают рестарты."""
+        if self._context is not None:
             try:
-                if self._browser.is_connected():
-                    return self._browser
+                if not self._context.is_closed():
+                    return self._context
             except Exception:
                 pass
-            self._browser = None
+            self._context = None
         if self._pw is None:
             self._pw = sync_playwright().start()
+        Path(PROFILE_DIR).mkdir(parents=True, exist_ok=True)
         launch_kwargs = dict(
             headless=self.headless,
+            locale="ru-RU",
+            viewport={"width": 1280, "height": 900},
+            user_agent=(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/126.0 Safari/537.36"
+            ),
+            permissions=[],
             args=[
                 "--no-sandbox",
                 "--disable-dev-shm-usage",
@@ -169,19 +177,19 @@ class VkxBotPlaywright:
             launch_kwargs["executable_path"] = channel
         else:
             log.warning("Системный Chromium не найден — используется браузер Playwright")
-        self._browser = self._pw.chromium.launch(**launch_kwargs)
-        log.info("Chromium запущен и готов к повторному использованию")
-        return self._browser
+        self._context = self._pw.chromium.launch_persistent_context(PROFILE_DIR, **launch_kwargs)
+        log.info("Chromium запущен с постоянным профилем; SSO-сессия будет сохранена")
+        return self._context
 
     def close(self):
-        """Корректно закрывает постоянный браузер при остановке сервиса."""
+        """Закрывает persistent context при штатной остановке сервиса."""
         with self._lock:
             try:
-                if self._browser is not None:
-                    self._browser.close()
+                if self._context is not None:
+                    self._context.close()
             except Exception:
                 pass
-            self._browser = None
+            self._context = None
             try:
                 if self._pw is not None:
                     self._pw.stop()
@@ -311,22 +319,11 @@ class VkxBotPlaywright:
         request_started = time.monotonic()
 
         with self._lock:
-            browser = None
             context = None
             page = None
             try:
-                browser = self._get_browser()
-                context = browser.new_context(
-                    locale="ru-RU",
-                    viewport={"width": 1280, "height": 900},
-                    user_agent=(
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                        "AppleWebKit/537.36 (KHTML, like Gecko) "
-                        "Chrome/126.0 Safari/537.36"
-                    ),
-                    permissions=[],
-                )
-                # микрофон/камера не просим — страница не должна показывать диалоги
+                context = self._get_context()
+                # Не запрашиваем микрофон/камеру: бот только создаёт комнату и получает ссылку.
                 context.clear_permissions()
                 # Не загружаем тяжёлые картинки/шрифты/медиа: для создания
                 # комнаты нужны JS, HTML и API-запросы платформы.
@@ -575,31 +572,28 @@ class VkxBotPlaywright:
                     snippet = ""
                 return {"ok": False, "error": str(e), "page_snippet": snippet}
             finally:
-                # Закрываем только изолированный контекст текущей задачи.
-                # Сам Chromium остаётся прогретым для следующей ВКС.
+                # Закрываем вкладку, но сохраняем persistent context и cookies.
                 try:
-                    if context is not None:
-                        context.close()
+                    if page is not None and not page.is_closed():
+                        page.close()
                 except Exception:
                     pass
-                # Если браузер аварийно отключился, сбрасываем ссылку —
-                # следующий запрос автоматически поднимет новый процесс.
+                # Если Chromium аварийно завершился, сбрасываем context;
+                # следующий запрос запустит браузер с тем же дисковым профилем.
                 try:
-                    if self._browser is not None and not self._browser.is_connected():
-                        self._browser = None
+                    if self._context is not None and self._context.is_closed():
+                        self._context = None
                         if self._pw is not None:
                             self._pw.stop()
                             self._pw = None
                 except Exception:
-                    self._browser = None
-                    self._pw = None
-
-
-def fallback_local_link() -> str:
-    """Локальная генерация ссылки в эталонном формате (если бот недоступен)."""
-    rnd = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
-    psw = "".join(random.choices(string.ascii_uppercase + string.digits, k=16))
-    return f"https://salutejazz.ru/calls/{rnd}?psw={psw}"
+                    self._context = None
+                    if self._pw is not None:
+                        try:
+                            self._pw.stop()
+                        except Exception:
+                            pass
+                        self._pw = None
 
 
 if __name__ == "__main__":
