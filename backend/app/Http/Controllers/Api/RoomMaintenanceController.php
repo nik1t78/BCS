@@ -177,13 +177,6 @@ class RoomMaintenanceController extends Controller
                     'to' => $priorityLabels[$maintenanceRequest->priority] ?? (string) $maintenanceRequest->priority,
                 ];
             }
-            if ($maintenanceRequest->wasChanged('resolution')) {
-                $changes[] = [
-                    'label' => 'Решение',
-                    'from' => (string) ($previousResolution ?: '—'),
-                    'to' => (string) ($maintenanceRequest->resolution ?: '—'),
-                ];
-            }
             RoomMaintenanceEvent::create([
                 'maintenance_request_id' => $maintenanceRequest->id,
                 'changed_by' => $request->user()->id,
