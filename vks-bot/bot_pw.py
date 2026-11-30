@@ -22,6 +22,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+from auth_config import is_allowed_auth_page_url, validated_login_url
 
 CREATE_URL = os.getenv("VKSBOT_CREATE_URL", "https://salutejazz.ru/calls/create")
 LINK_RE = re.compile(r"https://salutejazz\.ru/calls/[A-Za-z0-9_-]+(?:\?[^\s\"'<]*)?")
@@ -224,6 +225,80 @@ class VkxBotPlaywright:
             time.sleep(0.3)
         return None, None
 
+    def _authenticate_if_needed(self, page) -> bool:
+        """Войти в корпоративный аккаунт, если заданы секреты и показана форма входа.
+
+        Пароль никогда не пишется в лог. Для внешнего SSO домен провайдера
+        должен быть явно добавлен в SALUTEJAZZ_AUTH_ALLOWED_HOSTS.
+        """
+        email = os.getenv("SALUTEJAZZ_EMAIL", "").strip()
+        password = os.getenv("SALUTEJAZZ_PASSWORD", "")
+        login_url = os.getenv("SALUTEJAZZ_LOGIN_URL", "").strip()
+        if bool(email) != bool(password):
+            raise RuntimeError("Для входа задайте обе переменные SALUTEJAZZ_EMAIL и SALUTEJAZZ_PASSWORD")
+
+        allowed_hosts = os.getenv("SALUTEJAZZ_AUTH_ALLOWED_HOSTS", "salutejazz.ru")
+        try:
+            login_url = validated_login_url(login_url, allowed_hosts)
+        except ValueError as exc:
+            raise RuntimeError(str(exc)) from exc
+
+        if login_url and page.url.rstrip("/") != login_url.rstrip("/"):
+            page.goto(login_url, wait_until="domcontentloaded", timeout=GOTO_TIMEOUT_MS)
+
+        password_selector = os.getenv("SALUTEJAZZ_PASSWORD_SELECTOR", "input[type='password']")
+        email_selector = os.getenv(
+            "SALUTEJAZZ_EMAIL_SELECTOR",
+            "input[type='email'], input[name='email'], input[name='username'], input[autocomplete='username']",
+        )
+        submit_selector = os.getenv(
+            "SALUTEJAZZ_SUBMIT_SELECTOR",
+            "button[type='submit'], input[type='submit']",
+        )
+        try:
+            password_count = page.locator(password_selector).count()
+        except Exception:
+            password_count = 0
+        if password_count == 0:
+            if login_url and email and password:
+                raise RuntimeError("Страница авторизации открыта, но поле пароля не найдено; проверьте селекторы входа")
+            return False
+        if not email or not password:
+            raise RuntimeError(
+                "Сайт запросил авторизацию. Настройте SALUTEJAZZ_EMAIL и SALUTEJAZZ_PASSWORD в локальном .env"
+            )
+
+        if not is_allowed_auth_page_url(page.url, allowed_hosts):
+            raise RuntimeError(
+                "Форма авторизации находится на домене, не разрешённом SALUTEJAZZ_AUTH_ALLOWED_HOSTS; "
+                "добавьте проверенный домен корпоративного провайдера вручную"
+            )
+
+        email_locator = page.locator(email_selector).first
+        if email_locator.count() == 0:
+            raise RuntimeError("Не найдено поле рабочей почты; задайте SALUTEJAZZ_EMAIL_SELECTOR")
+        email_locator.fill(email)
+        page.locator(password_selector).first.fill(password)
+        submit = page.locator(submit_selector).first
+        if submit.count() == 0:
+            raise RuntimeError("Не найдена кнопка входа; задайте SALUTEJAZZ_SUBMIT_SELECTOR")
+        submit.click()
+        try:
+            page.wait_for_function(
+                """selector => !Array.from(document.querySelectorAll(selector)).some(
+                    el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+                )""",
+                arg=password_selector,
+                timeout=min(GOTO_TIMEOUT_MS, 45000),
+            )
+        except PWTimeout:
+            raise RuntimeError(
+                "Авторизация не завершилась. Возможны неверные учётные данные, CAPTCHA, "
+                "подтверждение входа или изменившаяся форма. Автоматический обход CAPTCHA/MFA не выполняется."
+            )
+        log.info("Авторизация SaluteJazz завершена; секреты не журналируются")
+        return True
+
     def create_call(self, title: str, name: str, timeout: int = CREATE_TIMEOUT_S,
                     date: str | None = None) -> dict:
         """Создать встречу на SaluteJazz и вернуть ссылку.
@@ -279,6 +354,13 @@ class VkxBotPlaywright:
                     raise RuntimeError(
                         f"salutejazz.ru недоступен после {GOTO_ATTEMPTS} "
                         f"попыток: {last_err}")
+
+                # Авторизацию выполняем один раз после успешной навигации:
+                # повторные попытки входа могут заблокировать корпоративный аккаунт.
+                self._authenticate_if_needed(page)
+                if "/calls/create" not in page.url:
+                    page.goto(CREATE_URL, wait_until="domcontentloaded",
+                              timeout=GOTO_TIMEOUT_MS)
 
                 # Не используем безусловный wait_for_selector: он раньше выбрасывал
                 # TimeoutError через 20 секунд и не давал отработать ниже циклу
