@@ -40,13 +40,13 @@ Write-Host $composeVersion
 
 Write-Host 'Проверяю Docker Engine...' -ForegroundColor Cyan
 docker info *> $null
-if ($LASTEXITCODE -ne 0) { throw 'Docker Engine недоступен. Запустите Docker Desktop, дождитесь статуса Engine running и повторите запуск.' }
+if ($LASTEXITCODE -ne 0) { throw 'Docker Engine недоступен. Запустите Docker Desktop и повторите запуск.' }
 
 Write-Host 'Проверяю .env и docker-compose.yml...' -ForegroundColor Cyan
 docker compose config --quiet
 if ($LASTEXITCODE -ne 0) { throw 'Конфигурация Compose не прошла проверку. Проверьте обязательные значения в .env.' }
 
-Write-Host 'Собираю и запускаю BCS. Первый запуск может занять продолжительное время...' -ForegroundColor Cyan
+Write-Host 'Собираю и запускаю BCS...' -ForegroundColor Cyan
 docker compose up -d --build
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось собрать/запустить основные сервисы. Посмотрите: docker compose logs --tail=150' }
 
@@ -60,23 +60,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Миграции не выполнены. Да
 docker compose exec -T backend php artisan storage:link --force
 if ($LASTEXITCODE -ne 0) { Write-Warning 'Не удалось создать storage:link. Проверьте права/логи backend.' }
 
-# Запускаем браузерный бот только при явном включении и заполненных секретах.
-# Существующий .env не перезаписывается: пользователь сам задаёт корпоративную почту/пароль.
-$envLines = Get-Content $EnvPath
-$botExpected = ($envLines | Where-Object { $_ -match '^VKSBOT_EXPECTED\s*=\s*true\s*
+# Запускаем браузерный бот только при явном включении и заполненных локальных секретах.
+# Существующий .env не перезаписывается; пароли не выводятся в консоль.
+$envLines = Get-Content -Path $EnvPath
+$botExpected = [bool]($envLines | Where-Object { $_ -match '^\s*VKSBOT_EXPECTED\s*=\s*true\s*(#.*)?$' } | Select-Object -First 1)
+$botToken = [bool]($envLines | Where-Object { $_ -match '^\s*BOT_TOKENS\s*=\s*\S+\s*$' -and $_ -notmatch '^\s*BOT_TOKENS\s*=\s*["'']?["'']?\s*(#.*)?$' } | Select-Object -First 1)
+$botEmail = [bool]($envLines | Where-Object { $_ -match '^\s*SALUTEJAZZ_EMAIL\s*=\s*\S+\s*$' -and $_ -notmatch '^\s*SALUTEJAZZ_EMAIL\s*=\s*["'']?["'']?\s*(#.*)?$' } | Select-Object -First 1)
+$botPassword = [bool]($envLines | Where-Object { $_ -match '^\s*SALUTEJAZZ_PASSWORD\s*=\s*\S+\s*$' -and $_ -notmatch '^\s*SALUTEJAZZ_PASSWORD\s*=\s*["'']?["'']?\s*(#.*)?$' } | Select-Object -First 1)
 
-Write-Host ''
-Write-Host 'Сервисы BCS запущены. Состояние:' -ForegroundColor Green
-docker compose ps
-$siteLine = $envLines | Where-Object { $_ -match '^SITE_IP=' } | Select-Object -First 1
-$siteIp = if ($siteLine) { ($siteLine -split '=', 2)[1].Trim() } else { 'localhost' }
-Write-Host "Откройте в браузере: http://$siteIp/" -ForegroundColor Green
-Write-Host 'Если адрес SITE_IP отличается от адреса сервера, измените SITE_IP в .env и повторите запуск.' -ForegroundColor Yellow
-Write-Host 'Не выполняйте docker compose down -v: это может удалить данные.' -ForegroundColor Yellow
- } | Select-Object -First 1)
-$botToken = ($envLines | Where-Object { $_ -match '^BOT_TOKENS\s*=\s*\S+' } | Select-Object -First 1)
-$botEmail = ($envLines | Where-Object { $_ -match '^SALUTEJAZZ_EMAIL\s*=\s*\S+' } | Select-Object -First 1)
-$botPassword = ($envLines | Where-Object { $_ -match '^SALUTEJAZZ_PASSWORD\s*=\s*\S+' } | Select-Object -First 1)
 if ($botExpected -and $botToken -and $botEmail -and $botPassword) {
     docker compose --profile bot up -d --build vks-bot
     if ($LASTEXITCODE -ne 0) { Write-Warning 'Основная система запущена, но VKS-бот не стартовал. Проверьте docker compose logs vks-bot.' }
@@ -85,10 +76,9 @@ if ($botExpected -and $botToken -and $botEmail -and $botPassword) {
 }
 
 Write-Host ''
-Write-Host 'Сервисы BCS запущены. Состояние:' -ForegroundColor Green
+Write-Host 'Состояние сервисов:' -ForegroundColor Green
 docker compose ps
 $siteLine = $envLines | Where-Object { $_ -match '^SITE_IP=' } | Select-Object -First 1
 $siteIp = if ($siteLine) { ($siteLine -split '=', 2)[1].Trim() } else { 'localhost' }
 Write-Host "Откройте в браузере: http://$siteIp/" -ForegroundColor Green
-Write-Host 'Если адрес SITE_IP отличается от адреса сервера, измените SITE_IP в .env и повторите запуск.' -ForegroundColor Yellow
 Write-Host 'Не выполняйте docker compose down -v: это может удалить данные.' -ForegroundColor Yellow
