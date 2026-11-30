@@ -345,10 +345,6 @@ class VkxBotPlaywright:
                         login_url = os.getenv("SALUTEJAZZ_LOGIN_URL", "").strip()
                         page.goto(login_url or CREATE_URL, wait_until="domcontentloaded",
                                   timeout=GOTO_TIMEOUT_MS)
-                        self._authenticate_if_needed(page)
-                        if "/calls/create" not in page.url:
-                            page.goto(CREATE_URL, wait_until="domcontentloaded",
-                                      timeout=GOTO_TIMEOUT_MS)
                         last_err = None
                         break
                     except Exception as e:  # noqa: BLE001
@@ -359,6 +355,13 @@ class VkxBotPlaywright:
                     raise RuntimeError(
                         f"salutejazz.ru недоступен после {GOTO_ATTEMPTS} "
                         f"попыток: {last_err}")
+
+                # Авторизацию выполняем один раз после успешной навигации:
+                # повторные попытки входа могут заблокировать корпоративный аккаунт.
+                self._authenticate_if_needed(page)
+                if "/calls/create" not in page.url:
+                    page.goto(CREATE_URL, wait_until="domcontentloaded",
+                              timeout=GOTO_TIMEOUT_MS)
 
                 # Не используем безусловный wait_for_selector: он раньше выбрасывал
                 # TimeoutError через 20 секунд и не давал отработать ниже циклу
