@@ -32,8 +32,8 @@ type MaintenanceRequest = {
   assignee?: { name: string };
   events?: {
     id: number;
-    from_status?: string | null;
-    to_status: string;
+    from_status?: RequestStatus | null;
+    to_status: RequestStatus;
     comment?: string | null;
     created_at: string;
     changed_by?: { name: string };
@@ -54,13 +54,7 @@ const equipmentStatusLabels: Record<EquipmentStatus, string> = {
   repair: "В ремонте",
 };
 
-export default function RoomMaintenanceCenter({
-  isAdmin,
-  rooms,
-}: {
-  isAdmin: boolean;
-  rooms: RoomOption[];
-}) {
+export default function RoomMaintenanceCenter({ isAdmin, rooms }: { isAdmin: boolean; rooms: RoomOption[] }) {
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [users, setUsers] = useState<UserOption[]>([]);
@@ -268,9 +262,7 @@ export default function RoomMaintenanceCenter({
 
         {isAdmin && (
           <div className="space-y-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
-            <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-              Добавить в инвентаризацию
-            </h4>
+            <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">Добавить в инвентаризацию</h4>
             <select
               value={itemRoomId}
               onChange={(e) => setItemRoomId(e.target.value)}
@@ -346,9 +338,7 @@ export default function RoomMaintenanceCenter({
           )}
 
           <div className="space-y-2">
-            <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-              Заявки ({requests.length})
-            </h4>
+            <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">Заявки ({requests.length})</h4>
             {requests.length === 0 ? (
               <p className="text-sm text-gray-500">Заявок пока нет.</p>
             ) : (
@@ -382,8 +372,11 @@ export default function RoomMaintenanceCenter({
                         <ul className="mt-2 space-y-1">
                           {item.events.map((event) => (
                             <li key={event.id}>
-                              {new Date(event.created_at).toLocaleString("ru-RU")} · {event.changed_by?.name || "Система"} ·
-                              {event.from_status ? ` ${requestStatusLabels[event.from_status as RequestStatus] || event.from_status} →` : ""}
+                              {new Date(event.created_at).toLocaleString("ru-RU")} ·{" "}
+                              {event.changed_by?.name || "Система"} ·
+                              {event.from_status
+                                ? ` ${requestStatusLabels[event.from_status] || event.from_status} →`
+                                : ""}
                               {requestStatusLabels[event.to_status] || event.to_status}
                               {event.comment ? ` — ${event.comment}` : ""}
                             </li>
