@@ -89,7 +89,7 @@ class TemplateController extends Controller
     {
         $template = MeetingTemplate::findOrFail($id);
 
-        if ($template->user_id !== $request->user()->id) {
+        if ((int) $template->user_id !== (int) $request->user()->id) {
             return response()->json(['message' => 'Доступ запрещён'], 403);
         }
 
