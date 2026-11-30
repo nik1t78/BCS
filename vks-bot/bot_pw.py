@@ -22,6 +22,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+from auth_config import validated_login_url
 
 CREATE_URL = os.getenv("VKSBOT_CREATE_URL", "https://salutejazz.ru/calls/create")
 LINK_RE = re.compile(r"https://salutejazz\.ru/calls/[A-Za-z0-9_-]+(?:\?[^\s\"'<]*)?")
@@ -236,35 +237,11 @@ class VkxBotPlaywright:
         if bool(email) != bool(password):
             raise RuntimeError("Для входа задайте обе переменные SALUTEJAZZ_EMAIL и SALUTEJAZZ_PASSWORD")
 
-        from urllib.parse import urlparse
-        allowed_hosts = {
-            item.strip().lower()
-            for item in os.getenv("SALUTEJAZZ_AUTH_ALLOWED_HOSTS", "salutejazz.ru").split(",")
-            if item.strip()
-        }
-
-        # Validate the configured login URL BEFORE navigation. In particular,
-        # never allow credentials to be submitted over plain HTTP or to an
-        # unapproved SSO host, even if an operator mistypes the environment.
-        if login_url:
-            login_target = urlparse(login_url)
-            login_host = (login_target.hostname or "").lower()
-            login_port = login_target.port
-            host_allowed = any(
-                login_host == item or login_host.endswith("." + item)
-                for item in allowed_hosts
-            )
-            if (
-                login_target.scheme.lower() != "https"
-                or not host_allowed
-                or login_target.username is not None
-                or login_target.password is not None
-                or login_port not in (None, 443)
-            ):
-                raise RuntimeError(
-                    "SALUTEJAZZ_LOGIN_URL должен использовать HTTPS и проверенный домен "
-                    "из SALUTEJAZZ_AUTH_ALLOWED_HOSTS"
-                )
+        allowed_hosts = os.getenv("SALUTEJAZZ_AUTH_ALLOWED_HOSTS", "salutejazz.ru")
+        try:
+            login_url = validated_login_url(login_url, allowed_hosts)
+        except ValueError as exc:
+            raise RuntimeError(str(exc)) from exc
 
         if login_url and page.url.rstrip("/") != login_url.rstrip("/"):
             page.goto(login_url, wait_until="domcontentloaded", timeout=GOTO_TIMEOUT_MS)
@@ -291,10 +268,14 @@ class VkxBotPlaywright:
                 "Сайт запросил авторизацию. Настройте SALUTEJAZZ_EMAIL и SALUTEJAZZ_PASSWORD в локальном .env"
             )
 
+        from urllib.parse import urlparse
         auth_page = urlparse(page.url)
         host = (auth_page.hostname or "").lower()
+        allowed_host_set = {
+            item.strip().lower() for item in allowed_hosts.split(",") if item.strip()
+        }
         if auth_page.scheme.lower() != "https" or not any(
-            host == item or host.endswith("." + item) for item in allowed_hosts
+            host == item or host.endswith("." + item) for item in allowed_host_set
         ):
             raise RuntimeError(
                 "Форма авторизации находится на домене, не разрешённом SALUTEJAZZ_AUTH_ALLOWED_HOSTS; "
