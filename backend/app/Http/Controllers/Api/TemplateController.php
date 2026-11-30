@@ -1,52 +1,50 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\\Http\\Controllers\\Api;
 
-use App\Http\Controllers\Controller;
-use App\Models\MeetingTemplate;
-use Illuminate\Http\Request;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\MeetingTemplate;
+use Illuminate\\Http\\Request;
 
 class TemplateController extends Controller
 {
     public function index(Request $request)
     {
-        $templates = MeetingTemplate::where('user_id', $request->user()->id)->get();
+        $templates = MeetingTemplate::where('user_id', $request->user()->id)
+            ->orderBy('name')
+            ->get();
+
         return response()->json($templates);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:5000',
             'duration_minutes' => 'nullable|integer|min:5|max:480',
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'nullable|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly',
-            'is_private' => 'boolean',
+            'is_private' => 'sometimes|boolean',
+            'default_participants' => 'sometimes|array|max:100',
+            'default_participants.*' => 'integer|distinct|exists:users,id',
         ]);
 
-        // Напоминание раньше 5 минут бэкенд не принимает (min:5) — из-за
-        // этого создание шаблона падало с 422. Значение по умолчанию — 5.
-        $reminderMinutes = (int) ($request->input('reminder_minutes') ?? 5);
-        if ($reminderMinutes < 5) {
-            $reminderMinutes = 5;
-        }
+        // Используем только прошедшие валидацию поля: ранее массив участников
+        // принимался напрямую из Request без проверки существования и дублей ID.
+        $validated['duration_minutes'] = $validated['duration_minutes'] ?? 60;
+        $validated['reminder_minutes'] = $validated['reminder_minutes'] ?? 5;
+        $validated['is_private'] = $validated['is_private'] ?? false;
+        $validated['default_participants'] = array_values(array_unique(array_map(
+            'intval',
+            $validated['default_participants'] ?? []
+        )));
 
-        $template = MeetingTemplate::create([
+        $template = MeetingTemplate::create($validated + [
             'user_id' => $request->user()->id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'duration_minutes' => $request->duration_minutes ?? 60,
-            'room' => $request->room,
-            'link' => $request->link,
-            'priority' => $request->priority,
-            'reminder_minutes' => min($reminderMinutes, 1440),
-            'recurring' => $request->recurring,
-            'is_private' => $request->is_private ?? false,
-            'default_participants' => $request->default_participants ?? [],
         ]);
 
         return response()->json($template, 201);
@@ -54,40 +52,39 @@ class TemplateController extends Controller
 
     public function update(Request $request, $id)
     {
-        $template = MeetingTemplate::findOrFail($id);
+        $template = MeetingTemplate::where('user_id', $request->user()->id)->findOrFail($id);
 
-        if ($template->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Доступ запрещён'], 403);
-        }
-
-        $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'description' => 'nullable|string',
-            'duration_minutes' => 'nullable|integer|min:5|max:480',
-            'room' => 'nullable|string|max:255',
-            'link' => 'nullable|url|max:500',
-            'priority' => 'sometimes|in:low,medium,high',
-            'reminder_minutes' => 'nullable|integer|min:5|max:1440',
-            'recurring' => 'sometimes|in:none,daily,weekly,monthly',
-            'is_private' => 'boolean',
+        $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'description' => 'sometimes|nullable|string|max:5000',
+            'duration_minutes' => 'sometimes|nullable|integer|min:5|max:480',
+            'room' => 'sometimes|nullable|string|max:255',
+            'link' => 'sometimes|nullable|url|max:500',
+            'priority' => 'sometimes|required|in:low,medium,high',
+            'reminder_minutes' => 'sometimes|nullable|integer|min:5|max:1440',
+            'recurring' => 'sometimes|required|in:none,daily,weekly,monthly',
+            'is_private' => 'sometimes|boolean',
+            'default_participants' => 'sometimes|array|max:100',
+            'default_participants.*' => 'integer|distinct|exists:users,id',
         ]);
 
-        $template->update($request->only([
-            'name', 'description', 'duration_minutes', 'room', 'link',
-            'priority', 'reminder_minutes', 'recurring', 'is_private', 'default_participants'
-        ]));
+        if (array_key_exists('default_participants', $validated)) {
+            $validated['default_participants'] = array_values(array_unique(array_map(
+                'intval',
+                $validated['default_participants']
+            )));
+        }
 
-        return response()->json($template);
+        $template->fill($validated)->save();
+
+        return response()->json($template->fresh());
     }
 
     public function destroy(Request $request, $id)
     {
-        $template = MeetingTemplate::findOrFail($id);
-
-        if ($template->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Доступ запрещён'], 403);
-        }
-
+        // Фильтрация владельца на уровне SQL не раскрывает существование
+        // чужого шаблона и исключает случайное изменение чужой записи.
+        $template = MeetingTemplate::where('user_id', $request->user()->id)->findOrFail($id);
         $template->delete();
 
         return response()->json(['message' => 'Шаблон удалён']);

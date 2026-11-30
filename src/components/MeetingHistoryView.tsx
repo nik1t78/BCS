@@ -93,48 +93,61 @@ export default function MeetingHistoryView({ meetingId }: MeetingHistoryProps) {
 
       {history.length > 0 ? (
         <div className="space-y-3">
-          {history.map((entry) => (
-            <div key={entry.id} className={`rounded-lg border p-4 ${getActionColor(entry.action)}`}>
-              <div className="flex items-start gap-3">
-                <div className="text-xl mt-1">
-                  <i className={`fas ${getActionIcon(entry.action)}`}></i>
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="font-medium text-gray-800 dark:text-gray-100">{getActionLabel(entry.action)}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {new Date(entry.createdAt).toLocaleString("ru-RU")}
-                    </p>
+          {history.map((entry) => {
+            const raw = entry as any;
+            const oldValues = entry.oldValues ?? raw.old_values;
+            const newValues = entry.newValues ?? raw.new_values;
+            const createdAt = entry.createdAt ?? raw.created_at;
+            const ipAddress = entry.ipAddress ?? raw.ip_address;
+            const attendanceUpdate = newValues?.event_type === "attendance_updated";
+
+            return (
+              <div key={entry.id} className={`rounded-lg border p-4 ${getActionColor(entry.action)}`}>
+                <div className="flex items-start gap-3">
+                  <div className="text-xl mt-1">
+                    <i className={`fas ${getActionIcon(entry.action)}`}></i>
                   </div>
-
-                  {entry.oldValues && entry.newValues && (
-                    <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                      {Object.keys(entry.newValues).map((key) => {
-                        const oldValue = entry.oldValues[key];
-                        const newValue = entry.newValues[key];
-                        if (oldValue !== newValue) {
-                          return (
-                            <div key={key}>
-                              <span className="font-medium">{key}:</span>{" "}
-                              <span className="text-red-500 line-through">{oldValue || "—"}</span>
-                              {" → "}
-                              <span className="text-green-500">{newValue || "—"}</span>
-                            </div>
-                          );
-                        }
-                        return null;
-                      })}
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="font-medium text-gray-800 dark:text-gray-100">
+                        {attendanceUpdate ? "Посещаемость изменена" : getActionLabel(entry.action)}
+                      </p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        {new Date(createdAt).toLocaleString("ru-RU")}
+                      </p>
                     </div>
-                  )}
 
-                  <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                    <i className="fas fa-globe mr-1"></i>
-                    {entry.ipAddress}
+                    {newValues && (
+                      <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                        {Object.keys(newValues)
+                          .filter((key) => !["event_type", "participant_id"].includes(key))
+                          .map((key) => {
+                            const oldValue = oldValues?.[key];
+                            const newValue = newValues[key];
+                            if (oldValue !== newValue) {
+                              return (
+                                <div key={key}>
+                                  <span className="font-medium">{key}:</span>{" "}
+                                  <span className="text-red-500 line-through">{oldValue || "—"}</span>
+                                  {" → "}
+                                  <span className="text-green-500">{newValue || "—"}</span>
+                                </div>
+                              );
+                            }
+                            return null;
+                          })}
+                      </div>
+                    )}
+
+                    <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                      <i className="fas fa-globe mr-1"></i>
+                      {ipAddress}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="text-center py-8 text-gray-400 dark:text-gray-500">

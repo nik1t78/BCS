@@ -408,6 +408,15 @@ export const rsvpAPI = {
   exportCsv: (meetingId: string) => downloadBlob(`/meetings/${meetingId}/rsvp/export`),
 };
 
+export const meetingAttendanceAPI = {
+  get: (meetingId: string) => apiRequest(`/meetings/${meetingId}/attendance`),
+  save: (meetingId: string, records: { user_id: number; status: string; note?: string }[]) =>
+    apiRequest(`/meetings/${meetingId}/attendance`, {
+      method: "PUT",
+      body: JSON.stringify({ records }),
+    }),
+};
+
 // NOTIFICATIONS API
 export const notificationsAPI = {
   /**
@@ -838,6 +847,20 @@ export const roomsAPI = {
   update: (roomId: string | number, data: Record<string, unknown>) =>
     apiRequest(`/rooms/${roomId}`, { method: "PUT", body: JSON.stringify(data) }),
   remove: (roomId: string | number) => apiRequest(`/rooms/${roomId}`, { method: "DELETE" }),
+};
+
+export const roomMaintenanceAPI = {
+  equipment: () => apiRequest("/room-equipment"),
+  createEquipment: (data: Record<string, unknown>) =>
+    apiRequest("/room-equipment", { method: "POST", body: JSON.stringify(data) }),
+  updateEquipment: (id: number, data: Record<string, unknown>) =>
+    apiRequest(`/room-equipment/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  requests: () => apiRequest("/room-maintenance-requests"),
+  users: () => apiRequest("/users"),
+  createRequest: (data: Record<string, unknown>) =>
+    apiRequest("/room-maintenance-requests", { method: "POST", body: JSON.stringify(data) }),
+  updateRequest: (id: number, data: Record<string, unknown>) =>
+    apiRequest(`/room-maintenance-requests/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 };
 
 // Управление неудачными задачами очереди (только администратор).

@@ -91,6 +91,31 @@ curl --fail --silent --show-error -D /tmp/bcs-runtime-time-headers.txt \
 grep -qi 'cache-control:.*no-store' /tmp/bcs-runtime-time-headers.txt
 grep -q '"server_time"' /tmp/bcs-runtime-time.json
 
+echo "Checking scheduled backup command, archive integrity and restore into a disposable database..."
+docker compose exec -T backend php artisan db:backup --keep=14
+docker compose exec -T backend sh -lc '
+  set -eu
+  backup="$(find storage/app/backups -maxdepth 1 -type f -name "backup-*.sql.gz" | sort | tail -n 1)"
+  test -n "$backup"
+  gzip -t "$backup"
+  test -f "$backup.json"
+  php -r '\''$f=$argv[1]; $m=json_decode(file_get_contents($f.".json"), true); if (!is_array($m) || !hash_equals((string)($m["sha256"] ?? ""), hash_file("sha256", $f))) { fwrite(STDERR, "Backup SHA-256 metadata mismatch\\n"); exit(1); }'\'' "$backup"
+'
+backup_name="$(docker compose exec -T backend sh -lc 'basename "$(find storage/app/backups -maxdepth 1 -type f -name "backup-*.sql.gz" | sort | tail -n 1)"' | tr -d '\r')"
+test -n "$backup_name"
+docker compose exec -T mysql sh -lc '
+  set -eu
+  mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE bcs_restore_test"
+'
+docker compose exec -T backend sh -lc 'gzip -dc "storage/app/backups/'"$backup_name"'"' | \
+  docker compose exec -T mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" bcs_restore_test'
+docker compose exec -T mysql sh -lc '
+  set -eu
+  count="$(mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -Nse "SELECT COUNT(*) FROM bcs_restore_test.migrations")"
+  test "$count" -gt 0
+  mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE bcs_restore_test"
+'
+
 echo "Checking Laravel writable storage and worker/scheduler boot..."
 docker compose exec -T backend sh -lc 'test -d storage/framework/cache/data && test -d storage/framework/sessions'
 docker compose exec -T queue sh -lc "ps -ef | grep '[q]ueue:work' >/dev/null"

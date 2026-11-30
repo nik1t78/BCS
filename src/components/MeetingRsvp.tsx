@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Meeting, User, RsvpData, RsvpResponse } from "../types";
 import { getMeetingRsvp, respondRsvp } from "../store-api";
 import { rsvpAPI } from "../api/client";
+import MeetingAttendancePanel from "./MeetingAttendancePanel";
 
 const OPTIONS: { value: RsvpResponse; label: string; icon: string; activeCls: string }[] = [
   { value: "yes", label: "Приду", icon: "fa-check", activeCls: "bg-green-600 text-white border-green-600" },
@@ -27,6 +28,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
   const [exportError, setExportError] = useState("");
 
   const isOrganizer = Number(meeting.organizerId) === Number(user.id);
+  const canManageAttendance = isOrganizer || user.role === "admin" || user.role === "moderator";
   const canExport = isOrganizer || user.role === "admin";
   const isParticipant = (meeting.participants ?? []).some((p) => Number(p) === Number(user.id));
   const canRespond = !isOrganizer && isParticipant && meeting.status !== "cancelled" && meeting.status !== "completed";
@@ -81,7 +83,7 @@ export default function MeetingRsvp({ meeting, user }: Props) {
       </div>
     );
   }
-  if (!isOrganizer && !isParticipant) return null;
+  if (!isOrganizer && !isParticipant && !canManageAttendance) return null;
 
   const myResponse = data?.myResponse ?? null;
   const summary = data?.summary;
@@ -172,6 +174,13 @@ export default function MeetingRsvp({ meeting, user }: Props) {
           </ul>
         </div>
       )}
+
+      <MeetingAttendancePanel
+        meetingId={meeting.id}
+        organizerId={meeting.organizerId}
+        participantIds={meeting.participants ?? []}
+        user={user}
+      />
     </div>
   );
 }

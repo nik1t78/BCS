@@ -610,8 +610,12 @@ class MeetingController extends Controller
             return response()->json(['message' => 'Участник может изменять только название и время встречи'], 403);
         }
 
-        if (array_key_exists('room', $validated)) {
-            $this->validateRoomAccess($request, $validated['room']);
+        $scheduleOrRoomChanged = array_intersect(
+            ['room', 'date', 'start_time', 'end_time'],
+            array_keys($validated)
+        ) !== [];
+        if ($scheduleOrRoomChanged) {
+            $this->validateRoomAccess($request, $validated['room'] ?? $meeting->room);
         }
 
         $tags = $validated['tags'] ?? null;
@@ -1077,6 +1081,10 @@ class MeetingController extends Controller
         // назначать новым встречам или выбирать при переносе существующей.
         if ($room && !\App\Support\RoomLifecyclePolicy::canBook((bool) $room->is_active)) {
             abort(422, 'Эта переговорная отключена и недоступна для новых бронирований');
+        }
+
+        if ($room && $room->maintenance_blocked) {
+            abort(422, 'Эта переговорная временно заблокирована из-за неисправности оборудования: ' . ($room->maintenance_reason ?: 'идёт обслуживание'));
         }
 
         if ($user->isAdmin() || $user->isModerator()) {

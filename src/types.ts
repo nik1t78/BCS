@@ -207,6 +207,9 @@ export interface Room {
   tvToken?: string | null;
   /** Гибкий график зала (рабочие часы по дням недели + праздники). null — дефолт. */
   schedule?: import("./utils/roomSchedule").RoomSchedule | null;
+  /** Автоматическая блокировка новых бронирований при неисправном оборудовании. */
+  maintenanceBlocked?: boolean;
+  maintenanceReason?: string | null;
 }
 
 /** Занятость комнаты на день */
