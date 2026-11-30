@@ -279,6 +279,7 @@ class MeetingController extends Controller
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
+            'vks_provider' => 'sometimes|in:salutejazz,yandex_telemost',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly,custom',
@@ -294,6 +295,14 @@ class MeetingController extends Controller
         ]);
 
         $this->validateRoomAccess($request, $validated["room"] ?? null);
+
+        $validated['vks_provider'] = $validated['vks_provider'] ?? 'salutejazz';
+        if (empty($validated['link']) && $validated['vks_provider'] === 'yandex_telemost'
+            && (!config('services.yandex_telemost.enabled', false) || !filled(config('services.yandex_telemost.token', '')))) {
+            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                'vks_provider' => ['Яндекс Телемост не настроен на сервере. Администратору нужно добавить OAuth-токен и включить интеграцию.'],
+            ]);
+        }
 
         // Заявки в прошедшее время создавать нельзя (как и на фронте):
         // дата не раньше сегодня, а если сегодня — начало не раньше «сейчас».
@@ -496,9 +505,10 @@ class MeetingController extends Controller
         // По умолчанию используется database queue: запрос создания ВКС
         // завершается быстро, а браузерная сессия запускается worker-ом отдельно.
         try {
-            if (empty($validated['link'])
-                && config('services.vks_bot.auto', false)
-                && config('services.vks_bot.expected', false)) {
+            $canAutoCreate = $meeting->vks_provider === 'yandex_telemost'
+                ? (bool) config('services.yandex_telemost.enabled', false)
+                : (bool) config('services.vks_bot.auto', false) && (bool) config('services.vks_bot.expected', false);
+            if (empty($validated['link']) && $canAutoCreate) {
                 $meeting->update(['vks_link_status' => 'pending']);
                 CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
                 $meeting->refresh();
@@ -533,8 +543,11 @@ class MeetingController extends Controller
         if (filled($meeting->link) && $meeting->vks_link_status === 'created') {
             return response()->json(['message' => 'Ссылка уже создана', 'vks_link_status' => 'created'], 409);
         }
-        if (!config('services.vks_bot.auto', false) || !config('services.vks_bot.expected', false)) {
-            return response()->json(['message' => 'Автоматическое создание ВКС не включено на сервере'], 503);
+        $providerReady = $meeting->vks_provider === 'yandex_telemost'
+            ? (bool) config('services.yandex_telemost.enabled', false) && filled(config('services.yandex_telemost.token', ''))
+            : (bool) config('services.vks_bot.auto', false) && (bool) config('services.vks_bot.expected', false);
+        if (!$providerReady) {
+            return response()->json(['message' => 'Автоматическое создание ссылок для выбранной платформы не настроено на сервере'], 503);
         }
 
         try {
