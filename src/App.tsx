@@ -40,7 +40,16 @@ const TagsManager = lazy(() => import("./components/TagsManager"));
 );
 
 type Page =
-  "dashboard" | "schedule" | "meetings" | "waitlist" | "templates" | "tags" | "stats" | "notifications" | "profile" | "admin";
+  | "dashboard"
+  | "schedule"
+  | "meetings"
+  | "waitlist"
+  | "templates"
+  | "tags"
+  | "stats"
+  | "notifications"
+  | "profile"
+  | "admin";
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -306,7 +315,9 @@ function App() {
                 onPrefillConsumed={() => setMeetingPrefill(null)}
               />
             )}
-            {currentPage === "waitlist" && <MeetingWaitlist user={user} />}
+            {currentPage === "waitlist" && (
+              <MeetingWaitlist user={user} />
+            )}
             {currentPage === "templates" && <Templates userId={user.id} />}
             {currentPage === "tags" && <TagsManager userId={user.id} />}
             {currentPage === "stats" && <Stats user={user} />}
