@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Room;
+use App\Models\RoomEquipment;
+use App\Models\RoomMaintenanceRequest;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class RoomMaintenanceController extends Controller
+{
+    public function equipmentIndex()
+    {
+        return response()->json(['data' => RoomEquipment::with('room:id,name')->orderBy('room_id')->orderBy('name')->get()]);
+    }
+
+    public function equipmentStore(Request $request)
+    {
+        $data = $request->validate([
+            'room_id' => ['required', 'integer', 'exists:rooms,id'],
+            'name' => ['required', 'string', 'max:160'],
+            'category' => ['nullable', 'string', 'max:80'],
+            'inventory_number' => ['nullable', 'string', 'max:100', 'unique:room_equipment,inventory_number'],
+            'status' => ['required', Rule::in(['working', 'broken', 'repair'])],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'purchased_at' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $item = RoomEquipment::create($data)->load('room:id,name');
+        return response()->json(['data' => $item], 201);
+    }
+
+    public function equipmentUpdate(Request $request, RoomEquipment $equipment)
+    {
+        $data = $request->validate([
+            'room_id' => ['sometimes', 'required', 'integer', 'exists:rooms,id'],
+            'name' => ['sometimes', 'required', 'string', 'max:160'],
+            'category' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'inventory_number' => ['sometimes', 'nullable', 'string', 'max:100', Rule::unique('room_equipment', 'inventory_number')->ignore($equipment->id)],
+            'status' => ['sometimes', 'required', Rule::in(['working', 'broken', 'repair'])],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'purchased_at' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+        ]);
+        $equipment->update($data);
+        return response()->json(['data' => $equipment->fresh()->load('room:id,name')]);
+    }
+
+    public function requestsIndex(Request $request)
+    {
+        $query = RoomMaintenanceRequest::with([
+            'room:id,name', 'equipment:id,name,inventory_number', 'requester:id,name', 'assignee:id,name',
+        ])->latest();
+        if (!$request->user()->isAdminOrModerator()) {
+            $query->where('requested_by', $request->user()->id);
+        }
+        return response()->json(['data' => $query->limit(250)->get()]);
+    }
+
+    public function requestStore(Request $request)
+    {
+        $data = $request->validate([
+            'room_id' => ['required', 'integer', 'exists:rooms,id'],
+            'equipment_id' => ['nullable', 'integer', Rule::exists('room_equipment', 'id')->where('room_id', $request->input('room_id'))],
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:4000'],
+            'priority' => ['nullable', Rule::in(['low', 'normal', 'high', 'urgent'])],
+        ]);
+        $data['requested_by'] = $request->user()->id;
+        $data['status'] = 'open';
+        $item = RoomMaintenanceRequest::create($data)->load(['room:id,name', 'equipment:id,name', 'requester:id,name']);
+        return response()->json(['data' => $item], 201);
+    }
+
+    public function requestUpdate(Request $request, RoomMaintenanceRequest $maintenanceRequest)
+    {
+        $data = $request->validate([
+            'assigned_to' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
+            'status' => ['sometimes', 'required', Rule::in(['open', 'in_progress', 'resolved', 'rejected'])],
+            'priority' => ['sometimes', 'required', Rule::in(['low', 'normal', 'high', 'urgent'])],
+            'resolution' => ['sometimes', 'nullable', 'string', 'max:4000'],
+        ]);
+        if (($data['status'] ?? null) === 'resolved') {
+            $data['resolved_at'] = now();
+        } elseif (($data['status'] ?? null) === 'open' || ($data['status'] ?? null) === 'in_progress') {
+            $data['resolved_at'] = null;
+        }
+        $maintenanceRequest->update($data);
+        return response()->json(['data' => $maintenanceRequest->fresh()->load([
+            'room:id,name', 'equipment:id,name,inventory_number', 'requester:id,name', 'assignee:id,name',
+        ])]);
+    }
+}
