@@ -80,25 +80,37 @@ class MeetingWaitlistController extends Controller
             abort(422, 'Предлагаемое время должно быть в будущем.');
         }
 
-        // Serialize competing offers for the same room: lock the room row and
-        // re-check its schedule/occupancy inside the transaction, not before it.
-        $updated = DB::transaction(function () use ($waitlist, $data, $request) {
-            $locked = MeetingWaitlistRequest::query()->lockForUpdate()->findOrFail($waitlist->id);
-            abort_unless($locked->status === 'waiting', 409, 'Заявка уже обработана.');
+        // Use the same MySQL advisory lock as MeetingController::withRoomReservation.
+        // A row lock on rooms alone would not serialize against ordinary booking requests.
+        $roomName = trim((string) $room->name);
+        $lockName = 'bcs_room_' . substr(hash('sha256', mb_strtolower($roomName)), 0, 48);
+        $lock = DB::selectOne('SELECT GET_LOCK(?, 10) AS acquired', [$lockName]);
+        abort_unless((int) ($lock->acquired ?? 0) === 1, 409,
+            'Не удалось зарезервировать переговорную из-за параллельного запроса. Повторите попытку.');
 
-            $room = Room::query()->lockForUpdate()->findOrFail($data['proposed_room_id']);
-            abort_unless($room->is_active && !$room->maintenance_blocked, 422,
-                'Предложенная переговорная недоступна.');
-            $this->assertRoomIntervalAvailable($room, $data, (int) $locked->participant_count);
+        try {
+            $updated = DB::transaction(function () use ($waitlist, $data, $request) {
+                $locked = MeetingWaitlistRequest::query()->lockForUpdate()->findOrFail($waitlist->id);
+                abort_unless($locked->status === 'waiting', 409, 'Заявка уже обработана.');
 
-            $locked->update($data + [
-                'status' => 'offered',
-                'offered_by' => $request->user()->id,
-                'response' => null,
-                'responded_at' => null,
-            ]);
-            return $locked->fresh()->load(['requester:id,name', 'proposedRoom:id,name']);
-        });
+                $room = Room::query()->lockForUpdate()->findOrFail($data['proposed_room_id']);
+                abort_unless($room->is_active && !$room->maintenance_blocked, 422,
+                    'Предложенная переговорная недоступна.');
+                $this->assertRoomIntervalAvailable($room, $data, (int) $locked->participant_count);
+
+                $locked->update($data + [
+                    'status' => 'offered',
+                    'offered_by' => $request->user()->id,
+                    'offered_at' => now(),
+                    'response' => null,
+                    'responded_at' => null,
+                ]);
+
+                return $locked->fresh()->load(['requester:id,name', 'proposedRoom:id,name']);
+            });
+        } finally {
+            DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lockName]);
+        }
 
         try {
             Notification::create([
