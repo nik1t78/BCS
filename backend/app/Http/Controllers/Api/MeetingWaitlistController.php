@@ -97,18 +97,22 @@ class MeetingWaitlistController extends Controller
             return $locked->fresh()->load(['requester:id,name', 'proposedRoom:id,name']);
         });
 
-        Notification::create([
-            'user_id' => $updated->requester_id,
-            'meeting_id' => null,
-            'title' => 'Предложено время для ВКС',
-            'message' => 'По вашей заявке предложено время: ' . $updated->proposed_date->format('d.m.Y')
-                . ', ' . substr((string) $updated->proposed_start, 0, 5) . '–'
-                . substr((string) $updated->proposed_end, 0, 5)
-                . ' — ' . ($updated->proposedRoom?->name ?? 'переговорная')
-                . '. Подтвердите или отклоните предложение в листе ожидания.',
-            'type' => 'info',
-            'read' => false,
-        ]);
+        try {
+            Notification::create([
+                'user_id' => $updated->requester_id,
+                'meeting_id' => null,
+                'title' => 'Предложено время для ВКС',
+                'message' => 'По вашей заявке предложено время: ' . $updated->proposed_date->format('d.m.Y')
+                    . ', ' . substr((string) $updated->proposed_start, 0, 5) . '–'
+                    . substr((string) $updated->proposed_end, 0, 5)
+                    . ' — ' . ($updated->proposedRoom?->name ?? 'переговорная')
+                    . '. Подтвердите или отклоните предложение в листе ожидания.',
+                'type' => 'info',
+                'read' => false,
+            ]);
+        } catch (\\Throwable $exception) {
+            report($exception);
+        }
 
         return response()->json(['data' => $updated]);
     }
@@ -181,18 +185,22 @@ class MeetingWaitlistController extends Controller
             return $locked->fresh()->load(['requester:id,name', 'proposedRoom:id,name']);
         });
 
-        foreach (User::query()->whereIn('role', ['admin', 'moderator'])
-            ->where('is_active', true)->get(['id']) as $manager) {
-            Notification::create([
-                'user_id' => $manager->id,
-                'meeting_id' => null,
-                'title' => 'Ответ на предложение времени ВКС',
-                'message' => 'Пользователь ' . ($updated->requester?->name ?? 'неизвестен')
-                    . ($updated->response === 'accepted' ? ' принял' : ' отклонил')
-                    . ' предложенное время по заявке №' . $updated->id . '.',
-                'type' => 'info',
-                'read' => false,
-            ]);
+        try {
+            foreach (User::query()->whereIn('role', ['admin', 'moderator'])
+                ->where('is_active', true)->get(['id']) as $manager) {
+                Notification::create([
+                    'user_id' => $manager->id,
+                    'meeting_id' => null,
+                    'title' => 'Ответ на предложение времени ВКС',
+                    'message' => 'Пользователь ' . ($updated->requester?->name ?? 'неизвестен')
+                        . ($updated->response === 'accepted' ? ' принял' : ' отклонил')
+                        . ' предложенное время по заявке №' . $updated->id . '.',
+                    'type' => 'info',
+                    'read' => false,
+                ]);
+            }
+        } catch (\\Throwable $exception) {
+            report($exception);
         }
 
         return response()->json(['data' => $updated]);
