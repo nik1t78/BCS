@@ -15,10 +15,7 @@ export default function MeetingTransferPanel({
   status: string;
   user: User;
 }) {
-  const canTransfer =
-    Number(organizerId) === Number(user.id) ||
-    user.role === "admin" ||
-    user.role === "moderator";
+  const canTransfer = Number(organizerId) === Number(user.id) || user.role === "admin" || user.role === "moderator";
   const [users, setUsers] = useState<UserOption[]>([]);
   const [target, setTarget] = useState("");
   const [saving, setSaving] = useState(false);
@@ -36,23 +33,12 @@ export default function MeetingTransferPanel({
       .then((response: any) => {
         if (!active) return;
 
-        const list = Array.isArray(response)
-          ? response
-          : Array.isArray(response?.data)
-            ? response.data
-            : [];
-        setUsers(
-          list.filter(
-            (item: any) => Number(item.id) !== Number(organizerId),
-          ),
-        );
+        const list = Array.isArray(response) ? response : Array.isArray(response?.data) ? response.data : [];
+        setUsers(list.filter((item: any) => Number(item.id) !== Number(organizerId)));
       })
       .catch((requestError: any) => {
         if (active) {
-          setError(
-            requestError?.message ||
-              "Не удалось загрузить список пользователей",
-          );
+          setError(requestError?.message || "Не удалось загрузить список пользователей");
         }
       });
 
@@ -80,14 +66,10 @@ export default function MeetingTransferPanel({
         method: "POST",
         body: JSON.stringify({ organizer_id: Number(target) }),
       });
-      setMessage(
-        "Ответственный организатор изменён. Обновите карточку встречи.",
-      );
+      setMessage("Ответственный организатор изменён. Обновите карточку встречи.");
       setTarget("");
     } catch (requestError: any) {
-      setError(
-        requestError?.message || "Не удалось передать встречу",
-      );
+      setError(requestError?.message || "Не удалось передать встречу");
     } finally {
       setSaving(false);
     }
