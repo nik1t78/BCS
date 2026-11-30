@@ -68,7 +68,9 @@ def create_transport_token(user_name: str) -> str:
             "Не задан SALUTEJAZZ_SUBJECT_ID. Укажите постоянный UUID4 сервисного пользователя BCS."
         )
     try:
-        uuid.UUID(subject, version=4)
+        subject_uuid = uuid.UUID(subject)
+        if subject_uuid.version != 4:
+            raise ValueError("not UUID4")
     except ValueError as exc:
         raise SaluteJazzApiError("SALUTEJAZZ_SUBJECT_ID должен быть UUID4.") from exc
 
