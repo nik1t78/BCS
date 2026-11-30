@@ -20,6 +20,7 @@ interface Props {
   canView: boolean;
 }
 
+// prettier-ignore
 export default function MeetingReadinessChecklist({ meetingId, canView }: Props) {
   const [result, setResult] = useState<ReadinessResult | null>(null);
   const [error, setError] = useState("");
