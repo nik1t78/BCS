@@ -96,6 +96,9 @@ jobs:
       - name: Run backup retention regression smoke tests
         run: php tests/backup-retention-smoke.php
 
+      - name: Run production bootstrap safety smoke tests
+        run: php tests/production-bootstrap-safety-smoke.php
+
       - name: Run Laravel test suite
         shell: bash
         run: |
