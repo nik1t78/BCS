@@ -23,6 +23,7 @@ class Room extends Model
     protected $casts = [
         'equipment' => 'array',
         'is_active' => 'boolean',
+        'maintenance_blocked' => 'boolean',
         'department_id' => 'integer',
         'schedule' => 'array',
     ];
