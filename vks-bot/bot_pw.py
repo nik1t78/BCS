@@ -224,6 +224,81 @@ class VkxBotPlaywright:
             time.sleep(0.3)
         return None, None
 
+    def _authenticate_if_needed(self, page) -> bool:
+        """Войти в корпоративный аккаунт, если заданы секреты и показана форма входа.
+
+        Пароль никогда не пишется в лог. Для внешнего SSO домен провайдера
+        должен быть явно добавлен в SALUTEJAZZ_AUTH_ALLOWED_HOSTS.
+        """
+        email = os.getenv("SALUTEJAZZ_EMAIL", "").strip()
+        password = os.getenv("SALUTEJAZZ_PASSWORD", "")
+        login_url = os.getenv("SALUTEJAZZ_LOGIN_URL", "").strip()
+        if bool(email) != bool(password):
+            raise RuntimeError("Для входа задайте обе переменные SALUTEJAZZ_EMAIL и SALUTEJAZZ_PASSWORD")
+
+        if login_url and page.url.rstrip("/") != login_url.rstrip("/"):
+            page.goto(login_url, wait_until="domcontentloaded", timeout=GOTO_TIMEOUT_MS)
+
+        password_selector = os.getenv("SALUTEJAZZ_PASSWORD_SELECTOR", "input[type='password']")
+        email_selector = os.getenv(
+            "SALUTEJAZZ_EMAIL_SELECTOR",
+            "input[type='email'], input[name='email'], input[name='username'], input[autocomplete='username']",
+        )
+        submit_selector = os.getenv(
+            "SALUTEJAZZ_SUBMIT_SELECTOR",
+            "button[type='submit'], input[type='submit']",
+        )
+        try:
+            password_count = page.locator(password_selector).count()
+        except Exception:
+            password_count = 0
+        if password_count == 0:
+            if login_url and email and password:
+                raise RuntimeError("Страница авторизации открыта, но поле пароля не найдено; проверьте селекторы входа")
+            return False
+        if not email or not password:
+            raise RuntimeError(
+                "Сайт запросил авторизацию. Настройте SALUTEJAZZ_EMAIL и SALUTEJAZZ_PASSWORD в локальном .env"
+            )
+
+        from urllib.parse import urlparse
+        host = (urlparse(page.url).hostname or "").lower()
+        allowed_hosts = {
+            item.strip().lower()
+            for item in os.getenv("SALUTEJAZZ_AUTH_ALLOWED_HOSTS", "salutejazz.ru").split(",")
+            if item.strip()
+        }
+        if not any(host == item or host.endswith("." + item) for item in allowed_hosts):
+            raise RuntimeError(
+                "Форма авторизации находится на домене, не разрешённом SALUTEJAZZ_AUTH_ALLOWED_HOSTS; "
+                "добавьте проверенный домен корпоративного провайдера вручную"
+            )
+
+        email_locator = page.locator(email_selector).first
+        if email_locator.count() == 0:
+            raise RuntimeError("Не найдено поле рабочей почты; задайте SALUTEJAZZ_EMAIL_SELECTOR")
+        email_locator.fill(email)
+        page.locator(password_selector).first.fill(password)
+        submit = page.locator(submit_selector).first
+        if submit.count() == 0:
+            raise RuntimeError("Не найдена кнопка входа; задайте SALUTEJAZZ_SUBMIT_SELECTOR")
+        submit.click()
+        try:
+            page.wait_for_function(
+                """selector => !Array.from(document.querySelectorAll(selector)).some(
+                    el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+                )""",
+                arg=password_selector,
+                timeout=min(GOTO_TIMEOUT_MS, 45000),
+            )
+        except PWTimeout:
+            raise RuntimeError(
+                "Авторизация не завершилась. Возможны неверные учётные данные, CAPTCHA, "
+                "подтверждение входа или изменившаяся форма. Автоматический обход CAPTCHA/MFA не выполняется."
+            )
+        log.info("Авторизация SaluteJazz завершена; секреты не журналируются")
+        return True
+
     def create_call(self, title: str, name: str, timeout: int = CREATE_TIMEOUT_S,
                     date: str | None = None) -> dict:
         """Создать встречу на SaluteJazz и вернуть ссылку.
@@ -267,8 +342,13 @@ class VkxBotPlaywright:
                     try:
                         # Для формы достаточно DOM + JS; ждать все картинки,
                         # шрифты и сторонние ресурсы (load) не требуется.
-                        page.goto(CREATE_URL, wait_until="domcontentloaded",
+                        login_url = os.getenv("SALUTEJAZZ_LOGIN_URL", "").strip()
+                        page.goto(login_url or CREATE_URL, wait_until="domcontentloaded",
                                   timeout=GOTO_TIMEOUT_MS)
+                        self._authenticate_if_needed(page)
+                        if "/calls/create" not in page.url:
+                            page.goto(CREATE_URL, wait_until="domcontentloaded",
+                                      timeout=GOTO_TIMEOUT_MS)
                         last_err = None
                         break
                     except Exception as e:  # noqa: BLE001
