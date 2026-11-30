@@ -63,6 +63,7 @@ function formatTime(value?: string | null): string {
   return (value || "").slice(0, 5);
 }
 
+// prettier-ignore
 export default function MeetingWaitlist({ user }: Props) {
   const canManage = user.role === "admin" || user.role === "moderator";
   const today = useMemo(() => localDate(), []);
