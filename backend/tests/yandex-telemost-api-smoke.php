@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use App\\Services\\YandexTelemostClient;
-use Illuminate\\Contracts\\Console\\Kernel as ConsoleKernel;
-use Illuminate\\Http\\Client\\Request;
-use Illuminate\\Support\\Facades\\Http;
+use App\Services\YandexTelemostClient;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 
 $app = require __DIR__ . '/../bootstrap/app.php';
 $app->make(ConsoleKernel::class)->bootstrap();
