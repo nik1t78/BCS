@@ -63,7 +63,6 @@ function formatTime(value?: string | null): string {
   return (value || "").slice(0, 5);
 }
 
-// prettier-ignore
 export default function MeetingWaitlist({ user }: Props) {
   const canManage = user.role === "admin" || user.role === "moderator";
   const today = useMemo(() => localDate(), []);
@@ -213,6 +212,7 @@ export default function MeetingWaitlist({ user }: Props) {
     [items]
   );
 
+  // prettier-ignore
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
