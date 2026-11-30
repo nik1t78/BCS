@@ -93,21 +93,23 @@ grep -q '"server_time"' /tmp/bcs-runtime-time.json
 
 echo "Checking scheduled backup command, archive integrity and restore into a disposable database..."
 docker compose exec -T backend php artisan db:backup --keep=14
-docker compose exec -T -e DB_ROOT_PASSWORD="$DB_ROOT_PASSWORD" backend sh -lc '
+docker compose exec -T backend sh -lc '
   set -eu
   backup="$(find storage/app/backups -maxdepth 1 -type f -name "backup-*.sql.gz" | sort | tail -n 1)"
   test -n "$backup"
   gzip -t "$backup"
   test -f "$backup.json"
   php -r '\''$f=$argv[1]; $m=json_decode(file_get_contents($f.".json"), true); if (!is_array($m) || !hash_equals((string)($m["sha256"] ?? ""), hash_file("sha256", $f))) { fwrite(STDERR, "Backup SHA-256 metadata mismatch\\n"); exit(1); }'\'' "$backup"
-  printf "[client]\\nhost=mysql\\nuser=root\\npassword=%s\\nskip-ssl\\n" "$DB_ROOT_PASSWORD" > /tmp/bcs-restore.cnf
-  chmod 600 /tmp/bcs-restore.cnf
-  mysql --defaults-extra-file=/tmp/bcs-restore.cnf -e "CREATE DATABASE bcs_restore_test"
-  gzip -dc "$backup" | mysql --defaults-extra-file=/tmp/bcs-restore.cnf bcs_restore_test
-  count="$(mysql --defaults-extra-file=/tmp/bcs-restore.cnf -Nse "SELECT COUNT(*) FROM bcs_restore_test.migrations")"
+'
+backup_name="$(docker compose exec -T backend sh -lc 'basename "$(find storage/app/backups -maxdepth 1 -type f -name "backup-*.sql.gz" | sort | tail -n 1)"' | tr -d '\r')"
+test -n "$backup_name"
+docker compose exec -T mysql sh -lc '
+  set -eu
+  mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE bcs_restore_test"
+  gzip -dc "/var/backups/bcs/'"$backup_name"'" | mysql -uroot -p"$MYSQL_ROOT_PASSWORD" bcs_restore_test
+  count="$(mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -Nse "SELECT COUNT(*) FROM bcs_restore_test.migrations")"
   test "$count" -gt 0
-  mysql --defaults-extra-file=/tmp/bcs-restore.cnf -e "DROP DATABASE bcs_restore_test"
-  rm -f /tmp/bcs-restore.cnf
+  mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE bcs_restore_test"
 '
 
 echo "Checking Laravel writable storage and worker/scheduler boot..."
