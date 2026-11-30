@@ -22,6 +22,6 @@ Write-Host 'Configure BIOS/UEFI: Restore on AC Power Loss = Power On (or Last St
 
 $backupScript = Join-Path $PSScriptRoot 'Copy-BCS-Backups.ps1'
 $backupAction = New-ScheduledTaskAction -Execute $PowerShell -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$backupScript`"" -WorkingDirectory $ProjectRoot
-$backupTrigger = New-ScheduledTaskTrigger -Daily -At '3:45AM'
+$backupTrigger = New-ScheduledTaskTrigger -Daily -At '4:15AM'
 $backupSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 2) -ExecutionTimeLimit (New-TimeSpan -Hours 2)
 Register-ScheduledTask -TaskName 'BCS - Copy verified backups off-host' -Action $backupAction -Trigger $backupTrigger -Settings $backupSettings -Description 'Copies SHA-256 verified database backups to a separate disk or NAS.' -Principal $Principal -Force | Out-Null
