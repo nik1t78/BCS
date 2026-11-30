@@ -33,7 +33,7 @@ class RoomMaintenanceController extends Controller
         ]);
         $item = RoomEquipment::create($data);
         $this->syncRoomMaintenanceBlock((int) $item->room_id);
-        \\App\\Support\\MeetingCache::bump();
+        \App\Support\MeetingCache::bump();
         $item->load('room:id,name');
         return response()->json(['data' => $item], 201);
     }
@@ -77,7 +77,6 @@ class RoomMaintenanceController extends Controller
                 ? 'Оборудование требует обслуживания: ' . $problemItems->pluck('name')->take(3)->implode(', ')
                 : null,
         ])->save();
-        \App\Support\MeetingCache::bump();
     }
 
     public function requestsIndex(Request $request)
