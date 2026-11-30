@@ -15,10 +15,13 @@ type Equipment = {
   room?: { name: string };
 };
 
+type UserOption = { id: number; name: string };
+
 type MaintenanceRequest = {
   id: number;
   room_id: number;
   equipment_id?: number | null;
+  assigned_to?: number | null;
   title: string;
   description?: string | null;
   priority: Priority;
@@ -26,6 +29,7 @@ type MaintenanceRequest = {
   room?: { name: string };
   equipment?: { name: string };
   requester?: { name: string };
+  assignee?: { name: string };
   events?: {
     id: number;
     from_status?: string | null;
@@ -59,6 +63,7 @@ export default function RoomMaintenanceCenter({
 }) {
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [equipment, setEquipment] = useState<Equipment[]>([]);
+  const [users, setUsers] = useState<UserOption[]>([]);
   const [roomId, setRoomId] = useState("");
   const [equipmentId, setEquipmentId] = useState("");
   const [title, setTitle] = useState("");
@@ -75,12 +80,14 @@ export default function RoomMaintenanceCenter({
     setLoading(true);
     setError("");
     try {
-      const [requestResult, equipmentResult] = await Promise.all([
+      const [requestResult, equipmentResult, userResult] = await Promise.all([
         roomMaintenanceAPI.requests(),
         isAdmin ? roomMaintenanceAPI.equipment() : Promise.resolve({ data: [] }),
+        isAdmin ? roomMaintenanceAPI.users() : Promise.resolve([]),
       ]);
       setRequests(requestResult?.data ?? []);
       setEquipment(equipmentResult?.data ?? []);
+      setUsers(userResult ?? []);
     } catch (e: any) {
       setError(e?.message || "Не удалось загрузить центр обслуживания");
     } finally {
@@ -157,6 +164,15 @@ export default function RoomMaintenanceCenter({
       await load();
     } catch (e: any) {
       setError(e?.message || "Не удалось обновить заявку");
+    }
+  };
+
+  const assignRequest = async (item: MaintenanceRequest, userId: string) => {
+    try {
+      await roomMaintenanceAPI.updateRequest(item.id, { assigned_to: userId ? Number(userId) : null });
+      await load();
+    } catch (e: any) {
+      setError(e?.message || "Не удалось назначить ответственного");
     }
   };
 
@@ -371,6 +387,23 @@ export default function RoomMaintenanceCenter({
                           ))}
                         </ul>
                       </details>
+                    )}
+                    {isAdmin && (
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <label className="text-xs text-gray-500">Ответственный</label>
+                        <select
+                          value={item.assigned_to ? String(item.assigned_to) : ""}
+                          onChange={(e) => void assignRequest(item, e.target.value)}
+                          className="rounded border px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-700"
+                        >
+                          <option value="">Не назначен</option>
+                          {users.map((user) => (
+                            <option key={user.id} value={user.id}>
+                              {user.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     )}
                     {isAdmin && item.status !== "resolved" && item.status !== "rejected" && (
                       <div className="mt-3 flex flex-wrap gap-2">
