@@ -112,9 +112,18 @@ docker compose exec -T backend sh -lc 'gzip -dc "storage/app/backups/'"$backup_n
   docker compose exec -T mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" bcs_restore_test'
 docker compose exec -T mysql sh -lc '
   set -eu
-  count="$(mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -Nse "SELECT COUNT(*) FROM bcs_restore_test.migrations")"
-  test "$count" -gt 0
-  mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE bcs_restore_test"
+  export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+  restored_migrations="$(mysql -uroot -Nse "SELECT COUNT(*) FROM bcs_restore_test.migrations")"
+  source_migrations="$(mysql -uroot -Nse "SELECT COUNT(*) FROM vks_schedule.migrations")"
+  test "$restored_migrations" -gt 0
+  test "$restored_migrations" -eq "$source_migrations"
+
+  # Verify that the restore contains the application tables introduced by
+  # the current schema, not merely a migrations table with some rows.
+  restored_core_tables="$(mysql -uroot -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = \\\"bcs_restore_test\\\" AND table_name IN (\\\"users\\\", \\\"rooms\\\", \\\"meetings\\\", \\\"room_equipment\\\", \\\"meeting_attendance\\\", \\\"meeting_waitlist_requests\\\")")"
+  test "$restored_core_tables" -eq 6
+
+  mysql -uroot -e "DROP DATABASE bcs_restore_test"
 '
 
 echo "Checking Laravel writable storage and worker/scheduler boot..."
