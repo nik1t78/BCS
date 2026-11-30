@@ -323,7 +323,6 @@ services:
       BOT_PORT: "8090"
       BOT_TOKENS: "${BOT_TOKENS:-}"
       # Один worker: постоянный профиль Chromium нельзя одновременно открывать нескольким процессам.
-      VKSBOT_CONCURRENCY: "${VKSBOT_CONCURRENCY:-1}"
       VKSBOT_QUEUE_LIMIT: "${VKSBOT_QUEUE_LIMIT:-20}"
       SALUTEJAZZ_EMAIL: "${SALUTEJAZZ_EMAIL:-}"
       SALUTEJAZZ_PASSWORD: "${SALUTEJAZZ_PASSWORD:-}"
