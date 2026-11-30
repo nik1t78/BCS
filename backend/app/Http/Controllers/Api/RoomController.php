@@ -109,6 +109,9 @@ class RoomController extends Controller
         if ($cursor < $dayEnd) {
             $free[] = ['start' => $cursor, 'end' => $dayEnd];
         }
+        if ($room->maintenance_blocked) {
+            $free = [];
+        }
 
         // Проверка конкретного интервала (для формы создания встречи)
         $available = !$room->maintenance_blocked;
