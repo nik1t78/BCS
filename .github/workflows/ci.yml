@@ -170,6 +170,9 @@ jobs:
       - name: Run meeting attendance policy smoke tests
         run: php tests/meeting-attendance-policy-smoke.php
 
+      - name: Run meeting waitlist policy smoke tests
+        run: php tests/meeting-waitlist-policy-smoke.php
+
       - name: Run queue heartbeat policy regression smoke tests
         run: php tests/queue-heartbeat-policy-smoke.php
 
