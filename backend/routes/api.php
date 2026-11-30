@@ -263,6 +263,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'index']);
     Route::get('/rooms/{room}/availability', [\App\Http\Controllers\Api\RoomController::class, 'availability']);
 
+    // Заявки на обслуживание: пользователь видит только свои, администратор/модератор — все.
+    Route::get('/room-maintenance-requests', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'requestsIndex']);
+    Route::post('/room-maintenance-requests', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'requestStore']);
+
     // Массовая загрузка участников встречи списком/CSV (id, логин или ФИО через ; , \n)
     Route::post('/meetings/{meeting}/participants/bulk', [\App\Http\Controllers\Api\MeetingBulkParticipantsController::class, 'store']);
 
@@ -307,6 +311,12 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'store']);
         Route::put('/rooms/{room}', [\App\Http\Controllers\Api\RoomController::class, 'update']);
         Route::delete('/rooms/{room}', [\App\Http\Controllers\Api\RoomController::class, 'destroy']);
+
+        // Инвентаризация оборудования и управление статусами/исполнителями заявок.
+        Route::get('/room-equipment', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'equipmentIndex']);
+        Route::post('/room-equipment', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'equipmentStore']);
+        Route::put('/room-equipment/{equipment}', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'equipmentUpdate']);
+        Route::put('/room-maintenance-requests/{maintenanceRequest}', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'requestUpdate']);
 
         Route::get('/admin/users', [UserController::class, 'index']);
         Route::get('/admin/users/{id}', [UserController::class, 'show']);
