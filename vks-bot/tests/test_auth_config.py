@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from auth_config import validated_login_url
+from auth_config import is_allowed_auth_page_url, validated_login_url
 
 
 def expect_rejected(value: str, hosts: str = "salutejazz.ru") -> None:
@@ -37,6 +37,18 @@ def main() -> None:
         expect_rejected(unsafe)
 
     expect_rejected("https://sso.example.org/login", "example.org.evil")
+
+    assert is_allowed_auth_page_url("https://sso.example.org/login", "example.org")
+    assert is_allowed_auth_page_url("https://salutejazz.ru/calls/create")
+    for redirected in (
+        "http://salutejazz.ru/login",
+        "https://evil.example/login",
+        "https://sso.example.org:8443/login",
+        "https://user:secret@salutejazz.ru/login",
+        "https://salutejazz.ru:bad/login",
+    ):
+        assert not is_allowed_auth_page_url(redirected, "salutejazz.ru,example.org")
+
     print("All SaluteJazz auth URL validation checks passed.")
 
 
