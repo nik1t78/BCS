@@ -44,6 +44,7 @@ const statusLabels: Record<Status, string> = {
   cancelled: "Отменена",
 };
 
+// prettier-ignore
 function localDate(offset = 0): string {
   const date = new Date();
   date.setDate(date.getDate() + offset);
@@ -53,12 +54,14 @@ function localDate(offset = 0): string {
   return year + "-" + month + "-" + day;
 }
 
+// prettier-ignore
 function formatDate(value?: string | null): string {
   if (!value) return "—";
   const parts = value.slice(0, 10).split("-");
   return parts[2] + "." + parts[1] + "." + parts[0];
 }
 
+// prettier-ignore
 function formatTime(value?: string | null): string {
   return (value || "").slice(0, 5);
 }
