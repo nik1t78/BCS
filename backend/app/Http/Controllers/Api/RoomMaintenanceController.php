@@ -42,12 +42,14 @@ class RoomMaintenanceController extends Controller
             'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'purchased_at' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ]);
+        $oldRoomId = (int) $equipment->room_id;
         $equipment->update($data);
 
         // Переговорная автоматически блокируется для новых бронирований,
         // если хотя бы одна единица оборудования неисправна или находится в ремонте.
-        $room = Room::find($equipment->room_id);
-        if ($room) {
+        foreach (array_unique([$oldRoomId, (int) $equipment->room_id]) as $roomId) {
+            $room = Room::find($roomId);
+            if (!$room) continue;
             $problemItems = RoomEquipment::where('room_id', $room->id)
                 ->whereIn('status', ['broken', 'repair'])
                 ->pluck('name');
@@ -57,8 +59,8 @@ class RoomMaintenanceController extends Controller
                     ? 'Оборудование требует обслуживания: ' . $problemItems->take(3)->implode(', ')
                     : null,
             ])->save();
-            \\App\\Support\\MeetingCache::bump();
         }
+        \\App\\Support\\MeetingCache::bump();
 
         return response()->json(['data' => $equipment->fresh()->load('room:id,name')]);
     }
