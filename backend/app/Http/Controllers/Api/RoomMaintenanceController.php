@@ -7,6 +7,8 @@ use App\Models\Room;
 use App\Models\RoomEquipment;
 use App\Models\RoomMaintenanceRequest;
 use App\Models\RoomMaintenanceEvent;
+use App\Models\Notification;
+use App\Models\User;
 use App\Support\RoomMaintenancePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -108,6 +110,20 @@ class RoomMaintenanceController extends Controller
             'to_status' => 'open',
             'comment' => 'Заявка создана',
         ]);
+        try {
+            foreach (User::whereIn('role', ['admin', 'moderator'])->where('is_active', true)->get(['id']) as $manager) {
+                Notification::create([
+                    'user_id' => $manager->id,
+                    'meeting_id' => null,
+                    'message' => 'Новая заявка на обслуживание: ' . $item->title,
+                    'type' => 'warning',
+                    'read' => false,
+                ]);
+            }
+        } catch (\\Throwable $e) {
+            report($e);
+        }
+
         $item->load(['room:id,name', 'equipment:id,name', 'requester:id,name', 'events.changedBy:id,name']);
         return response()->json(['data' => $item], 201);
     }
@@ -136,6 +152,19 @@ class RoomMaintenanceController extends Controller
                 'to_status' => $maintenanceRequest->status,
                 'comment' => $data['resolution'] ?? null,
             ]);
+            try {
+                if ($maintenanceRequest->requested_by) {
+                    Notification::create([
+                        'user_id' => $maintenanceRequest->requested_by,
+                        'meeting_id' => null,
+                        'message' => 'Обновлён статус заявки «' . $maintenanceRequest->title . '»: ' . $maintenanceRequest->status,
+                        'type' => 'info',
+                        'read' => false,
+                    ]);
+                }
+            } catch (\\Throwable $e) {
+                report($e);
+            }
         }
 
         return response()->json(['data' => $maintenanceRequest->fresh()->load([
