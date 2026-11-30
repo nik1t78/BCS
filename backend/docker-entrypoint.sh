@@ -13,6 +13,7 @@ mkdir -p \
   storage/framework/views \
   storage/logs \
   storage/app/heartbeat \
+  storage/app/backups \
   storage/app/public \
   storage/app/private \
   bootstrap/cache
@@ -21,6 +22,7 @@ chown -R www-data:www-data \
   storage/framework \
   storage/logs \
   storage/app/heartbeat \
+  storage/app/backups \
   storage/app/public \
   storage/app/private \
   bootstrap/cache
