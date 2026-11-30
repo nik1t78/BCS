@@ -371,7 +371,10 @@ export default function RoomsManager({ isAdmin, userDepartment }: RoomsManagerPr
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-gray-800 dark:text-gray-100">{r.name}</span>
                 {r.maintenanceBlocked && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300" title={r.maintenanceReason || "Требуется обслуживание"}>
+                  <span
+                    className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+                    title={r.maintenanceReason || "Требуется обслуживание"}
+                  >
                     <i className="fas fa-wrench mr-1"></i>На обслуживании
                   </span>
                 )}
