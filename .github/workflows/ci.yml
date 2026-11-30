@@ -182,6 +182,12 @@ jobs:
       - name: Run backup retention and archive verification regression tests
         run: php tests/backup-retention-smoke.php
 
+      - name: Run production seeding and first-admin bootstrap safety tests
+        run: php tests/production-bootstrap-safety-smoke.php
+
+      - name: Verify first-admin bootstrap Artisan command registration
+        run: php artisan help vks:admin-bootstrap --no-interaction
+
       - name: Verify read-only backup verification Artisan command registration
         run: php artisan help db:backup:verify --no-interaction
 
