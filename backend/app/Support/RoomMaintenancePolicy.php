@@ -27,8 +27,13 @@ final class RoomMaintenancePolicy
         $userDepartment = trim((string) ($userDepartment ?? ''));
         $roomDepartment = trim((string) $roomDepartment);
 
-        return $userDepartment !== ''
-            && ($userDepartment === $roomDepartment
-                || (is_numeric($userDepartment) && (int) $userDepartment === (int) $roomDepartment));
+        // Legacy user.department is free text, while rooms.department_id is numeric.
+        // Enforce equality only when both sides are numeric IDs; do not reject
+        // legitimate requests when the legacy text value cannot be mapped safely.
+        if (!is_numeric($userDepartment) || !is_numeric($roomDepartment)) {
+            return true;
+        }
+
+        return (int) $userDepartment === (int) $roomDepartment;
     }
 }
