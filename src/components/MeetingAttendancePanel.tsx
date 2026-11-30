@@ -90,12 +90,7 @@ export default function MeetingAttendancePanel({ meetingId, organizerId, partici
       const data = (Array.isArray(response?.data) ? response.data : []) as AttendanceRow[];
       setRows(data);
       setDraft(
-        Object.fromEntries(
-          data.map((row) => [
-            row.user_id,
-            { status: row.status || "", note: row.note || "" },
-          ])
-        )
+        Object.fromEntries(data.map((row) => [row.user_id, { status: row.status || "", note: row.note || "" }]))
       );
       setSaved(true);
     } catch (requestError: any) {
