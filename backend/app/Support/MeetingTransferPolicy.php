@@ -16,4 +16,18 @@ final class MeetingTransferPolicy
     {
         return $active && $targetId > 0 && $targetId !== $currentOrganizerId;
     }
+
+    public static function canOrganizeRoom(string $role, ?string $userDepartment, ?int $roomDepartmentId): bool
+    {
+        if (in_array($role, ['admin', 'moderator'], true) || !$roomDepartmentId) {
+            return true;
+        }
+
+        $userDepartment = trim((string) $userDepartment);
+        $roomDepartment = (string) $roomDepartmentId;
+
+        return $userDepartment !== ''
+            && ($userDepartment === $roomDepartment
+                || (is_numeric($userDepartment) && (int) $userDepartment === $roomDepartmentId));
+    }
 }
