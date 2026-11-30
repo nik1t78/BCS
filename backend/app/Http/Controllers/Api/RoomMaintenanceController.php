@@ -27,7 +27,9 @@ class RoomMaintenanceController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
             'purchased_at' => ['nullable', 'date_format:Y-m-d'],
         ]);
-        $item = RoomEquipment::create($data)->load('room:id,name');
+        $item = RoomEquipment::create($data);
+        $this->syncRoomMaintenanceBlock((int) $item->room_id);
+        $item->load('room:id,name');
         return response()->json(['data' => $item], 201);
     }
 
@@ -45,24 +47,30 @@ class RoomMaintenanceController extends Controller
         $oldRoomId = (int) $equipment->room_id;
         $equipment->update($data);
 
-        // Переговорная автоматически блокируется для новых бронирований,
-        // если хотя бы одна единица оборудования неисправна или находится в ремонте.
+        // Пересчитываем оба помещения, если инвентарную позицию переместили.
         foreach (array_unique([$oldRoomId, (int) $equipment->room_id]) as $roomId) {
-            $room = Room::find($roomId);
-            if (!$room) continue;
-            $problemItems = RoomEquipment::where('room_id', $room->id)
-                ->whereIn('status', ['broken', 'repair'])
-                ->pluck('name');
-            $room->forceFill([
-                'maintenance_blocked' => $problemItems->isNotEmpty(),
-                'maintenance_reason' => $problemItems->isNotEmpty()
-                    ? 'Оборудование требует обслуживания: ' . $problemItems->take(3)->implode(', ')
-                    : null,
-            ])->save();
+            $this->syncRoomMaintenanceBlock($roomId);
         }
-        \\App\\Support\\MeetingCache::bump();
+        \App\Support\MeetingCache::bump();
 
         return response()->json(['data' => $equipment->fresh()->load('room:id,name')]);
+    }
+
+    private function syncRoomMaintenanceBlock(int $roomId): void
+    {
+        $room = Room::find($roomId);
+        if (!$room) return;
+
+        $problemItems = RoomEquipment::where('room_id', $roomId)
+            ->whereIn('status', ['broken', 'repair'])
+            ->pluck('name');
+
+        $room->forceFill([
+            'maintenance_blocked' => $problemItems->isNotEmpty(),
+            'maintenance_reason' => $problemItems->isNotEmpty()
+                ? 'Оборудование требует обслуживания: ' . $problemItems->take(3)->implode(', ')
+                : null,
+        ])->save();
     }
 
     public function requestsIndex(Request $request)
