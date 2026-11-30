@@ -57,8 +57,5 @@ if ($IncludeBot.IsPresent) {
     $botDetails = ($bot | Out-String).Trim()
     Write-Result -Name 'VKS bot health' -Ok $botOk -Details $botDetails
 }
-if (-not $IncludeBot.IsPresent) {
-    Add-Content -Path $report -Value '[SKIP] VKS bot health :: запустите скрипт с -IncludeBot для включения профиля bot'
-}
 Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
 Write-Host 'Скрипт не меняет и не удаляет базу данных или Docker volumes.'
