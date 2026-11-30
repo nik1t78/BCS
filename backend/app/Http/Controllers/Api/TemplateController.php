@@ -26,6 +26,8 @@ class TemplateController extends Controller
             'reminder_minutes' => 'nullable|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly',
             'is_private' => 'boolean',
+            'default_participants' => 'nullable|array|max:100',
+            'default_participants.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where('is_active', true)],
         ]);
 
         // Напоминание раньше 5 минут бэкенд не принимает (min:5) — из-за
@@ -46,7 +48,7 @@ class TemplateController extends Controller
             'reminder_minutes' => min($reminderMinutes, 1440),
             'recurring' => $request->recurring,
             'is_private' => $request->is_private ?? false,
-            'default_participants' => $request->default_participants ?? [],
+            'default_participants' => array_values(array_unique(array_map('intval', $request->input('default_participants', [])))),
         ]);
 
         return response()->json($template, 201);
@@ -56,7 +58,7 @@ class TemplateController extends Controller
     {
         $template = MeetingTemplate::findOrFail($id);
 
-        if ($template->user_id !== $request->user()->id) {
+        if ((int) $template->user_id !== (int) $request->user()->id) {
             return response()->json(['message' => 'Доступ запрещён'], 403);
         }
 
@@ -70,6 +72,8 @@ class TemplateController extends Controller
             'reminder_minutes' => 'nullable|integer|min:5|max:1440',
             'recurring' => 'sometimes|in:none,daily,weekly,monthly',
             'is_private' => 'boolean',
+            'default_participants' => 'sometimes|nullable|array|max:100',
+            'default_participants.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where('is_active', true)],
         ]);
 
         $template->update($request->only([
