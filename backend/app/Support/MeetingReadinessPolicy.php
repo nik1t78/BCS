@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\\Support;
+namespace App\Support;
 
 /**
  * Pure readiness checklist for a VKS meeting. No database writes or schema changes.
