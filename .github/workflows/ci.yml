@@ -26,6 +26,9 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
+      - name: Diagnose UserPanel Prettier diff
+        run: npx prettier src/components/UserPanel.tsx | diff -u src/components/UserPanel.tsx - || true
+
       - name: Format check (Prettier)
         run: npm run format:check --if-present
 
