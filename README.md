@@ -359,7 +359,7 @@ Docker Compose автоматически применит его поверх `
 - `DB_*`, `REDIS_*`, `QUEUE_CONNECTION=redis`, `CACHE_STORE=redis`;
 - **Мессенджер-уведомления** (`App\Services\MessengerNotifier`):
   - `MESSENGER=max | none` — активный канал (по умолчанию max);
-  - MAX: `MAX_ENABLED=true`, `MAX_BOT_TOKEN`, `MAX_API_URL=https://maxapi.ru/v1`, `MAX_BOT_LINK=https://max.ru/<bot>`;
+  - MAX: `MAX_ENABLED=true`, `MAX_BOT_TOKEN`, `MAX_API_URL=https://platform-api2.max.ru`, `MAX_BOT_LINK=https://max.ru/<bot>`;
   - Пользователь привязывает аккаунт в Профиле: блок «Мессенджер MAX» → «Написать боту в MAX» → ввести chat_id → «Привязать».
     Без настроек дублирование уведомлений просто пропускается (in-app работает всегда).
 - `SANCTUM_TOKEN_EXPIRATION` / срок refresh-токенов — настройка жизни сессий.
