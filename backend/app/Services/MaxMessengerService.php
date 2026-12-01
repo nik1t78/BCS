@@ -64,7 +64,7 @@ class MaxMessengerService
 
     public static function botLink(): string
     {
-        return (string) config('services.max.bot_link', env('MAX_BOT_LINK', 'https://max.ru/masterbot'));
+        return (string) config('services.max.bot_link', env('MAX_BOT_LINK', ''));
     }
 
     /**
