@@ -7,7 +7,7 @@
 Этот файл объединяет **всю** документацию проекта в один документ.
 Быстрый старт с нуля: раздел [Запуск](#3-запуск--как-запустить-для-всех-пользователей).
 
-> **Актуальная подробная инструкция для Windows 10/11:** см. [docs/START-AND-OPERATIONS-RU.md](docs/START-AND-OPERATIONS-RU.md). Она содержит точные команды для получения текущей ветки разработки, первого запуска через `START-BCS-WINDOWS.ps1`, обновления без удаления данных, остановки, бэкапов и диагностики. Для этапа 36 используйте именно её как основной порядок запуска. Эта ветка не является production-релизом.
+> **Актуальная инструкция для Windows 10/11 и Linux:** см. [docs/START-AND-OPERATIONS-RU.md](docs/START-AND-OPERATIONS-RU.md). Каноническая интеграционная ветка — `main`. Инструкция описывает безопасное получение актуального `main`, первый запуск, создание администратора, обновление без удаления данных, резервное копирование, off-site копирование, автозапуск и диагностику. Успешный CI не заменяет проверки на целевом компьютере; критерии релиза — в [чек-листе](docs/RELEASE-VERIFICATION-CHECKLIST-RU.md).
 
 | Раздел | Содержание |
 |---|---|
@@ -39,9 +39,10 @@
 
 | Слой           | Технологии                                                                         |
 | -------------- | ---------------------------------------------------------------------------------- |
-| Frontend       | React 18 + TypeScript, Vite 6, Tailwind CSS 4, dnd-kit, Recharts, Framer Motion    |
+| Frontend       | React 19 + TypeScript, Vite 8, Tailwind CSS 4, PWA, dnd-kit, Recharts, Framer Motion |
 | Backend        | PHP 8.4 / Laravel, Sanctum (Bearer-токены + refresh), MySQL 8, Redis (queue/cache) |
-| Инфраструктура | Docker Compose: nginx, php-fpm, mysql, redis, queue-worker, scheduler              |
+| VKS-бот        | Python 3.12 + FastAPI + Playwright, persistent Chromium/SSO profile               |
+| Инфраструктура | Docker Compose: nginx, php-fpm, mysql, redis, queue-worker, scheduler, vks-bot    |
 | Качество       | ESLint + Prettier, `tsc --noEmit`, GitHub Actions CI                               |
 
 ### Архитектура
