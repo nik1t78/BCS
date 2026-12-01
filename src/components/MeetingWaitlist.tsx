@@ -42,7 +42,7 @@ interface Props {
 const statusLabels: Record<Status, string> = {
   waiting: "Ожидает",
   offered: "Предложено время",
-  accepted: "Согласовано",
+  accepted: "Принято — ждёт оформления",
   declined: "Отклонено",
   cancelled: "Отменена",
 };
@@ -212,8 +212,12 @@ export default function MeetingWaitlist({ user }: Props) {
     }
   };
 
-  const activeItems = useMemo(
+  const visibleItems = useMemo(
     () => items.filter((item) => item.status !== "cancelled"),
+    [items]
+  );
+  const activeCount = useMemo(
+    () => items.filter((item) => ["waiting", "offered", "accepted"].includes(item.status)).length,
     [items]
   );
 
@@ -354,17 +358,17 @@ export default function MeetingWaitlist({ user }: Props) {
             {canManage ? "Заявки сотрудников" : "Мои заявки"}
           </h3>
           <span className="text-xs text-gray-500">
-            {activeItems.length} активных
+            {activeCount} активных
           </span>
         </div>
         {loading ? (
           <p className="text-sm text-gray-500">Загрузка…</p>
-        ) : activeItems.length === 0 ? (
+        ) : visibleItems.length === 0 ? (
           <div className="rounded-xl border border-dashed p-8 text-center text-sm text-gray-500">
             Активных заявок пока нет.
           </div>
         ) : (
-          activeItems.map((item) => (
+          visibleItems.map((item) => (
             <article
               key={item.id}
               className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"
