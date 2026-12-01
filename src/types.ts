@@ -39,6 +39,8 @@ export interface Meeting {
   priority: "low" | "medium" | "high";
   createdAt: string;
   isPrivate: boolean;
+  /** Нужна ли техническая помощь при подготовке/проведении ВКС. */
+  requiresSupport?: boolean;
   tags?: string[];
   isFavorite?: boolean;
   repeatUntil?: string; // дата окончания повтора YYYY-MM-DD (для recurring != 'none')
