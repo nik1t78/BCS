@@ -28,6 +28,8 @@
 > **Безопасное создание первого администратора:** см. [docs/PRODUCTION-ADMIN-BOOTSTRAP-RU.md](docs/PRODUCTION-ADMIN-BOOTSTRAP-RU.md). Команда не сбрасывает существующих администраторов; демо-аккаунты отключены в production.
 
 > **Проверка перед релизом:** см. [docs/RELEASE-VERIFICATION-CHECKLIST-RU.md](docs/RELEASE-VERIFICATION-CHECKLIST-RU.md). Включает реальные проверки SaluteJazz, резервного восстановления, автозапуска и сценариев бронирования.
+>
+> **Текущий статус и оценка готовности:** см. [docs/PROJECT-STATUS-RU.md](docs/PROJECT-STATUS-RU.md). Процент реализации является оценкой; 100% допустимо указывать только после реальных эксплуатационных проверок.
 
 ## 1. О проекте, стек, архитектура
 
