@@ -107,7 +107,9 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-700 shadow-lg shadow-blue-900/15">
             <i className="fas fa-video text-3xl text-white"></i>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">{mode === "login" ? "Вход в систему" : "Регистрация"}</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            {mode === "login" ? "Вход в систему" : "Регистрация"}
+          </h1>
           <p className="mt-2 text-sm text-slate-600">Система управления видеоконференциями</p>
         </div>
 
@@ -134,7 +136,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   setMode("login");
                   setError("");
                 }}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-blue-700 transition-all duration-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 transition-colors duration-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 Уже есть учётная запись? Войти
               </button>
@@ -142,12 +144,16 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           </div>
           {mode === "register" && (
             <p className="mb-4 text-center text-sm text-gray-500">
-              Создайте учётную запись сотрудника. Новая учётная запись получает обычную роль пользователя.
+              Создайте учётную запись сотрудника. Новая учётная запись получает обычную роль
+              пользователя.
             </p>
           )}
 
           {error && (
-            <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+            <div
+              role="alert"
+              className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700"
+            >
               <i className="fas fa-exclamation-circle mr-2"></i>
               {error}
             </div>
