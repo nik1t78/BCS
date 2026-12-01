@@ -47,12 +47,13 @@ class VkSBotClient
             return $time->format('H:i');
         }
         $value = trim((string) ($time ?? ''));
-        if (!preg_match('/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/', $value, $m)) {
+        if (!preg_match('/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/', $value, $m)) {
             return null;
         }
         $hour = (int) $m[1];
         $minute = (int) $m[2];
-        if ($hour > 23 || $minute > 59) {
+        $second = isset($m[3]) ? (int) $m[3] : 0;
+        if ($hour > 23 || $minute > 59 || $second > 59) {
             return null;
         }
         return sprintf('%02d:%02d', $hour, $minute);
