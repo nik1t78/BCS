@@ -1,4 +1,4 @@
-# Первый запуск / обновление BCS на Windows 10/11 + Docker Desktop.
+﻿# Первый запуск / обновление BCS на Windows 10/11 + Docker Desktop.
 # Скрипт не удаляет контейнерные тома, папку docker/mysql/data или существующий .env.
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
