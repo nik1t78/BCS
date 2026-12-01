@@ -24,7 +24,7 @@ $invalid = [
 ];
 
 foreach ($valid as $link) {
-    if (!\\App\\Services\\VkSBotClient::isTrustedLink($link)) {
+    if (!VkSBotClient::isTrustedLink($link)) {
         fwrite(STDERR, "[FAIL] Expected trusted SaluteJazz URL: {$link}" . PHP_EOL);
         exit(1);
     }
