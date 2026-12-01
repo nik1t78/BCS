@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../app/Services/VkSBotClient.php';
-
 use App\Services\VkSBotClient;
+
+require __DIR__ . '/../app/Services/VkSBotClient.php';
 
 $valid = [
     'https://salutejazz.ru/calls/Abc_123',
