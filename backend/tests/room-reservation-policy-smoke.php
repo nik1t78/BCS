@@ -42,7 +42,10 @@ foreach ($checks as $label => $passed) {
 $controller = (string) file_get_contents(__DIR__ . '/../app/Http/Controllers/Api/MeetingController.php');
 if (
     ! str_contains($controller, 'RoomReservationPolicy::lockName($roomName)')
-    || ! str_contains($controller, "whereRaw('LOWER(TRIM(room)) = ?', [mb_strtolower($roomName)])")
+    || ! str_contains($controller, <<<'PHP'
+whereRaw('LOWER(TRIM(room)) = ?', [mb_strtolower($roomName)])
+PHP
+    )
     || ! str_contains($controller, 'RoomReservationPolicy::overlaps(')
 ) {
     fwrite(STDERR, "[FAIL] MeetingController must use the tested room reservation policy" . PHP_EOL);
