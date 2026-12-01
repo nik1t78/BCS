@@ -660,7 +660,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       setUsers(fresh);
       setError(null);
     } catch (e: any) {
-      setError(e?.message || "Не удалось загрузить зарегистрированных пользователей. Проверьте доступ к /api/admin/users.");
+      setError(
+        e?.message || "Не удалось загрузить зарегистрированных пользователей. Проверьте доступ к /api/admin/users."
+      );
     } finally {
       setUsersRefreshing(false);
     }
@@ -669,9 +671,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   useEffect(() => {
     if (activeTab !== "users") return;
     const timer = window.setInterval(() => {
-      getAllUsersForAdmin().then(setUsers).catch((e: any) => {
-        setError(e?.message || "Не удалось обновить список пользователей.");
-      });
+      getAllUsersForAdmin()
+        .then(setUsers)
+        .catch((e: any) => {
+          setError(e?.message || "Не удалось обновить список пользователей.");
+        });
     }, 60_000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
