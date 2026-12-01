@@ -307,7 +307,7 @@ docker compose restart queue scheduler
 
 ```bash
 docker compose exec backend php artisan tinker
->>> app(\App\Services\MaxMessengerService::class)->sendChat('<CHAT_ID>', 'test');
+>>> app(\App\Services\MaxMessengerService::class)->sendMessage('<CHAT_ID>', 'test');
 ```
 
 Если push не пришёл:
