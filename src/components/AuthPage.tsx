@@ -107,15 +107,13 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl mb-4">
             <i className="fas fa-video text-white text-3xl"></i>
           </div>
-          <h1 className="text-3xl font-bold text-white">ВКС</h1>
+          <h1 className="text-3xl font-bold text-white">Вход в систему</h1>
           <p className="text-blue-100 mt-2">Система управления видеоконференциями</p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-2xl p-8">
-          <div className="mb-6 bg-gray-100 rounded-lg p-1">
-            <div className="py-2.5 text-center text-sm font-medium rounded-md bg-white shadow text-blue-600">
-              Вход в систему
-            </div>
+          <div className="mb-6">
+            <p className="text-center text-sm font-semibold text-gray-700">Авторизация сотрудника</p>
           </div>
           <p className="mb-4 text-center text-sm text-gray-500">
             Учётные записи сотрудников создаёт администратор организации.
@@ -196,7 +194,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full px-3 py-2.5 pr-10 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
-                    placeholder="Минимум 6 символов: буквы и цифры"
+                    placeholder="Минимум 12 символов: буквы и цифры"
                   />
                   <EyeToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
                 </div>
