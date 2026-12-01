@@ -423,8 +423,8 @@ function CreateMeetingForm({
 
         <div className="md:col-span-2">
           <label
-              className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40"
-            >
+            className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40"
+          >
             <input
               type="checkbox"
               checked={Boolean(formData.requiresSupport)}
@@ -1754,8 +1754,8 @@ export default function UserPanel({
 
                   <div className="md:col-span-2">
                     <label
-              className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40"
-            >
+                      className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40"
+                    >
                       <input
                         type="checkbox"
                         checked={Boolean(formData.requiresSupport)}
@@ -1764,8 +1764,8 @@ export default function UserPanel({
                       />
                       <span>
                         <span className="block text-sm font-medium text-gray-800 dark:text-gray-100">
-                Требуется сопровождение
-              </span>
+                          Требуется сопровождение
+                        </span>
                         <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                           Отметьте, если для подготовки или проведения ВКС нужна техническая помощь.
                         </span>
