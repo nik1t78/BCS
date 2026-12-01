@@ -472,6 +472,11 @@ class VkxBotPlaywright:
                 dt_status = _fill_datetime_fields(page, date, start_time)
                 log.info("Дата/время встречи (%s): %r %r -> поля формы: %s",
                          sel if el is not None else "?", date, start_time, dt_status)
+                if start_time and dt_status != "filled_date_time":
+                    log.warning(
+                        "SaluteJazz не предоставил datetime-local поле; время %s остаётся только в календаре BCS",
+                        start_time,
+                    )
 
                 # 3) Кнопка входа/создания. Основной способ — data-testid,
                 # запасной — поиск по тексту через JS (кириллица ломает XPath
