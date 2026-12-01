@@ -19,8 +19,8 @@ export default function ForcePasswordChange({ userName, onChanged, onLogout }: P
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (next.length < 6) {
-      setError("Новый пароль должен быть не короче 6 символов");
+    if (next.length < 8) {
+      setError("Новый пароль должен быть не короче 8 символов");
       return;
     }
     if (next !== confirm) {
@@ -73,14 +73,14 @@ export default function ForcePasswordChange({ userName, onChanged, onLogout }: P
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Новый пароль (мин. 6 символов)
+              Новый пароль (мин. 8 символов)
             </label>
             <input
               type="password"
               value={next}
               onChange={(e) => setNext(e.target.value)}
               required
-              minLength={6}
+              minLength={8}
               className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none"
             />
           </div>

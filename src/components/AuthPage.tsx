@@ -24,7 +24,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
       onClick={onToggle}
       tabIndex={-1}
       aria-label={shown ? "Скрыть пароль" : "Показать пароль"}
-      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-gray-400 hover:text-blue-600 transition-colors"
+      className="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors duration-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <i className={`fas ${shown ? "fa-eye-slash" : "fa-eye"}`}></i>
     </button>
@@ -57,8 +57,8 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
       setError("Заполните все обязательные поля");
       return;
     }
-    if (password.length < 12) {
-      setError("Пароль должен быть не менее 12 символов");
+    if (password.length < 8) {
+      setError("Пароль должен быть не менее 8 символов");
       return;
     }
     // Проверка ФИО: только буквы, пробелы и дефисы (кириллица/латиница), минимум два слова
@@ -101,45 +101,46 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-800 flex items-center justify-center p-4">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 px-4 py-8">
       <div className="relative w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl mb-4">
-            <i className="fas fa-video text-white text-3xl"></i>
+        <div className="mb-7 text-center">
+          <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-700 shadow-lg shadow-blue-900/15">
+            <i className="fas fa-video text-3xl text-white"></i>
           </div>
-          <h1 className="text-3xl font-bold text-white">{mode === "login" ? "Вход в систему" : "Регистрация"}</h1>
-          <p className="text-blue-100 mt-2">Система управления видеоконференциями</p>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            {mode === "login" ? "Вход в систему" : "Регистрация"}
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">Система управления видеоконференциями</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-2xl p-8">
+        <div className="rounded-3xl border border-white/80 bg-white p-6 shadow-xl shadow-slate-900/10 sm:p-8">
           <div className="mb-6">
-            <p className="text-center text-sm font-semibold text-gray-700">Авторизация сотрудника</p>
+            <p className="text-center text-sm font-semibold text-slate-700">Авторизация сотрудника</p>
           </div>
-          <div className="mb-4 flex items-center justify-center gap-2 text-sm">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setError("");
-              }}
-              className={`rounded-lg px-3 py-2 font-medium ${
-                mode === "login" ? "bg-blue-100 text-blue-700" : "text-gray-500 hover:bg-gray-100"
-              }`}
-            >
-              Войти
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("register");
-                setError("");
-              }}
-              className={`rounded-lg px-3 py-2 font-medium ${
-                mode === "register" ? "bg-blue-100 text-blue-700" : "text-gray-500 hover:bg-gray-100"
-              }`}
-            >
-              Зарегистрироваться
-            </button>
+          <div className="mb-4 flex items-center justify-center text-sm">
+            {mode === "login" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("register");
+                  setError("");
+                }}
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 transition-colors duration-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                Зарегистрироваться
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("login");
+                  setError("");
+                }}
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 transition-colors duration-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                Уже есть учётная запись? Войти
+              </button>
+            )}
           </div>
           {mode === "register" && (
             <p className="mb-4 text-center text-sm text-gray-500">
@@ -148,7 +149,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           )}
 
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
               <i className="fas fa-exclamation-circle mr-2"></i>
               {error}
             </div>
@@ -157,25 +158,25 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           {mode === "login" ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Логин</label>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Логин</label>
                 <input
                   type="text"
                   required
                   value={loginValue}
                   onChange={(e) => setLoginValue(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="Введите логин"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Пароль</label>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Пароль</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3 py-2.5 pr-10 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                     placeholder="••••••••"
                   />
                   <EyeToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
@@ -184,7 +185,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-blue-600 text-white py-2.5 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50"
+                className="w-full min-h-12 rounded-xl bg-blue-700 px-5 py-3.5 font-semibold text-white shadow-md shadow-blue-700/15 transition-colors duration-200 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 active:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
               >
                 {loading ? "Вход..." : "Войти"}
               </button>
@@ -192,53 +193,54 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           ) : (
             <form onSubmit={handleRegister} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">ФИО *</label>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">ФИО *</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="Иванов Иван Иванович"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Логин *</label>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Логин *</label>
                 <input
                   type="text"
                   required
                   value={loginValue}
                   onChange={(e) => setLoginValue(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="ivanov"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Пароль *</label>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Пароль *</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3 py-2.5 pr-10 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
-                    placeholder="Минимум 12 символов: буквы и цифры"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
+                    minLength={8}
+                    placeholder="Минимум 8 символов: буквы и цифры"
                   />
                   <EyeToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Подтверждение пароля *</label>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Подтверждение пароля *</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     required
                     value={password2}
                     onChange={(e) => setPassword2(e.target.value)}
-                    className={`w-full px-3 py-2.5 pr-10 border rounded-lg focus:outline-none ${
+                    className={`w-full rounded-xl border bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 focus:ring-4 ${
                       password2 && password2 !== password
-                        ? "border-red-300 focus:border-red-500"
-                        : "border-gray-200 focus:border-blue-500"
+                        ? "border-red-300 focus:border-red-500 focus:ring-red-500/10"
+                        : "border-slate-200 hover:border-blue-300 focus:border-blue-600 focus:ring-blue-600/10"
                     }`}
                     placeholder="Повторите пароль"
                   />
@@ -249,29 +251,29 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Телефон</label>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Телефон</label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="+7 (999) 123-45-67"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Отдел</label>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Отдел</label>
                 <input
                   type="text"
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="Разработка"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-blue-600 text-white py-2.5 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50"
+                className="w-full min-h-12 rounded-xl bg-blue-700 px-5 py-3.5 font-semibold text-white shadow-md shadow-blue-700/15 transition-colors duration-200 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 active:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
               >
                 {loading ? "Регистрация..." : "Зарегистрироваться"}
               </button>
