@@ -98,6 +98,11 @@ tv_room_id="$(docker compose exec -T mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_P
 test -n "$tv_room_id"
 curl --fail --silent --show-error "http://127.0.0.1/tv/$tv_room_id?token=$tv_token" --output /tmp/bcs-runtime-tv.html
 grep -q 'Экран зала' /tmp/bcs-runtime-tv.html
+
+echo "Checking missing/inactive TV room renders a safe 404 page (no Blade fatal error)..."
+tv_missing_status="$(curl --silent --show-error --output /tmp/bcs-runtime-tv-missing.html --write-out '%{http_code}' "http://127.0.0.1/tv/999999")"
+test "$tv_missing_status" = "404"
+grep -q 'Зал не найден' /tmp/bcs-runtime-tv-missing.html
 curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/next?token=$tv_token" --output /tmp/bcs-runtime-tv-next.json
 grep -q 'BCS CI TV Room' /tmp/bcs-runtime-tv-next.json
 curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/all?token=$tv_token" --output /tmp/bcs-runtime-tv-all.json

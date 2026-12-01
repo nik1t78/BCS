@@ -97,7 +97,7 @@
     // зал и по id, и по названию — но страница /tv/ всегда отдаётся только для
     // СУЩЕСТВУЮЩИХ активных залов (см. routes/web.php), поэтому берём точный
     // id из blade ($roomId): он не зависит от кодировки скобок/пробелов в URL.
-    var ROOM_API = @json(isset($roomId) ? (string) $roomId : ROOM);
+    var ROOM_API = @json(isset($roomId) ? (string) $roomId : '');
 @if(isset($missing))
     // Заглушка «Зал не найден»: поллинг не нужен — зала в справочнике нет.
     return;
