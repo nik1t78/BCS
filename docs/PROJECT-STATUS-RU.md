@@ -20,16 +20,16 @@
 
 ## Что подтверждено автоматикой
 
-На коммите `d7ba7688fe39adbacbd0a554ed4ee2b8d4c33951` workflow GitHub Actions `46584617872` на момент фиксации этого документа:
+На коммите `d7ba7688fe39adbacbd0a554ed4ee2b8d4c33951` workflow GitHub Actions `46584617872` завершился успешно: **6 из 6 job passed**.
 
 - Backend (Laravel) — успешно.
 - Frontend (Vite + TypeScript) — успешно.
 - VKS bot container build/import — успешно.
 - Nginx configuration — успешно.
 - Windows PowerShell operations scripts — успешно.
-- Docker full-stack runtime smoke — выполняется; итог не фиксировать до завершения workflow.
+- Docker full-stack runtime smoke — успешно.
 
-Актуальный результат: [GitHub Actions run 46584617872](https://github.com/nik1t78/BCS/actions/runs/46584617872). После обновления `main` проверяйте новый workflow для нового SHA; не переносите статус этого среза на последующие коммиты.
+Результат: [GitHub Actions run 46584617872](https://github.com/nik1t78/BCS/actions/runs/46584617872). Это автоматическая проверка кода и изолированного Compose-стека; она не заменяет тест на целевом Windows-хосте и реальный корпоративный SaluteJazz. После обновления `main` проверяйте новый workflow для нового SHA; не переносите статус этого среза на последующие коммиты.
 
 ## Реализовано в интеграционной ветке
 
