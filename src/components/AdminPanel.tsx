@@ -14,7 +14,6 @@ import { buildJoinUrl, extractPswFromAny } from "../utils/vksLink";
 import { openVksCreatePage } from "../utils/vksBot";
 import { formatRuDate, startOfDayLocal, toDateKey } from "../utils/dateKey";
 import {
-  getUsers,
   getMeetings,
   getAdminPanelStats,
   getTrashedMeetings,
@@ -618,7 +617,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     setLoading(true);
     setError(null);
     try {
-      // getMeetings/getUsers сами не бросают исключение, а возвращают [] при
+      // Список пользователей загружается строго: HTTP-ошибка не превращается в [] при
       // ошибке запроса — проверяем ответ сервера отдельно, чтобы админка не
       // выглядела «пустой» без объяснений.
       const [usersData, meetingsData, statsData] = await Promise.all([
@@ -761,7 +760,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         alert(result.message || "Не удалось удалить пользователя");
         return;
       }
-      setUsers(await getUsers());
+      setUsers(await getAllUsersForAdmin());
       setApiStats(await getAdminPanelStats(user.role));
     }
   };
