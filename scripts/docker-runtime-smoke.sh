@@ -91,6 +91,20 @@ echo "Checking Laravel API through Nginx..."
 curl --fail --silent --show-error http://127.0.0.1/api/health --output /tmp/bcs-runtime-health.json
 grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' /tmp/bcs-runtime-health.json
 
+echo "Checking public TV screen page and token-protected schedule API..."
+tv_token="ci-tv-smoke-token-0123456789abcdef0123456789abcdef"
+docker compose exec -T mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "INSERT INTO vks_schedule.rooms (name, capacity, is_active, tv_token, created_at, updated_at) VALUES (CONVERT(0x42435320434920545620526f6f6d USING utf8mb4), 6, 1, 0x63692d74762d736d6f6b652d746f6b656e2d3031323334353637383961626364656630313233343536373839616263646566, NOW(), NOW())"'
+tv_room_id="$(docker compose exec -T mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -Nse "SELECT id FROM vks_schedule.rooms WHERE BINARY name = BINARY CONVERT(0x42435320434920545620526f6f6d USING utf8mb4) LIMIT 1"' | tr -d '\r')"
+test -n "$tv_room_id"
+curl --fail --silent --show-error "http://127.0.0.1/tv/$tv_room_id?token=$tv_token" --output /tmp/bcs-runtime-tv.html
+grep -q 'Экран зала' /tmp/bcs-runtime-tv.html
+curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/next?token=$tv_token" --output /tmp/bcs-runtime-tv-next.json
+grep -q 'BCS CI TV Room' /tmp/bcs-runtime-tv-next.json
+curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/all?token=$tv_token" --output /tmp/bcs-runtime-tv-all.json
+grep -q '"meetings"' /tmp/bcs-runtime-tv-all.json
+tv_bad_status="$(curl --silent --show-error --output /tmp/bcs-runtime-tv-invalid.json --write-out '%{http_code}' "http://127.0.0.1/api/tv/$tv_room_id/next?token=invalid")"
+test "$tv_bad_status" = "403"
+
 echo "Checking uncached server-time endpoint..."
 curl --fail --silent --show-error -D /tmp/bcs-runtime-time-headers.txt \
   'http://127.0.0.1/api/time?_=1730000000' --output /tmp/bcs-runtime-time.json
