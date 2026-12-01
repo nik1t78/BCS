@@ -260,7 +260,11 @@ lint → format check → typecheck → build (+ тесты бэкенда).
 Bot API `sendmessage`). Дублирование неблокирующее: без бота всё работает, ошибки
 логируются и не ломают приложение.
 
-Подробная актуальная инструкция по созданию бота, токену, получению chat_id, привязке сотрудников, тестированию, SaluteJazz и Яндекс Телемосту вынесена в [docs/BOTS-CONNECTION-RU.md](docs/BOTS-CONNECTION-RU.md).\n\n**Текущая интеграция MAX отправляет исходящие уведомления.** Приём команд через webhook/long polling в BCS не реализован. Не используйте устаревшие инструкции с `@masterbot`, `maxapi.ru`, `platform-api.max.ru` или `/setWebhook`.\n\n`MESSENGER=none` полностью выключает внешний канал (in-app остаётся).
+Подробная актуальная инструкция по созданию бота, токену, получению chat_id, привязке сотрудников, тестированию, SaluteJazz и Яндекс Телемосту вынесена в [docs/BOTS-CONNECTION-RU.md](docs/BOTS-CONNECTION-RU.md).
+
+**Текущая интеграция MAX отправляет исходящие уведомления.** Приём команд через webhook/long polling в BCS не реализован. Не используйте устаревшие инструкции с `@masterbot`, `maxapi.ru`, `platform-api.max.ru` или `/setWebhook`.
+
+`MESSENGER=none` полностью выключает внешний канал (in-app остаётся).
 
 ---
 
