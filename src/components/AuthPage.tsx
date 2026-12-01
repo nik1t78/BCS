@@ -6,7 +6,7 @@ interface AuthPageProps {
 }
 
 export default function AuthPage({ onLogin }: AuthPageProps) {
-  const mode = "login";
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [loginValue, setLoginValue] = useState("");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
@@ -107,7 +107,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl mb-4">
             <i className="fas fa-video text-white text-3xl"></i>
           </div>
-          <h1 className="text-3xl font-bold text-white">Вход в систему</h1>
+          <h1 className="text-3xl font-bold text-white">{mode === "login" ? "Вход в систему" : "Регистрация"}</h1>
           <p className="text-blue-100 mt-2">Система управления видеоконференциями</p>
         </div>
 
@@ -115,9 +115,11 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           <div className="mb-6">
             <p className="text-center text-sm font-semibold text-gray-700">Авторизация сотрудника</p>
           </div>
-          <p className="mb-4 text-center text-sm text-gray-500">
-            Учётные записи сотрудников создаёт администратор организации.
-          </p>
+          <div className="mb-4 flex items-center justify-center gap-2 text-sm">
+            <button type="button" onClick={() => { setMode("login"); setError(""); }} className={`rounded-lg px-3 py-2 font-medium ${mode === "login" ? "bg-blue-100 text-blue-700" : "text-gray-500 hover:bg-gray-100"}`}>Войти</button>
+            <button type="button" onClick={() => { setMode("register"); setError(""); }} className={`rounded-lg px-3 py-2 font-medium ${mode === "register" ? "bg-blue-100 text-blue-700" : "text-gray-500 hover:bg-gray-100"}`}>Зарегистрироваться</button>
+          </div>
+          {mode === "register" && <p className="mb-4 text-center text-sm text-gray-500">Создайте учётную запись сотрудника. Новая учётная запись получает обычную роль пользователя.</p>}
 
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
