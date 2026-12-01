@@ -274,7 +274,7 @@ Bot API `sendmessage`). Дублирование неблокирующее: б�
 MESSENGER=max
 MAX_ENABLED=true
 MAX_BOT_TOKEN=<токен бота MAX>
-MAX_API_URL=https://max.ru
+MAX_API_URL=https://platform-api2.max.ru
 MAX_BOT_LINK=https://max.ru/<ваш_бот>
 ```
 
