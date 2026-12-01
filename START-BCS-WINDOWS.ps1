@@ -1,4 +1,4 @@
-# Первый запуск / обновление BCS на Windows 10/11 + Docker Desktop.
+﻿# Первый запуск / обновление BCS на Windows 10/11 + Docker Desktop.
 # Скрипт не удаляет контейнерные тома, папку docker/mysql/data или существующий .env.
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -53,6 +53,20 @@ if ($LASTEXITCODE -ne 0) { throw 'Не удалось собрать/запус�
 Write-Host 'Публикую статические файлы Laravel для Nginx...' -ForegroundColor Cyan
 docker compose run --rm --no-deps backend-assets
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось скопировать backend public assets.' }
+
+Write-Host 'Создаю резервную копию БД перед миграциями...' -ForegroundColor Cyan
+docker compose exec -T backend php artisan db:backup --keep=14
+if ($LASTEXITCODE -ne 0) { throw 'Резервная копия не создана. Миграции остановлены, существующая БД не изменена.' }
+
+$backupNameOutput = docker compose exec -T backend sh -lc 'backup="$(ls -1t storage/app/backups/backup-*.sql.gz 2>/dev/null | head -n 1)"; test -n "$backup"; basename "$backup"'
+if ($LASTEXITCODE -ne 0) { throw 'Не удалось определить созданную резервную копию. Миграции остановлены.' }
+$backupName = ([string]($backupNameOutput | Out-String)).Trim()
+if ($backupName -notmatch '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]sql[.]gz$') { throw 'Имя резервной копии не прошло проверку. Миграции остановлены.' }
+
+docker compose exec -T backend php artisan db:backup:verify $backupName
+if ($LASTEXITCODE -ne 0) { throw 'Проверка резервной копии не пройдена. Миграции остановлены.' }
+
+Write-Host "Резервная копия $backupName проверена. Перехожу к миграциям..." -ForegroundColor Green
 
 Write-Host 'Применяю миграции и создаю storage-ссылку...' -ForegroundColor Cyan
 docker compose exec -T backend php artisan migrate --force
