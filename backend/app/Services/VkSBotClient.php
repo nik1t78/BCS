@@ -43,7 +43,7 @@ class VkSBotClient
     /** Normalize a meeting start time to HH:MM; invalid values are omitted. */
     private function normalizeTime(mixed $time): ?string
     {
-        if ($time instanceof \\DateTimeInterface) {
+        if ($time instanceof \DateTimeInterface) {
             return $time->format('H:i');
         }
         $value = trim((string) ($time ?? ''));
