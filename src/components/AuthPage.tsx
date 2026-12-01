@@ -123,7 +123,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   setMode("register");
                   setError("");
                 }}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-blue-700 transition-all duration-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 transition-colors duration-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 Зарегистрироваться
               </button>
@@ -162,7 +162,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   required
                   value={loginValue}
                   onChange={(e) => setLoginValue(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="Введите логин"
                 />
               </div>
@@ -174,7 +174,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                     placeholder="••••••••"
                   />
                   <EyeToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
@@ -183,7 +183,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-xl bg-blue-700 px-5 py-3.5 font-semibold text-white shadow-lg shadow-blue-700/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-800 hover:shadow-xl hover:shadow-blue-700/25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
+                className="w-full min-h-12 rounded-xl bg-blue-700 px-5 py-3.5 font-semibold text-white shadow-md shadow-blue-700/15 transition-colors duration-200 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 active:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
               >
                 {loading ? "Вход..." : "Войти"}
               </button>
@@ -197,7 +197,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="Иванов Иван Иванович"
                 />
               </div>
@@ -208,7 +208,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   required
                   value={loginValue}
                   onChange={(e) => setLoginValue(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="ivanov"
                 />
               </div>
@@ -220,7 +220,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3 py-2.5 pr-10 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                     placeholder="Минимум 12 символов: буквы и цифры"
                   />
                   <EyeToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
@@ -234,10 +234,10 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                     required
                     value={password2}
                     onChange={(e) => setPassword2(e.target.value)}
-                    className={`w-full rounded-xl border bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 focus:ring-4 focus:ring-blue-500/10 ${
+                    className={`w-full rounded-xl border bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 focus:ring-4 ${
                       password2 && password2 !== password
                         ? "border-red-300 focus:border-red-500 focus:ring-red-500/10"
-                        : "border-slate-200 hover:border-slate-300 focus:border-blue-500"
+                        : "border-slate-200 hover:border-blue-300 focus:border-blue-600 focus:ring-blue-600/10"
                     }`}
                     placeholder="Повторите пароль"
                   />
@@ -253,7 +253,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="+7 (999) 123-45-67"
                 />
               </div>
@@ -263,14 +263,14 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   type="text"
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
                   placeholder="Разработка"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-xl bg-blue-700 px-5 py-3.5 font-semibold text-white shadow-lg shadow-blue-700/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-800 hover:shadow-xl hover:shadow-blue-700/25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
+                className="w-full min-h-12 rounded-xl bg-blue-700 px-5 py-3.5 font-semibold text-white shadow-md shadow-blue-700/15 transition-colors duration-200 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 active:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
               >
                 {loading ? "Регистрация..." : "Зарегистрироваться"}
               </button>
