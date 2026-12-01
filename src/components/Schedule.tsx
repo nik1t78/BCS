@@ -412,6 +412,12 @@ export default function Schedule({ user, onNavigate, onPickSlot }: ScheduleProps
                       <i className="fas fa-user mr-2 text-green-500"></i>Организатор:{" "}
                       {canSee ? getUserName(selectedMeeting.organizerId) : "—"}
                     </p>
+                    {canSee && selectedMeeting.requiresSupport && (
+                      <p className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-3 py-2 text-amber-800 dark:text-amber-200">
+                        <i className="fas fa-headset mr-2" aria-hidden="true"></i>Требуется техническое сопровождение
+                      </p>
+                    )}
+
                     {canSee && selectedMeeting.description && (
                       <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
                         <p className="font-medium text-gray-800 dark:text-gray-100 mb-1">Описание:</p>
