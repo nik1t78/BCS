@@ -288,6 +288,11 @@ jobs:
           if ($startup -match '(?m)^\s*(docker\s+compose\s+down\s+-v|php\s+artisan\s+migrate:fresh|php\s+artisan\s+db:wipe|git\s+reset\s+--hard)(?:\s|$)') {
             throw 'Unsafe destructive command found in the Windows startup script.'
           }
+          if ($startup -notmatch '\$saluteEmail\s*=.*SALUTEJAZZ_EMAIL' -or
+              $startup -notmatch '\$salutePassword\s*=.*SALUTEJAZZ_PASSWORD' -or
+              $startup -notmatch 'if \(\$botExpected -and \$botToken -and \$saluteEmail -and \$salutePassword\)') {
+            throw 'Windows startup must require BOT_TOKENS and both SaluteJazz credentials before starting the browser bot.'
+          }
 
   nginx:
     name: Nginx configuration
