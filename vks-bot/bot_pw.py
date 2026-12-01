@@ -45,11 +45,12 @@ def _normalize_start_time(raw: str | None) -> str | None:
     """Normalize HH:MM[:SS] to HH:MM; reject invalid or out-of-range values."""
     if not raw:
         return None
-    match = re.fullmatch(r"(\d{1,2}):(\d{2})(?::\d{2})?", str(raw).strip())
+    match = re.fullmatch(r"(\d{1,2}):(\d{2})(?::(\d{2}))?", str(raw).strip())
     if not match:
         return None
     hour, minute = int(match.group(1)), int(match.group(2))
-    if hour > 23 or minute > 59:
+    second = int(match.group(3) or 0)
+    if hour > 23 or minute > 59 or second > 59:
         return None
     return f"{hour:02d}:{minute:02d}"
 
