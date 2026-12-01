@@ -341,7 +341,7 @@ docker compose exec backend php artisan queue:work --once          # если д
 | `DB_ROOT_PASSWORD` | root-пароль MySQL | `openssl rand -base64 24` |
 | `REDIS_PASSWORD` | пароль Redis | `openssl rand -base64 24` |
 | `APP_KEY` | ключ шифрования Laravel | `docker compose exec backend php artisan key:generate --show` |
-| `MAX_BOT_TOKEN` | токен бота MAX | выдать у @masterbot |
+| `MAX_BOT_TOKEN` | токен бота MAX | получить в MAX для бизнеса → «Чат-боты» → настройки бота |
 
 ### Что уже сделано
 
