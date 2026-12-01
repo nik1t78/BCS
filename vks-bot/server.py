@@ -40,7 +40,7 @@ from pydantic import BaseModel, Field
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [vks-bot-server] %(message)s")
 log = logging.getLogger("vks-bot-server")
 
-from bot_pw import VkxBotPlaywright as _BotImpl
+from bot_pw import VkxBotPlaywright as _BotImpl, _normalize_start_time
 
 ENGINE = "playwright"
 legacy_engine = os.getenv("VKSBOT_ENGINE", "").strip().lower()
@@ -141,6 +141,7 @@ class CreateReq(BaseModel):
     # название комнаты, чтобы на платформе встреча стояла нужным числом,
     # а не «уезжала» на день назад из-за часового пояса сервера.
     date: str | None = Field(default=None, max_length=32)
+    start_time: str | None = Field(default=None, max_length=16)
 
 
 class CheckAndCreateReq(CreateReq):
@@ -234,7 +235,7 @@ def health_prefixed():
     return health()
 
 
-def _do_create(bot_instance, title: str, name: str, date: str | None = None) -> dict:
+def _do_create(bot_instance, title: str, name: str, date: str | None = None, start_time: str | None = None) -> dict:
     """Единая логика создания: реальная комната или явная ошибка.
 
     date («ДД.ММ.ГГГГ» или ISO) — передаётся боту как выбранная дата
@@ -253,7 +254,10 @@ def _do_create(bot_instance, title: str, name: str, date: str | None = None) -> 
     # «сегодня»), а пользователь просил убрать дату из отображаемого
     # заголовка. Дата возвращается в поле «date» ответа — её видно во фронтенде.
     log.info("Запрос на создание ВКС: title=%r name=%r date=%r", title, name, d)
-    result = bot_instance.create_call(title, name, date=d)
+    normalized_time = _normalize_start_time(start_time)
+    if start_time and normalized_time is None:
+        log.warning("Некорректное время встречи от клиента: %r; время не будет записано в форму SaluteJazz", start_time)
+    result = bot_instance.create_call(title, name, date=d, start_time=normalized_time)
     if not result.get("ok"):
         # Не генерируем фиктивную ссылку: случайный URL не соответствует
         # реально созданной комнате SaluteJazz и вводит пользователя в заблуждение.
@@ -268,7 +272,7 @@ def _do_create(bot_instance, title: str, name: str, date: str | None = None) -> 
 @app.post("/create")
 async def create(req: CreateReq, x_bot_token: str | None = Header(default=None)):
     _check_token(x_bot_token)
-    future = worker_pool.submit(_do_create, req.title, req.name, req.date)
+    future = worker_pool.submit(_do_create, req.title, req.name, req.date, req.start_time)
     return await asyncio.wrap_future(future)
 
 
@@ -285,7 +289,7 @@ def _check_and_create_sync(bot_instance, req: CheckAndCreateReq) -> dict:
     if req.link and _room_alive(req.link):
         log.info("Ссылка %r жива — переиспользуем без создания новой", req.link)
         return {"ok": True, "reused": True, "link": req.link}
-    result = _do_create(bot_instance, req.title, req.name, req.date)
+    result = _do_create(bot_instance, req.title, req.name, req.date, req.start_time)
     result.setdefault("reused", False)
     return result
 
