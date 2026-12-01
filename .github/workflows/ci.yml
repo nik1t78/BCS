@@ -247,6 +247,7 @@ jobs:
           ! grep -qi 'selenium' vks-bot/requirements.txt
           docker build -t bcs-vks-bot-ci ./vks-bot
           docker run --rm --entrypoint python bcs-vks-bot-ci -c "import auth_config, bot_pw, server; assert server.ENGINE == 'playwright'; print('VKS Playwright bot container imports passed')"
+          docker run --rm -e PYTHONPATH=/bot -v "$PWD/vks-bot/tests:/tmp/tests:ro" --entrypoint python bcs-vks-bot-ci /tmp/tests/test_meeting_datetime.py
       - name: Validate backend entrypoint
         run: sh -n backend/docker-entrypoint.sh
 
