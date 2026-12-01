@@ -749,8 +749,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const handleResetPassword = async () => {
     if (!passwordUserId) return;
 
-    if (newPassword.length < 6) {
-      alert("Пароль должен быть не менее 6 символов");
+    if (newPassword.length < 8) {
+      alert("Пароль должен быть не менее 8 символов");
       return;
     }
 
@@ -1152,7 +1152,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           value={userForm.password}
                           onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
                           className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-                          placeholder="Минимум 6 символов"
+                          placeholder="Минимум 8 символов"
                         />
                       </div>
                     )}
