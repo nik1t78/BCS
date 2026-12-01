@@ -778,7 +778,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       alert(result.message || "Не удалось изменить статус пользователя");
       return;
     }
-    setUsers(await getUsers());
+    setUsers(await getAllUsersForAdmin());
     setApiStats(await getAdminPanelStats(user.role));
   };
 
@@ -788,7 +788,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       alert(result.message || "Не удалось изменить роль пользователя");
       return;
     }
-    setUsers(await getUsers());
+    setUsers(await getAllUsersForAdmin());
     setApiStats(await getAdminPanelStats(user.role));
   };
 
