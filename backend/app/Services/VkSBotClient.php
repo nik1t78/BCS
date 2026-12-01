@@ -40,8 +40,26 @@ class VkSBotClient
         return null;
     }
 
+    /** Normalize a meeting start time to HH:MM; invalid values are omitted. */
+    private function normalizeTime(mixed $time): ?string
+    {
+        if ($time instanceof \\DateTimeInterface) {
+            return $time->format('H:i');
+        }
+        $value = trim((string) ($time ?? ''));
+        if (!preg_match('/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/', $value, $m)) {
+            return null;
+        }
+        $hour = (int) $m[1];
+        $minute = (int) $m[2];
+        if ($hour > 23 || $minute > 59) {
+            return null;
+        }
+        return sprintf('%02d:%02d', $hour, $minute);
+    }
+
     /** @return array{ok:bool,link?:string,error?:string,detail?:string} */
-    public function create(string $title, string $name, mixed $date = null): array
+    public function create(string $title, string $name, mixed $date = null, mixed $startTime = null): array
     {
         if (!filter_var(config('services.vks_bot.expected', false), FILTER_VALIDATE_BOOLEAN)) {
             return ['ok' => false, 'error' => 'VKS bot is disabled'];
@@ -62,6 +80,10 @@ class VkSBotClient
         $normalized = $this->normalizeDate($date);
         if ($normalized !== null) {
             $payload['date'] = $normalized;
+        }
+        $normalizedTime = $this->normalizeTime($startTime);
+        if ($normalizedTime !== null) {
+            $payload['start_time'] = $normalizedTime;
         }
 
         try {
