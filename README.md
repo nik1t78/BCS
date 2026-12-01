@@ -21,7 +21,7 @@
 | -------------- | ---------------------------------------------------------------------------------- |
 | Frontend       | React 19 + TypeScript, Vite 8, Tailwind CSS 4 (PWA; ExcelJS — ленивая загрузка)    |
 | Backend        | PHP 8.4 / Laravel, Sanctum (Bearer-токены + refresh), MySQL 8, Redis (queue/cache) |
-| VKS-бот        | Python 3.12 + Selenium (headless Chromium) — автосоздание ссылок на salutejazz.ru   |
+| VKS-бот        | Python 3.12 + FastAPI + Playwright — корпоративный вход SaluteJazz и постоянный Chromium-профиль |
 | Инфраструктура | Docker Compose: nginx, php-fpm, mysql, redis, queue-worker, scheduler, vks-bot      |
 | Языки проекта  | **TypeScript** (фронт), **PHP** (бэк), **Python** (vks-bot), YAML/shell (конфиги). Других языков нет. |
 | Качество       | ESLint + Prettier, `tsc --noEmit`, GitHub Actions CI                               |
@@ -79,11 +79,7 @@
   отмена встречи с уведомлением участников, компактный режим.
 - **Подписка на календарь**: персональная секретная iCalendar-ссылка для Outlook / Google Calendar; ссылку можно перевыпустить или отозвать, в БД хранится только её хеш. Подробности — `docs/CALENDAR-SUBSCRIPTION.md`.
 - **Комнаты**: каталог переговорных, проверка занятости (availability), бронирование вместе со встречей.
-- **ВКС-автоматика**: ссылка на встречу готовится очередью задач (воркер + Selenium-бот) без ожидания;
-  автопилот (`vks:autopilot`, раз в минуту) проверяет «живость» комнат и пересоздаёт битые;
-  **вечная ссылка** `/api/m/{id}` всегда ведёт в актуальную комнату встречи — даже после её пересоздания;
-  QR-код встречи кодирует именно вечную ссылку; дневник попыток бота + SLA-метрики в админке.
-  Автопилот ограничивает batch и не создаёт новые комнаты для прошедших встреч; см. `docs/VKS-AUTOPILOT.md`.
+- **ВКС-автоматика**: ссылки создаёт браузерный Playwright-бот с корпоративной авторизацией SaluteJazz; SSO-профиль сохраняется в отдельном Docker volume. Автопилот (`vks:autopilot`) проверяет доступность ссылок и ставит проблемные встречи на повторную обработку. **Вечная ссылка** `/api/m/{id}` ведёт на сохранённую ссылку встречи; QR-код кодирует именно её. При сбое SaluteJazz приложение сообщает об ошибке и не подменяет реальную ссылку фиктивной. Автопилот ограничивает batch и не создаёт новые комнаты для прошедших встреч; см. `docs/VKS-AUTOPILOT.md`.
 - **Экран ожидания в зале** `/tv/{room}?token=…` — страница для телевизора без логина: часы и список
   броней, за 2 минуты до старта полноэкранное приглашение, в момент старта — автопереход в ВКС-комнату.
   Токен зала выдаётся автоматически (миграция `add_tv_token_to_rooms`) и показывается администратору
@@ -138,7 +134,7 @@ docker compose exec backend php artisan migrate --force
 docker compose exec backend php artisan storage:link --force
 ```
 
-Не запускайте сидер на рабочей базе без необходимости: `VksDatabaseSeeder` создаёт демонстрационные учётные записи со стандартными паролями и примеры конференций. Для чистой тестовой установки его можно запустить отдельно, после чего сразу сменить все пароли.
+`VksDatabaseSeeder` создаёт демонстрационные учётные записи со стандартными паролями и примеры конференций только в development/test. В production сидер автоматически пропускается и не создаёт/не перезаписывает пользователей. Для первого production-администратора используйте защищённую интерактивную команду `php artisan vks:admin-bootstrap` (см. `docs/PRODUCTION-ADMIN-BOOTSTRAP-RU.md`).
 
 ВАЖНО: весь бэкенд (код + vendor composer) живёт ВНУТРИ docker-образа — bind-mount `./backend` в `docker-compose.yml` удалён. Правки PHP-кода на хосте применяются после `docker compose up -d --build backend queue scheduler`.
 
@@ -168,7 +164,7 @@ npm install
 npm run dev
 ```
 
-### Демо-доступы (после сидинга)
+### Демо-доступы (только development/test; в production эти аккаунты не создаются)
 
 | Роль          | Логин       | Пароль         |
 | ------------- | ----------- | -------------- |
@@ -282,7 +278,8 @@ Compose сразу выдаст понятную ошибку вместо HTTP 
   ```bash
   docker compose run --rm --no-deps backend-assets
   docker compose exec backend php artisan migrate --force
-  docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+  # Только development/test: docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
+  # Production: не запускайте demo seed; первый admin — vks:admin-bootstrap.
   docker compose exec backend php artisan optimize
   ```
 - **Права на storage** (см. пункт 5 ниже). Точную причину всегда показывает лог:

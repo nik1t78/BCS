@@ -13,9 +13,7 @@ import argparse
 import json
 import logging
 import os
-import random
 import re
-import string
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -361,12 +359,6 @@ class VkxBot:
                     except Exception:
                         pass
 
-
-def fallback_local_link() -> str:
-    """Локальная генерация ссылки в эталонном формате (если бот недоступен)."""
-    rnd = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
-    psw = "".join(random.choices(string.ascii_uppercase + string.digits, k=16))
-    return f"https://salutejazz.ru/calls/{rnd}?psw={psw}"
 
 
 if __name__ == "__main__":

@@ -882,7 +882,7 @@ export default function UserPanel({
           (initialPrefill.startTime ? addMinToHm(initialPrefill.startTime, 30) : emptyMeeting.endTime),
         room: initialPrefill.room || emptyMeeting.room,
         // Ссылка: либо готовая из prefill (например, вставленная вручную),
-        // либо пустая — живая комната создаётся Selenium-ботом при сохранении.
+        // либо пустая — живая комната создаётся Playwright-ботом через серверную очередь.
         link: initialPrefill.link || "",
       };
     }

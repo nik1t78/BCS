@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Дневник попыток создания/проверки ссылок ВКС через Selenium-бота.
+ * Дневник попыток создания/проверки ссылок ВКС через браузерного бота.
  * Пишется из CreateVksLinkJob и vks:autopilot; читается из
  * AdminBotLogController (страница /admin/bot-log и SLA-метрики).
  */
