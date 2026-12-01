@@ -262,13 +262,11 @@ Bot API `sendmessage`). Дублирование неблокирующее: б�
 
 ### Шаг 1. Создать бота в MAX
 
-Зарегистрируйте бота через @masterbot в мессенджере MAX (команда `/newbot` или
-«Создать бота») и получите **токен** вида `xxxxxxxx:ABC...`. Сохраните ссылку на чат
-бота (вида `https://max.ru/id0000000000_bot`).
+Создайте и настройте бота через официальный кабинет MAX для бизнеса → «Чат-боты» и получите токен доступа. Сохраните публичную ссылку/имя бота для кнопки перехода.
 
 ### Шаг 2. Прописать бота в .env сервера
 
-В `backend/.env` (файл рядом с `docker-compose.yml` требует тех же значений):
+В **корневом** `.env` рядом с `docker-compose.yml` (не в `backend/.env`):
 
 ```ini
 MESSENGER=max
@@ -324,12 +322,7 @@ docker compose exec backend php artisan queue:work --once          # если д
 встречах (по `reminder_minutes`) — in-app + в MAX тем, кто привязан.
 `notifications:cleanup` чистит старые, `analytics:daily` считает статистику.
 
-Вебхук для ответов боту (опционально):
-
-```bash
-curl -X POST "$MAX_API_URL/setWebhook?access_token=$MAX_BOT_TOKEN" \
-  -d '{"url":"https://<домен>/api/max/webhook"}'
-```
+**Ограничение текущей интеграции:** BCS отправляет исходящие уведомления в MAX через официальный Bot API и не реализует приём команд/ответов через webhook или long polling. Не вызывайте несуществующий `/setWebhook` и не передавайте токен в URL-параметрах. Официальный API требует заголовок `Authorization: <токен>` и базовый адрес `https://platform-api2.max.ru`.
 
 `MESSENGER=none` полностью выключает внешний канал (in-app остаётся).
 
