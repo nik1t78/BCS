@@ -422,9 +422,7 @@ function CreateMeetingForm({
         </div>
 
         <div className="md:col-span-2">
-          <label
-            className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40"
-          >
+          <label className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40">
             <input
               type="checkbox"
               checked={Boolean(formData.requiresSupport)}
@@ -1753,9 +1751,7 @@ export default function UserPanel({
                   </div>
 
                   <div className="md:col-span-2">
-                    <label
-                      className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40"
-                    >
+                    <label className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40">
                       <input
                         type="checkbox"
                         checked={Boolean(formData.requiresSupport)}
