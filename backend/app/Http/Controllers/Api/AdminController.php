@@ -30,12 +30,12 @@ class AdminController extends Controller
         $user = User::findOrFail($id);
 
         // 'confirmed' требует поле password_confirmation, которого клиент не отправляет.
-        // Пароль задаёт админ, поэтому достаточно min:6.
+        // Для пароля пользователя требуется минимум 8 символов.
         $request->validate([
             'password' => [
                 'required',
                 'string',
-                'min:6',
+                'min:8',
             ],
         ]);
 
@@ -77,7 +77,7 @@ class AdminController extends Controller
         $request->validate([
             'user_ids' => 'required|array|min:1',
             'user_ids.*' => 'integer|exists:users,id',
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:8',
         ]);
 
         // Исключаем текущего пользователя
