@@ -10,6 +10,7 @@ use App\Models\Notification;
 use App\Models\Room;
 use App\Support\MeetingCache;
 use App\Support\MeetingEditPolicy;
+use App\Support\RoomReservationPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -1018,11 +1019,11 @@ class MeetingController extends Controller
         callable $callback,
     ): mixed {
         $roomName = trim((string) $roomName);
-        if ($roomName === '' || in_array(mb_strtolower($roomName), ['онлайн', 'online', 'без зала'], true)) {
+        if (! RoomReservationPolicy::isPhysicalRoom($roomName)) {
             return DB::transaction($callback);
         }
 
-        $lockName = 'bcs_room_' . substr(hash('sha256', mb_strtolower($roomName)), 0, 48);
+        $lockName = RoomReservationPolicy::lockName($roomName);
         $acquired = false;
         try {
             // Блокировку снимаем ПОСЛЕ commit/rollback транзакции. Если снять
@@ -1039,7 +1040,7 @@ class MeetingController extends Controller
 
                 $targetDay = \Carbon\CarbonImmutable::parse($date);
                 $conflicts = Meeting::query()
-                    ->where('room', $roomName)
+                    ->whereRaw('LOWER(TRIM(room)) = ?', [mb_strtolower($roomName)])
                     ->whereNotIn('status', ['cancelled', 'completed'])
                     ->where(function ($query) use ($date, $targetDay) {
                         $query->whereDate('date', $date)
@@ -1056,9 +1057,12 @@ class MeetingController extends Controller
                     ->get(['id', 'date', 'start_time', 'end_time', 'recurring', 'repeat_until', 'rrule'])
                     ->filter(fn (Meeting $candidate) => $candidate->date->toDateString() === $date
                         || \App\Services\RecurrenceService::occursOn($candidate, $targetDay))
-                    ->contains(fn (Meeting $candidate) => substr((string) $candidate->start_time, 0, 5) < $endTime
-                        && substr((string) $candidate->end_time, 0, 5) > $startTime
-                        && ($excludeMeetingId === null || (int) $candidate->id !== $excludeMeetingId));
+                    ->contains(fn (Meeting $candidate) => RoomReservationPolicy::overlaps(
+                        (string) $candidate->start_time,
+                        (string) $candidate->end_time,
+                        $startTime,
+                        $endTime,
+                    ) && ($excludeMeetingId === null || (int) $candidate->id !== $excludeMeetingId));
 
                 if ($conflicts) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
