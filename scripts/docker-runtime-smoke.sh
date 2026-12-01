@@ -73,12 +73,15 @@ echo "Exporting Laravel public assets and applying migrations to the disposable 
 docker compose run --rm backend-assets
 docker compose run --rm backend php artisan migrate --force --no-interaction
 
+echo "Starting Nginx so the authenticated API smoke test can reach Laravel through the supported HTTP entrypoint..."
+docker compose up -d nginx
+wait_healthy nginx 120
+
 echo "Running real concurrent authenticated API booking requests against disposable MySQL..."
 bash scripts/room-reservation-api-concurrency-smoke.sh
 
-echo "Starting Nginx, queue worker and scheduler..."
-docker compose up -d nginx queue scheduler
-wait_healthy nginx 120
+echo "Starting queue worker and scheduler..."
+docker compose up -d queue scheduler
 
 echo "Checking SPA response..."
 curl --fail --silent --show-error http://127.0.0.1/ --output /tmp/bcs-runtime-index.html
