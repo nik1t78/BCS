@@ -80,7 +80,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'login' => 'required|string|unique:users',
-            'password' => 'required|min:6',
+            'password' => 'required|string|min:8',
             'role' => 'required|in:admin,moderator,user',
             'phone' => 'nullable|string|max:20',
             'department' => 'nullable|string|max:255',
@@ -161,7 +161,7 @@ class UserController extends Controller
     {
         $request->validate([
             'current_password' => 'required',
-            'password' => 'required|min:6|confirmed',
+            'password' => 'required|string|min:8|confirmed',
         ]);
 
         $user = $request->user();
