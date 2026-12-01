@@ -41,7 +41,9 @@ async function getAllUsersForAdmin(): Promise<User[]> {
   let page = 1;
   for (;;) {
     const response = await authAPI.rawGet(`/admin/users?per_page=100&page=${page}`);
-    const items = unwrapList(response).map(mapUser).filter((u: any) => u && u.id != null && u.name && u.login) as User[];
+    const items = unwrapList(response)
+      .map(mapUser)
+      .filter((u: any) => u && u.id != null && u.name && u.login) as User[];
     all.push(...items);
     const lastPage = Number(response?.last_page ?? response?.meta?.last_page ?? page);
     if (page >= lastPage || items.length === 0) break;
@@ -1036,7 +1038,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           <div className="flex justify-between items-center flex-wrap gap-3">
             <div className="flex items-center gap-3 flex-wrap">
               <p className="text-sm text-gray-500 dark:text-gray-400">Всего: {filteredUsers.length} пользователей</p>
-              <button onClick={refreshUsers} disabled={usersRefreshing} className="text-sm px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50">
+              <button
+                onClick={refreshUsers}
+                disabled={usersRefreshing}
+                className="text-sm px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+              >
                 <i className={`fas fa-sync-alt mr-2 ${usersRefreshing ? "fa-spin" : ""}`}></i>Обновить список
               </button>
             </div>
@@ -1223,7 +1229,12 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
-                        {u.createdAt ? new Date(u.createdAt).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }) : "—"}
+                        {u.createdAt
+                          ? new Date(u.createdAt).toLocaleString("ru-RU", {
+                              dateStyle: "short",
+                              timeStyle: "short",
+                            })
+                          : "—"}
                       </td>
                       <td className="px-4 py-3">
                         <select
