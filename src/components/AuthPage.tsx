@@ -18,7 +18,13 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
   const [loading, setLoading] = useState(false);
 
   // Кнопка-«глазик» показа/скрытия пароля
-  const EyeToggle = ({ shown, onToggle }: { shown: boolean; onToggle: () => void }) => (
+  const EyeToggle = ({
+    shown,
+    onToggle,
+  }: {
+    shown: boolean;
+    onToggle: () => void;
+  }) => (
     <button
       type="button"
       onClick={onToggle}
@@ -234,7 +240,9 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                 </div>
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Подтверждение пароля *</label>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Подтверждение пароля *
+                </label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
