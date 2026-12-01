@@ -1152,6 +1152,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           value={userForm.password}
                           onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
                           className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
+                          minLength={8}
                           placeholder="Минимум 8 символов"
                         />
                       </div>
@@ -2485,7 +2486,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-                    placeholder="Минимум 6 символов"
+                    minLength={8}
+                    placeholder="Минимум 8 символов"
                     autoFocus
                   />
                 </div>
