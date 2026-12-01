@@ -720,7 +720,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       const created = await createUser(userForm);
       if (!created) {
         alert(
-          "Не удалось создать пользователя. Проверьте поля: логин должен быть уникальным, пароль — не короче 6 символов."
+          "Не удалось создать пользователя. Проверьте поля: логин должен быть уникальным, пароль — не короче 8 символов."
         );
         return;
       }
