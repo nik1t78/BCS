@@ -253,87 +253,61 @@ lint → format check → typecheck → build (+ тесты бэкенда).
 
 ## 5. Уведомления в мессенджер MAX
 
-Как это устроено: любое событие (создание/перенос/отмена встречи, RSVP, задача,
-комментарий) создаёт запись `Notification` → она **мгновенно видна в приложении**
-(toast + колокольчик). Дополнительно, если настроен бот MAX, то же сообщение
-дублируется пользователю в чат бота (`MessengerNotifier` → `MaxMessengerService` →
-Bot API `sendmessage`). Дублирование неблокирующее: без бота всё работает, ошибки
-логируются и не ломают приложение.
+Как это устроено: события ВКС создают уведомления внутри BCS. Если пользователь привязал MAX-чат и на сервере настроен бот, уведомление дополнительно отправляется через MAX Bot API. Внутренние уведомления BCS продолжают работать независимо от MAX.
 
 ### Шаг 1. Создать бота в MAX
 
-Зарегистрируйте бота через @masterbot в мессенджере MAX (команда `/newbot` или
-«Создать бота») и получите **токен** вида `xxxxxxxx:ABC...`. Сохраните ссылку на чат
-бота (вида `https://max.ru/id0000000000_bot`).
+Создайте бота через официального управляющего бота MAX (@masterbot), получите токен и сохраните ссылку/username бота. Не публикуйте токен.
 
-### Шаг 2. Прописать бота в .env сервера
+### Шаг 2. Настроить корневой .env
 
-В `backend/.env` (файл рядом с `docker-compose.yml` требует тех же значений):
+Настройки указываются в **корневом** `.env` рядом с `docker-compose.yml`, а не в `backend/.env`:
 
-```ini
+```dotenv
 MESSENGER=max
 MAX_ENABLED=true
-MAX_BOT_TOKEN=<токен бота MAX>
-MAX_API_URL=https://max.ru
-MAX_BOT_LINK=https://max.ru/<ваш_бот>
+MAX_BOT_TOKEN=ВАШ_ТОКЕН
+MAX_API_URL=https://platform-api2.max.ru
+MAX_BOT_LINK=https://max.ru/ВАШ_БОТ
 ```
 
-Перезагрузите конфиг и очередь:
+Важно: используйте `https://platform-api2.max.ru`. Старый пример `https://max.ru` в предыдущей редакции этой инструкции был неверным адресом Bot API. Код BCS отправляет `POST /messages?chat_id=...` и передаёт токен напрямую в заголовке `Authorization`, без префикса `Bearer`.
 
-```bash
+Примените настройки:
+
+```powershell
+docker compose up -d --force-recreate backend queue scheduler
 docker compose exec backend php artisan config:clear
-docker compose restart queue scheduler
+docker compose exec backend php artisan config:cache
+docker compose exec backend php artisan bot:monitor
 ```
 
-### Шаг 3. Привязать свой аккаунт (делает каждый пользователь)
+### Шаг 3. Каждый пользователь привязывает свой чат
 
-1. В приложении: **Профиль → блок «Мессенджер MAX»** → нажмите «Написать боту в MAX»,
-   отправьте боту `/start` и узнайте свой chat_id.
-2. Введите этот chat_id в поле «ID чата из бота» и нажмите «Привязать»
-   (API: `PUT /api/max/link`, статус: `GET /api/max/status`).
-3. Статус изменится на «Привязан чат: …» — уведомления будут приходить в этот чат.
+1. Откройте в BCS: **Профиль → Мессенджер MAX → Написать боту**.
+2. Перейдите в MAX и отправьте боту команду `/start`.
+3. Получите свой chat_id и введите его в поле привязки в профиле BCS.
+4. Нажмите «Привязать». Статус можно проверить в том же разделе профиля.
 
-Отвязать: там же кнопка «Отвязать» (`DELETE /api/max/link`).
+Без привязки chat_id конкретному пользователю личные уведомления в MAX не отправляются. Внутренний колокольчик BCS при этом продолжает работать.
 
-### Шаг 4. Проверка (сквозной тест)
+### Шаг 4. Проверить доставку
 
-1. Создайте встречу с другим участником (который привязал MAX) → тот должен получить
-   push «📅 Новая встреча …» в течение нескольких секунд.
-2. Перенесите/отмените встречу → участники получат уведомление об изменении.
-3. Ответьте RSVP «приду» → организатор получит «RSVP: … ✅ придёт».
-4. Поставьте задачу → ответственный получит «📌 Вам поставлена задача …».
+Создайте тестовую встречу с пользователем, который привязал MAX. Затем проверьте перенос/отмену и напоминание. Посмотрите журнал при ошибках:
 
-Ручная проверка отправки из консоли:
-
-```bash
-docker compose exec backend php artisan tinker
->>> app(\App\Services\MaxMessengerService::class)->sendChat('<CHAT_ID>', 'test');
+```powershell
+docker compose logs --tail=150 backend
+docker compose logs --tail=150 queue
+docker compose exec backend php artisan queue:failed
 ```
 
-Если push не пришёл:
+Не запускайте отдельный `queue:work` постоянно вручную: штатный контейнер `queue` уже обслуживает очередь. Не публикуйте токен и chat_id в обращениях или скриншотах.
 
-```bash
-docker compose exec backend tail -20 storage/logs/laravel.log      # ошибки Bot API
-docker compose exec backend php artisan queue:work --once          # если доставка в очереди
-```
+### Webhook (только если он нужен)
 
-### Напоминания по расписанию
+Для webhook требуется публичный HTTPS-адрес, доступный MAX. Не настраивайте webhook на localhost или внутренний IP Docker. Если нужен только исходящий канал уведомлений, webhook не требуется.
 
-Контейнер `scheduler` каждую минуту вызывает `schedule:run`: команды
-`meetings:send-reminders` / `meetings:send-notifications` шлют напоминания о ближайших
-встречах (по `reminder_minutes`) — in-app + в MAX тем, кто привязан.
-`notifications:cleanup` чистит старые, `analytics:daily` считает статистику.
-
-Вебхук для ответов боту (опционально):
-
-```bash
-curl -X POST "$MAX_API_URL/setWebhook?access_token=$MAX_BOT_TOKEN" \
-  -d '{"url":"https://<домен>/api/max/webhook"}'
-```
-
-`MESSENGER=none` полностью выключает внешний канал (in-app остаётся).
-
----
+`MESSENGER=none` отключает внешнюю доставку, но не отключает внутренние уведомления BCS.
 
 ## 6. Безопасность и секреты
 
