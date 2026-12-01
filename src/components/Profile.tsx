@@ -501,7 +501,8 @@ export default function Profile({ user, onUpdate }: ProfileProps) {
                 value={passwordData.newPassword}
                 onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
                 className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-                placeholder="Минимум 6 символов"
+                minLength={8}
+                placeholder="Минимум 8 символов"
                 required
               />
             </div>
