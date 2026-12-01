@@ -668,7 +668,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     try {
       const fresh = await getAllUsersForAdmin();
       setUsers(fresh);
-      setError(null);
+      setError(
+        fresh.length === 0
+          ? "Список пользователей пуст: сервер не вернул зарегистрированные учётные записи. Проверьте базу данных, к которой подключён backend, и GET /api/admin/users."
+          : null
+      );
     } catch (e: any) {
       setError(
         e?.message || "Не удалось загрузить зарегистрированных пользователей. Проверьте доступ к /api/admin/users."
@@ -682,7 +686,14 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     if (activeTab !== "users") return;
     const timer = window.setInterval(() => {
       getAllUsersForAdmin()
-        .then(setUsers)
+        .then((fresh) => {
+          setUsers(fresh);
+          setError(
+            fresh.length === 0
+              ? "Список пользователей пуст: проверьте рабочую базу данных и GET /api/admin/users."
+              : null
+          );
+        })
         .catch((e: any) => {
           setError(e?.message || "Не удалось обновить список пользователей.");
         });
