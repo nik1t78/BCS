@@ -45,7 +45,8 @@ class UserController extends Controller
             $query->where('role', $filters['role']);
         }
 
-        $users = $query->orderBy('name')->paginate($filters['per_page'] ?? 50);
+        // Новые регистрации всегда сверху, чтобы администратор сразу видел недавно созданные аккаунты.
+        $users = $query->orderByDesc('created_at')->orderByDesc('id')->paginate($filters['per_page'] ?? 50);
 
         return response()->json($users);
     }

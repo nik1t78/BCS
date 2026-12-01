@@ -236,7 +236,7 @@ export async function getUsers(): Promise<User[]> {
     const all: User[] = [];
     let page = 1;
     for (;;) {
-      const response = await usersAPI.getAll({ per_page: 200, page });
+      const response = await usersAPI.getAll({ per_page: 100, page });
       const items = unwrapList(response)
         .map(mapUser)
         .filter((u: any) => u && u.id != null && u.name && u.login) as User[];
