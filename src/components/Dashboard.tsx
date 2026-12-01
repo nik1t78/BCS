@@ -815,6 +815,12 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
                     Организатор: {getUserName(detailMeeting.organizerId)}
                   </p>
                 )}
+                {canSee && detailMeeting.requiresSupport && (
+                  <p className="text-amber-700 dark:text-amber-300 text-sm mb-3">
+                    <i className="fas fa-headset mr-2" aria-hidden="true"></i>Требуется техническое сопровождение
+                  </p>
+                )}
+
                 <div className="flex flex-wrap gap-2 mt-4">
                   {canSee && detailMeeting.link && (
                     <>
