@@ -30,8 +30,22 @@ class MonitorVksBot extends Command
     {
         // Бот опциональный (docker-профиль "bot"): если мониторинг не включён,
         // молча выходим — отсутствие бота в этом случае не авария.
-        if (!filter_var(config('services.vks_bot.expected', env('VKSBOT_EXPECTED', false)), FILTER_VALIDATE_BOOLEAN)) {
+        $expected = filter_var(config('services.vks_bot.expected', env('VKSBOT_EXPECTED', false)), FILTER_VALIDATE_BOOLEAN);
+        $auto = filter_var(config('services.vks_bot.auto', env('VKSBOT_AUTO', false)), FILTER_VALIDATE_BOOLEAN);
+        $token = trim((string) config('services.vks_bot.token', env('BOT_TOKENS', '')));
+
+        if (!$expected) {
+            if ($auto) {
+                $this->error('VKSBOT_AUTO=true, но VKSBOT_EXPECTED=false: backend отключает SaluteJazz-бота. Установите оба параметра в true и пересоздайте backend/queue/scheduler.');
+                return self::FAILURE;
+            }
+            $this->line('SaluteJazz-бот отключён настройкой VKSBOT_EXPECTED=false.');
             return self::SUCCESS;
+        }
+
+        if ($token === '') {
+            $this->error('BOT_TOKENS не задан: укажите один и тот же непустой секрет в backend и vks-bot.');
+            return self::FAILURE;
         }
 
         $url = rtrim((string) config('services.vks_bot.url', env('VKSBOT_URL', 'http://vks-bot:8090')), '/') . '/health';
