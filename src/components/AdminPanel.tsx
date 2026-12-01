@@ -622,22 +622,32 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       // Список пользователей загружается строго: HTTP-ошибка не превращается в [] при
       // ошибке запроса — проверяем ответ сервера отдельно, чтобы админка не
       // выглядела «пустой» без объяснений.
-      const [usersData, meetingsData, statsData] = await Promise.all([
-        getAllUsersForAdmin(),
-        getAllMeetingsForAdmin().catch(() => getMeetings()),
-        getAdminPanelStats(user.role),
-      ]);
-      if (usersData.length === 0 && meetingsData.length === 0 && !statsData) {
-        setError(
-          "Не удалось загрузить данные с сервера. Проверьте, что backend запущен и у вашей роли есть доступ к админ-панели."
-        );
-      }
+      // Список пользователей — критичные данные этой вкладки. Загружаем его
+      // отдельно, чтобы отказ необязательной статистики (например, 403 для
+      // модератора на admin-only endpoint) не оставлял всю админку пустой.
+      const usersData = await getAllUsersForAdmin();
       setUsers(usersData);
+
+      const [meetingsData, statsData] = await Promise.all([
+        getAllMeetingsForAdmin().catch(() => getMeetings()),
+        getAdminPanelStats(user.role).catch((statsError) => {
+          console.warn("Admin statistics are unavailable:", statsError);
+          return null;
+        }),
+      ]);
       setMeetings(meetingsData);
       setApiStats(statsData);
-    } catch (error) {
+      if (usersData.length === 0) {
+        setError(
+          "Сервер вернул пустой список пользователей. Проверьте подключение к рабочей базе данных и ответ GET /api/admin/users."
+        );
+      }
+    } catch (error: any) {
       console.error("Error loading data:", error);
-      setError("Ошибка загрузки данных админ-панели");
+      setError(
+        error?.message ||
+          "Не удалось загрузить пользователей. Проверьте авторизацию администратора и доступность API /admin/users."
+      );
     } finally {
       setLoading(false);
     }
@@ -658,7 +668,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     try {
       const fresh = await getAllUsersForAdmin();
       setUsers(fresh);
-      setError(null);
+      setError(
+        fresh.length === 0
+          ? "Список пользователей пуст: сервер не вернул зарегистрированные учётные записи. Проверьте базу данных, к которой подключён backend, и GET /api/admin/users."
+          : null
+      );
     } catch (e: any) {
       setError(
         e?.message || "Не удалось загрузить зарегистрированных пользователей. Проверьте доступ к /api/admin/users."
@@ -672,7 +686,14 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     if (activeTab !== "users") return;
     const timer = window.setInterval(() => {
       getAllUsersForAdmin()
-        .then(setUsers)
+        .then((fresh) => {
+          setUsers(fresh);
+          setError(
+            fresh.length === 0
+              ? "Список пользователей пуст: проверьте рабочую базу данных и GET /api/admin/users."
+              : null
+          );
+        })
         .catch((e: any) => {
           setError(e?.message || "Не удалось обновить список пользователей.");
         });
@@ -1041,7 +1062,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         <div className="space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-3">
             <div className="flex items-center gap-3 flex-wrap">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Всего: {filteredUsers.length} пользователей</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Показано: {filteredUsers.length} из {users.length} пользователей
+              </p>
               <button
                 onClick={refreshUsers}
                 disabled={usersRefreshing}
@@ -1213,6 +1236,15 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                  {filteredUsers.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                        {users.length === 0
+                          ? "Пользователи не получены из базы. Нажмите «Обновить список»; если список останется пустым, проверьте ответ API /admin/users и подключённую базу данных."
+                          : "По заданным фильтрам пользователи не найдены. Очистите поиск или выберите «Все роли» и «Все статусы»."}
+                      </td>
+                    </tr>
+                  )}
                   {filteredUsers.map((u) => (
                     <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                       <td className="px-4 py-3">
