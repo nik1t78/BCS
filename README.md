@@ -354,15 +354,17 @@ Docker Compose автоматически применит его поверх `
 
 Мониторинг потребления: `docker stats --no-stream` и `docker system df`.
 
-## Переменные окружения (backend/.env)
+## Переменные окружения (корневой .env рядом с docker-compose.yml)
 
-- `DB_*`, `REDIS_*`, `QUEUE_CONNECTION=redis`, `CACHE_STORE=redis`;
+- `DB_*`, `REDIS_*`, `QUEUE_CONNECTION=redis`, `CACHE_STORE=redis`; секреты Docker Compose задаются в корневом `.env`.
 - **Мессенджер-уведомления** (`App\Services\MessengerNotifier`):
   - `MESSENGER=max | none` — активный канал (по умолчанию max);
-  - MAX: `MAX_ENABLED=true`, `MAX_BOT_TOKEN`, `MAX_API_URL=https://maxapi.ru/v1`, `MAX_BOT_LINK=https://max.ru/<bot>`;
+  - MAX: `MAX_ENABLED=true`, `MAX_BOT_TOKEN`, `MAX_API_URL=https://platform-api2.max.ru`, `MAX_BOT_LINK=https://max.ru/<bot>`;
   - Пользователь привязывает аккаунт в Профиле: блок «Мессенджер MAX» → «Написать боту в MAX» → ввести chat_id → «Привязать».
     Без настроек дублирование уведомлений просто пропускается (in-app работает всегда).
 - `SANCTUM_TOKEN_EXPIRATION` / срок refresh-токенов — настройка жизни сессий.
+
+Подробная пошаговая настройка SaluteJazz, MAX и Яндекс Телемоста, команды PowerShell и диагностика: [docs/BOTS-CONNECTION-RU.md](docs/BOTS-CONNECTION-RU.md).
 
 ## CI
 

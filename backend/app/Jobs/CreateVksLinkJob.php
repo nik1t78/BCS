@@ -54,7 +54,8 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
             : $client->create(
                 (string) $meeting->title,
                 (string) ($meeting->organizer?->name ?: 'Организатор'),
-                $meeting->date
+                $meeting->date,
+                $meeting->start_time
             );
         $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
 

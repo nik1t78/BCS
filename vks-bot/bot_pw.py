@@ -41,43 +41,64 @@ CREATE_TIMEOUT_S = int(os.getenv("VKSBOT_TIMEOUT", "120"))
 # его передатанной датой; если поля нет, дата остаётся только в ответе API.
 
 
-def _fill_datetime_fields(page, date_dmy: str | None) -> str:
-    """Заполнить datetime/date-поля формы создания датой встречи.
+def _normalize_start_time(raw: str | None) -> str | None:
+    """Normalize HH:MM[:SS] to HH:MM; reject invalid or out-of-range values."""
+    if not raw:
+        return None
+    match = re.fullmatch(r"(\d{1,2}):(\d{2})(?::(\d{2}))?", str(raw).strip())
+    if not match:
+        return None
+    hour, minute = int(match.group(1)), int(match.group(2))
+    second = int(match.group(3) or 0)
+    if hour > 23 or minute > 59 or second > 59:
+        return None
+    return f"{hour:02d}:{minute:02d}"
 
-    date_dmy — «ДД.ММ.ГГГГ». Возвращает статус для логов: 'filled', 'absent'
-    или 'failed:…'. Значение пишется в нативном формате input[type=datetime]
-    («ГГГГ-ММ-ДДTHH:MM») через React-совместимый сеттер.
+
+def _fill_datetime_fields(page, date_dmy: str | None, start_time: str | None = None) -> str:
+    """Fill date/time fields only with values supplied by the meeting.
+
+    A datetime-local field is deliberately left untouched if no meeting start
+    time was supplied. Never substitute an arbitrary time such as 09:00.
     """
     if not date_dmy:
         return "absent"
     try:
-        m = re.match(r"^(\d{2})\.(\d{2})\.(\d{4})", date_dmy)
+        m = re.match(r"^(\d{2})\.(\d{2})\.(\d{4})$", date_dmy)
         if not m:
             return "absent"
         dd, mm, yyyy = m.groups()
         iso_date = f"{yyyy}-{mm}-{dd}"
+        normalized_time = _normalize_start_time(start_time)
         filled = page.evaluate(
-            """([isoDate]) => {
+            """([isoDate, startTime]) => {
                 const setter = Object.getOwnPropertyDescriptor(
                     window.HTMLInputElement.prototype, 'value').set;
-                let n = 0;
+                let dateCount = 0;
+                let dateTimeCount = 0;
                 for (const el of document.querySelectorAll('input')) {
                     const ty = (el.type || '').toLowerCase();
                     const nm = ((el.name || '') + ' ' + (el.placeholder || '')).toLowerCase();
-                    const isDate = ['datetime-local', 'date'].includes(ty) ||
-                        (ty === 'text' && /(дата|date)/.test(nm));
-                    if (!isDate) continue;
-                    const val = ty === 'datetime-local' ? isoDate + 'T09:00' : isoDate;
-                    setter.call(el, val);
-                    el.dispatchEvent(new Event('input', { bubbles: true }));
-                    el.dispatchEvent(new Event('change', { bubbles: true }));
-                    n++;
+                    const isDate = ty === 'date' || (ty === 'text' && /(дата|date)/.test(nm));
+                    if (ty === 'datetime-local' && startTime) {
+                        setter.call(el, isoDate + 'T' + startTime);
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                        dateTimeCount++;
+                    } else if (isDate) {
+                        setter.call(el, ty === 'date' ? isoDate : isoDate);
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                        dateCount++;
+                    }
                 }
-                return n;
+                return {date: dateCount, datetime: dateTimeCount};
             }""",
-            [iso_date],
+            [iso_date, normalized_time],
         )
-        return "filled" if filled else "absent"
+        if filled.get("datetime"):
+            return "filled_date_time"
+        return "filled_date" if filled.get("date") else "absent"
     except Exception as e:  # noqa: BLE001 — поле может быть недоступно, не фатально
         return f"failed:{e}"
 
@@ -308,7 +329,7 @@ class VkxBotPlaywright:
         return True
 
     def create_call(self, title: str, name: str, timeout: int = CREATE_TIMEOUT_S,
-                    date: str | None = None) -> dict:
+                    date: str | None = None, start_time: str | None = None) -> dict:
         """Создать встречу на SaluteJazz и вернуть ссылку.
 
         Возвращает: {"ok": True, "link": ..., "room": ..., "password": ...}
@@ -448,9 +469,14 @@ class VkxBotPlaywright:
                 # 2.5) Дата встречи: если на форме есть datetime/date-поле —
                 # ставим туда дату из запроса (иначе платформа создаёт комнату
                 # «на сегодня», и встреча «уезжала» не на тот день).
-                dt_status = _fill_datetime_fields(page, date)
-                log.info("Дата встречи (%s): %r -> поля формы: %s",
-                         sel if el is not None else "?", date, dt_status)
+                dt_status = _fill_datetime_fields(page, date, start_time)
+                log.info("Дата/время встречи (%s): %r %r -> поля формы: %s",
+                         sel if el is not None else "?", date, start_time, dt_status)
+                if start_time and dt_status != "filled_date_time":
+                    log.warning(
+                        "SaluteJazz не предоставил datetime-local поле; время %s остаётся только в календаре BCS",
+                        start_time,
+                    )
 
                 # 3) Кнопка входа/создания. Основной способ — data-testid,
                 # запасной — поиск по тексту через JS (кириллица ломает XPath

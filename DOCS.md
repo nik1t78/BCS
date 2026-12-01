@@ -260,76 +260,9 @@ lint → format check → typecheck → build (+ тесты бэкенда).
 Bot API `sendmessage`). Дублирование неблокирующее: без бота всё работает, ошибки
 логируются и не ломают приложение.
 
-### Шаг 1. Создать бота в MAX
+Подробная актуальная инструкция по созданию бота, токену, получению chat_id, привязке сотрудников, тестированию, SaluteJazz и Яндекс Телемосту вынесена в [docs/BOTS-CONNECTION-RU.md](docs/BOTS-CONNECTION-RU.md).
 
-Зарегистрируйте бота через @masterbot в мессенджере MAX (команда `/newbot` или
-«Создать бота») и получите **токен** вида `xxxxxxxx:ABC...`. Сохраните ссылку на чат
-бота (вида `https://max.ru/id0000000000_bot`).
-
-### Шаг 2. Прописать бота в .env сервера
-
-В `backend/.env` (файл рядом с `docker-compose.yml` требует тех же значений):
-
-```ini
-MESSENGER=max
-MAX_ENABLED=true
-MAX_BOT_TOKEN=<токен бота MAX>
-MAX_API_URL=https://max.ru
-MAX_BOT_LINK=https://max.ru/<ваш_бот>
-```
-
-Перезагрузите конфиг и очередь:
-
-```bash
-docker compose exec backend php artisan config:clear
-docker compose restart queue scheduler
-```
-
-### Шаг 3. Привязать свой аккаунт (делает каждый пользователь)
-
-1. В приложении: **Профиль → блок «Мессенджер MAX»** → нажмите «Написать боту в MAX»,
-   отправьте боту `/start` и узнайте свой chat_id.
-2. Введите этот chat_id в поле «ID чата из бота» и нажмите «Привязать»
-   (API: `PUT /api/max/link`, статус: `GET /api/max/status`).
-3. Статус изменится на «Привязан чат: …» — уведомления будут приходить в этот чат.
-
-Отвязать: там же кнопка «Отвязать» (`DELETE /api/max/link`).
-
-### Шаг 4. Проверка (сквозной тест)
-
-1. Создайте встречу с другим участником (который привязал MAX) → тот должен получить
-   push «📅 Новая встреча …» в течение нескольких секунд.
-2. Перенесите/отмените встречу → участники получат уведомление об изменении.
-3. Ответьте RSVP «приду» → организатор получит «RSVP: … ✅ придёт».
-4. Поставьте задачу → ответственный получит «📌 Вам поставлена задача …».
-
-Ручная проверка отправки из консоли:
-
-```bash
-docker compose exec backend php artisan tinker
->>> app(\App\Services\MaxMessengerService::class)->sendChat('<CHAT_ID>', 'test');
-```
-
-Если push не пришёл:
-
-```bash
-docker compose exec backend tail -20 storage/logs/laravel.log      # ошибки Bot API
-docker compose exec backend php artisan queue:work --once          # если доставка в очереди
-```
-
-### Напоминания по расписанию
-
-Контейнер `scheduler` каждую минуту вызывает `schedule:run`: команды
-`meetings:send-reminders` / `meetings:send-notifications` шлют напоминания о ближайших
-встречах (по `reminder_minutes`) — in-app + в MAX тем, кто привязан.
-`notifications:cleanup` чистит старые, `analytics:daily` считает статистику.
-
-Вебхук для ответов боту (опционально):
-
-```bash
-curl -X POST "$MAX_API_URL/setWebhook?access_token=$MAX_BOT_TOKEN" \
-  -d '{"url":"https://<домен>/api/max/webhook"}'
-```
+**Текущая интеграция MAX отправляет исходящие уведомления.** Приём команд через webhook/long polling в BCS не реализован. Не используйте устаревшие инструкции с `@masterbot`, `maxapi.ru`, `platform-api.max.ru` или `/setWebhook`.
 
 `MESSENGER=none` полностью выключает внешний канал (in-app остаётся).
 
@@ -348,7 +281,7 @@ curl -X POST "$MAX_API_URL/setWebhook?access_token=$MAX_BOT_TOKEN" \
 | `DB_ROOT_PASSWORD` | root-пароль MySQL | `openssl rand -base64 24` |
 | `REDIS_PASSWORD` | пароль Redis | `openssl rand -base64 24` |
 | `APP_KEY` | ключ шифрования Laravel | `docker compose exec backend php artisan key:generate --show` |
-| `MAX_BOT_TOKEN` | токен бота MAX | выдать у @masterbot |
+| `MAX_BOT_TOKEN` | токен бота MAX | получить в MAX для бизнеса → «Чат-боты» → настройки бота |
 
 ### Что уже сделано
 
