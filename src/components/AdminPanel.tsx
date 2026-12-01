@@ -622,19 +622,26 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       // Список пользователей загружается строго: HTTP-ошибка не превращается в [] при
       // ошибке запроса — проверяем ответ сервера отдельно, чтобы админка не
       // выглядела «пустой» без объяснений.
-      const [usersData, meetingsData, statsData] = await Promise.all([
-        getAllUsersForAdmin(),
-        getAllMeetingsForAdmin().catch(() => getMeetings()),
-        getAdminPanelStats(user.role),
-      ]);
-      if (usersData.length === 0 && meetingsData.length === 0 && !statsData) {
-        setError(
-          "Не удалось загрузить данные с сервера. Проверьте, что backend запущен и у вашей роли есть доступ к админ-панели."
-        );
-      }
+      // Список пользователей — критичные данные этой вкладки. Загружаем его
+      // отдельно, чтобы отказ необязательной статистики (например, 403 для
+      // модератора на admin-only endpoint) не оставлял всю админку пустой.
+      const usersData = await getAllUsersForAdmin();
       setUsers(usersData);
+
+      const [meetingsData, statsData] = await Promise.all([
+        getAllMeetingsForAdmin().catch(() => getMeetings()),
+        getAdminPanelStats(user.role).catch((statsError) => {
+          console.warn("Admin statistics are unavailable:", statsError);
+          return null;
+        }),
+      ]);
       setMeetings(meetingsData);
       setApiStats(statsData);
+      if (usersData.length === 0) {
+        setError(
+          "Сервер вернул пустой список пользователей. Проверьте подключение к рабочей базе данных и ответ GET /api/admin/users."
+        );
+      }
     } catch (error: any) {
       console.error("Error loading data:", error);
       setError(
