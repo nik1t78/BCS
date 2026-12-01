@@ -115,31 +115,30 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           <div className="mb-6">
             <p className="text-center text-sm font-semibold text-gray-700">Авторизация сотрудника</p>
           </div>
-          <div className="mb-4 flex items-center justify-center gap-2 text-sm">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setError("");
-              }}
-              className={`rounded-lg px-3 py-2 font-medium ${
-                mode === "login" ? "bg-blue-100 text-blue-700" : "text-gray-500 hover:bg-gray-100"
-              }`}
-            >
-              Войти
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("register");
-                setError("");
-              }}
-              className={`rounded-lg px-3 py-2 font-medium ${
-                mode === "register" ? "bg-blue-100 text-blue-700" : "text-gray-500 hover:bg-gray-100"
-              }`}
-            >
-              Зарегистрироваться
-            </button>
+          <div className="mb-4 flex items-center justify-center text-sm">
+            {mode === "login" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("register");
+                  setError("");
+                }}
+                className="rounded-lg px-3 py-2 font-medium text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+              >
+                Зарегистрироваться
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("login");
+                  setError("");
+                }}
+                className="rounded-lg px-3 py-2 font-medium text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+              >
+                Уже есть учётная запись? Войти
+              </button>
+            )}
           </div>
           {mode === "register" && (
             <p className="mb-4 text-center text-sm text-gray-500">
