@@ -2,7 +2,7 @@
 
 Дата среза: 2026-12-01 (UTC+03:00)  
 Каноническая ветка: `main`  
-Текущий коммит `main` на момент обновления: `145f7631279d3328ae3788a75d641dc36aa677c4`
+Текущий коммит `main` на момент обновления: `6be77b807a9f8a0c9461cf7dcf06e1d26e38f363`
 
 ## Оценка готовности
 
@@ -31,13 +31,14 @@
 - PR [#211 — сохранение корпоративной сессии SaluteJazz](https://github.com/nik1t78/BCS/pull/211) объединён в `main`: Playwright использует отдельный постоянный профиль Chromium; проверка безопасного URL входа и копирование `auth_config.py` в образ включены в CI.
 - PR [#232 — выбор источника конференции и Яндекс Телемост](https://github.com/nik1t78/BCS/pull/232) объединён в `main` коммитом `145f7631279d3328ae3788a75d641dc36aa677c4`. Добавлен выбор SaluteJazz / Яндекс Телемост / собственной ссылки в основной форме создания ВКС и уточнена инструкция настройки OAuth. Все 6 CI job прошли (run [46640240977](https://github.com/nik1t78/BCS/actions/runs/46640240977)).
 - PR [#233 — проверенная резервная копия до Windows-миграций](https://github.com/nik1t78/BCS/pull/233) объединён в `main` коммитом `a5201a614b2d14424208482de304391fd9eab828`. Startup script создаёт архив, проверяет SHA-256/gzip/SQL footer и только затем запускает миграции; при ошибке миграции останавливаются. Все 6 CI job прошли (run [46641803065](https://github.com/nik1t78/BCS/actions/runs/46641803065)).
+- PR [#234 — SaluteJazz, проверка ссылок, MAX и инструкция подключения интеграций](https://github.com/nik1t78/BCS/pull/234) объединён в `main` коммитом `6be77b807a9f8a0c9461cf7dcf06e1d26e38f363`. Backend передаёт боту дату и время начала встречи; время нормализуется, ссылки SaluteJazz проверяются по точному HTTPS-хосту и пути, Windows startup требует полного набора секретов до запуска браузерного бота. Исправлены устаревшие настройки MAX, добавлено руководство [подключения SaluteJazz, MAX и Яндекс Телемоста](BOTS-CONNECTION-RU.md). Все 6 CI job прошли (run [46645218008](https://github.com/nik1t78/BCS/actions/runs/46645218008)).
 - Реальный API smoke test выполняет два параллельных POST-запроса к изолированному Docker/MySQL окружению: разные залы — оба запроса получают HTTP 201; один зал и пересекающееся время — один запрос получает HTTP 201, второй HTTP 422.
 - Тест использует временную CI-базу. Production DB, локальные volumes и пользовательский `.env` не затрагиваются.
 - CI последнего коммита `main` до PR #232: [run 46639977104](https://github.com/nik1t78/BCS/actions/runs/46639977104). Post-merge CI нового `main` проверяется отдельно: [run 46640691615](https://github.com/nik1t78/BCS/actions/runs/46640691615).
 
 ## Что подтверждено CI
 
-В PR #232 все 6 job завершились с `success` (run [46640240977](https://github.com/nik1t78/BCS/actions/runs/46640240977)): Backend, Frontend, Nginx, Docker full-stack runtime smoke, PowerShell и синтаксис/entrypoint VKS bot. Post-merge workflow `main` после коммита `145f7631279d3328ae3788a75d641dc36aa677c4` ещё ожидает результата (run [46640691615](https://github.com/nik1t78/BCS/actions/runs/46640691615)). В CI проверены:
+В PR #234 все 6 job завершились с `success` (run [46645218008](https://github.com/nik1t78/BCS/actions/runs/46645218008)): Backend, Frontend, Nginx, Docker full-stack runtime smoke, PowerShell и контейнер VKS bot. В CI дополнительно проверены передачa даты/времени Laravel → SaluteJazz, нормализация времени, доверенные URL комнат и запуск бота только с полным набором секретов. Post-merge workflow `main` для коммита `6be77b807a9f8a0c9461cf7dcf06e1d26e38f363` запускается отдельно. В CI проверены:
 
 - Backend (Laravel): синтаксис PHP, аудит Composer, тесты, политики бронирования, обслуживания, посещаемости, готовности, передачи организатора и листа ожидания, backup verification, bootstrap администратора.
 - Frontend (Vite + TypeScript): ESLint, Prettier, TypeScript, performance smoke и production build.
@@ -57,10 +58,10 @@ CI подтверждает код и изолированный runtime. Он �
 - Чек-лист готовности конференции; отсутствие ссылки SaluteJazz показывается как предупреждение, а не как фиктивная ссылка.
 - Обслуживание оборудования и переговорных, блокировка неисправного зала, посещаемость, опоздания/no-show, передача организатора и лист ожидания с альтернативным временем.
 - Очередь Laravel, уведомления и планировщик.
-- Playwright-бот SaluteJazz с постоянным Chromium-профилем в отдельном Docker volume; фиктивная ссылка при неуспехе не создаётся.
+- Playwright-бот SaluteJazz с постоянным Chromium-профилем в отдельном Docker volume; backend передаёт выбранные дату и время, ссылка принимается только с доверенного HTTPS-хоста; фиктивная ссылка при неуспехе не создаётся.
 - Защищённое первоначальное создание администратора; демонстрационные учётные записи предназначены только для development/test.
 - Ежедневные/недельные резервные копии, проверка архивов и возможность настройки копирования на отдельное хранилище.
-- Интеграционные контракты Яндекс Телемост и MAX, проверяемые в CI.
+- Интеграционные контракты Яндекс Телемост и MAX, проверяемые в CI; MAX отправляет исходящие уведомления через актуальный Bot API endpoint. Приём команд MAX через webhook/long polling в BCS не реализован.
 
 ## Дополнительный незакрытый дефект интерфейса
 
@@ -90,5 +91,6 @@ PR [#192](https://github.com/nik1t78/BCS/pull/192) закрыт как supersede
 - [Инструкция запуска и эксплуатации](START-AND-OPERATIONS-RU.md)
 - [Чек-лист перед релизом](RELEASE-VERIFICATION-CHECKLIST-RU.md)
 - [Безопасное создание первого администратора](PRODUCTION-ADMIN-BOOTSTRAP-RU.md)
+- [Подключение ботов и видеосервисов: SaluteJazz, MAX, Яндекс Телемост](BOTS-CONNECTION-RU.md)
 - [Авторизация SaluteJazz](SALUTEJAZZ-BOT-AUTH-RU.md)
 - [Release blockers issue #203](https://github.com/nik1t78/BCS/issues/203)
