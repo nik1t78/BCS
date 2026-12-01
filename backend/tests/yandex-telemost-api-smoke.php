@@ -35,7 +35,10 @@ Http::fake(function (Request $request) use (&$captured, &$requestCount) {
         ];
         return Http::response(['id' => 'ci-meeting-123', 'join_url' => 'https://telemost.yandex.ru/j/ci-meeting-123'], 201);
     }
-    return Http::response(['id' => 'bad', 'join_url' => 'https://attacker.example/j/bad'], 201);
+    if ($requestCount === 2) {
+        return Http::response(['id' => 'bad', 'join_url' => 'https://attacker.example/j/bad'], 201);
+    }
+    return Http::response(['message' => 'Forbidden'], 403);
 });
 $result = (new YandexTelemostClient())->create('Тестовая ВКС');
 assertTelemost(!empty($result['ok']), 'successful API response creates a Telemost result');
@@ -53,6 +56,11 @@ assertTelemost(
 );
 $invalid = (new YandexTelemostClient())->create('Invalid link fixture');
 assertTelemost(empty($invalid['ok']), 'untrusted join URL host is rejected');
+$forbidden = (new YandexTelemostClient())->create('Forbidden fixture');
+assertTelemost(
+    empty($forbidden['ok']) && str_contains((string) ($forbidden['error'] ?? ''), 'OAuth scope'),
+    '403 response gives actionable OAuth permission guidance'
+);
 config(['services.yandex_telemost.token' => '']);
 $missingToken = (new YandexTelemostClient())->create('Missing token fixture');
 assertTelemost(empty($missingToken['ok']), 'missing OAuth token never triggers an unauthenticated request');
