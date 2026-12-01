@@ -412,9 +412,21 @@ export default function Schedule({ user, onNavigate, onPickSlot }: ScheduleProps
                       <i className="fas fa-user mr-2 text-green-500"></i>Организатор:{" "}
                       {canSee ? getUserName(selectedMeeting.organizerId) : "—"}
                     </p>
-                    {canSee && selectedMeeting.requiresSupport && (
-                      <p className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-3 py-2 text-amber-800 dark:text-amber-200">
-                        <i className="fas fa-headset mr-2" aria-hidden="true"></i>Требуется техническое сопровождение
+                    {canSee && (
+                      <p
+                        className={`rounded-lg border px-3 py-2 ${
+                          selectedMeeting.requiresSupport
+                            ? "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200"
+                            : "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
+                        }`}
+                      >
+                        <i
+                          className={`fas ${selectedMeeting.requiresSupport ? "fa-headset" : "fa-check-circle"} mr-2`}
+                          aria-hidden="true"
+                        ></i>
+                        {selectedMeeting.requiresSupport
+                          ? "Требуется техническое сопровождение"
+                          : "Техническое сопровождение не требуется"}
                       </p>
                     )}
 

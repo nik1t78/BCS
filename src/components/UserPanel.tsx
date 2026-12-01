@@ -422,7 +422,13 @@ function CreateMeetingForm({
         </div>
 
         <div className="md:col-span-2">
-          <label className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40">
+          <label
+            className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+              formData.requiresSupport
+                ? "border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20"
+                : "border-emerald-200 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-900/10"
+            }`}
+          >
             <input
               type="checkbox"
               checked={Boolean(formData.requiresSupport)}
@@ -434,7 +440,9 @@ function CreateMeetingForm({
                 Требуется сопровождение
               </span>
               <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Отметьте, если для подготовки или проведения ВКС нужна техническая помощь.
+                {formData.requiresSupport
+                  ? "Да — требуется техническая помощь при подготовке или проведении ВКС."
+                  : "Нет — техническое сопровождение не требуется."}
               </span>
             </span>
           </label>
@@ -1751,7 +1759,13 @@ export default function UserPanel({
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                    <label
+                      className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                        formData.requiresSupport
+                          ? "border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20"
+                          : "border-emerald-200 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-900/10"
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={Boolean(formData.requiresSupport)}
@@ -1763,7 +1777,9 @@ export default function UserPanel({
                           Требуется сопровождение
                         </span>
                         <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          Отметьте, если для подготовки или проведения ВКС нужна техническая помощь.
+                          {formData.requiresSupport
+                            ? "Да — требуется техническая помощь при подготовке или проведении ВКС."
+                            : "Нет — техническое сопровождение не требуется."}
                         </span>
                       </span>
                     </label>

@@ -383,7 +383,18 @@ export default function OutlookCalendar({
                           title={`${m.startTime}–${m.endTime} ${displayTitle ? displayTitle(m) : m.title}`}
                           className={`rounded px-1.5 py-0.5 text-[11px] leading-tight truncate cursor-pointer ${c} border-l-2 ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`}
                         >
-                          <span className="font-medium">{m.startTime}</span> {displayTitle ? displayTitle(m) : m.title}
+                          <span className="font-medium">{m.startTime}</span> {displayTitle ? displayTitle(m) : m.title}{" "}
+                          <i
+                            className={`fas ${
+                              m.requiresSupport ? "fa-headset text-amber-600" : "fa-check-circle text-emerald-600"
+                            } ml-1`}
+                            title={
+                              m.requiresSupport
+                                ? "Требуется техническое сопровождение"
+                                : "Техническое сопровождение не требуется"
+                            }
+                            aria-label={m.requiresSupport ? "Требуется сопровождение" : "Без сопровождения"}
+                          />
                         </div>
                       );
                     })}
@@ -574,7 +585,20 @@ export default function OutlookCalendar({
                           width: `calc(${widthPct}% - 4px)`,
                         }}
                       >
-                        <p className="font-semibold truncate">{displayTitle ? displayTitle(m) : m.title}</p>
+                        <p className="font-semibold truncate">
+                          {displayTitle ? displayTitle(m) : m.title}{" "}
+                          <i
+                            className={`fas ${
+                              m.requiresSupport ? "fa-headset text-amber-600" : "fa-check-circle text-emerald-600"
+                            }`}
+                            title={
+                              m.requiresSupport
+                                ? "Требуется техническое сопровождение"
+                                : "Техническое сопровождение не требуется"
+                            }
+                            aria-label={m.requiresSupport ? "Требуется сопровождение" : "Без сопровождения"}
+                          />
+                        </p>
                         {!compact && (
                           <p className="truncate opacity-80">
                             {m.startTime}–{m.endTime}
