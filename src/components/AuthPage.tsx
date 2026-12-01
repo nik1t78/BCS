@@ -134,7 +134,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   setMode("login");
                   setError("");
                 }}
-                className="rounded-lg px-3 py-2 font-medium text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-blue-700 transition-all duration-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 Уже есть учётная запись? Войти
               </button>
