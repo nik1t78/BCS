@@ -218,6 +218,9 @@ jobs:
       - name: Run SaluteJazz URL trust-boundary smoke tests
         run: php tests/vks-bot-link-policy-smoke.php
 
+      - name: Run Laravel-to-SaluteJazz date/time payload smoke tests
+        run: php tests/vks-bot-client-payload-smoke.php
+
       - name: Run VKS autopilot backlog regression smoke tests
         run: php tests/vks-autopilot-policy-smoke.php
 
