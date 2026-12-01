@@ -73,6 +73,9 @@ echo "Exporting Laravel public assets and applying migrations to the disposable 
 docker compose run --rm backend-assets
 docker compose run --rm backend php artisan migrate --force --no-interaction
 
+echo "Running real concurrent authenticated API booking requests against disposable MySQL..."
+bash scripts/room-reservation-api-concurrency-smoke.sh
+
 echo "Starting Nginx, queue worker and scheduler..."
 docker compose up -d nginx queue scheduler
 wait_healthy nginx 120
