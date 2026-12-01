@@ -26,14 +26,6 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
-      - name: Capture canonical Prettier output for AuthPage
-        run: |
-          npx prettier --write src/components/AuthPage.tsx
-          echo AUTH_PAGE_BASE64_BEGIN
-          base64 -w0 src/components/AuthPage.tsx
-          echo
-          echo AUTH_PAGE_BASE64_END
-
       - name: Format check (Prettier)
         run: npm run format:check --if-present
 
