@@ -215,6 +215,9 @@ jobs:
       - name: Run failed job summary redaction smoke tests
         run: php tests/failed-job-policy-smoke.php
 
+      - name: Run SaluteJazz URL trust-boundary smoke tests
+        run: php tests/vks-bot-link-policy-smoke.php
+
       - name: Run VKS autopilot backlog regression smoke tests
         run: php tests/vks-autopilot-policy-smoke.php
 
