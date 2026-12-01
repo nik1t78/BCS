@@ -152,8 +152,8 @@ export default function Profile({ user, onUpdate }: ProfileProps) {
     setPasswordError("");
     setPasswordSuccess("");
 
-    if (passwordData.newPassword.length < 6) {
-      setPasswordError("Пароль должен быть не менее 6 символов");
+    if (passwordData.newPassword.length < 8) {
+      setPasswordError("Пароль должен быть не менее 8 символов");
       return;
     }
 
