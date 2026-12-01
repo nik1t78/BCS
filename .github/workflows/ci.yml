@@ -105,6 +105,9 @@ jobs:
       - name: Verify permanent meeting link route
         run: php artisan route:list --name=meetings.permanent-link
 
+      - name: Verify public TV screen routes
+        run: php artisan route:list --path=tv
+
       - name: Run security hardening smoke tests
         run: php tests/security-hardening-smoke.php
 
