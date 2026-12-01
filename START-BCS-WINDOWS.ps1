@@ -61,30 +61,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Резервная копия не созда�
 $backupNameOutput = docker compose exec -T backend sh -lc 'backup="$(ls -1t storage/app/backups/backup-*.sql.gz 2>/dev/null | head -n 1)"; test -n "$backup"; basename "$backup"'
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось определить созданную резервную копию. Миграции остановлены.' }
 $backupName = ([string]($backupNameOutput | Out-String)).Trim()
-if ($backupName -notmatch '^backup-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.sql\.gz
-docker compose exec -T backend php artisan migrate --force
-if ($LASTEXITCODE -ne 0) { throw 'Миграции не выполнены. Данные БД не удалялись; проверьте логи backend/mysql.' }
-docker compose exec -T backend php artisan storage:link --force
-if ($LASTEXITCODE -ne 0) { Write-Warning 'Не удалось создать storage:link. Проверьте права/логи backend.' }
-
-# Запускаем браузерный бот только при явном включении и наличии токена.
-$envLines = Get-Content $EnvPath
-$botExpected = ($envLines | Where-Object { $_ -match '^VKSBOT_EXPECTED\s*=\s*true\s*$' } | Select-Object -First 1)
-$botToken = ($envLines | Where-Object { $_ -match '^BOT_TOKENS\s*=\s*\S+' } | Select-Object -First 1)
-if ($botExpected -and $botToken) {
-    docker compose --profile bot up -d vks-bot
-    if ($LASTEXITCODE -ne 0) { Write-Warning 'Основная система запущена, но VKS-бот не стартовал. Проверьте docker compose logs vks-bot.' }
-}
-
-Write-Host ''
-Write-Host 'Сервисы BCS запущены. Состояние:' -ForegroundColor Green
-docker compose ps
-$siteLine = $envLines | Where-Object { $_ -match '^SITE_IP=' } | Select-Object -First 1
-$siteIp = if ($siteLine) { ($siteLine -split '=', 2)[1].Trim() } else { 'localhost' }
-Write-Host "Откройте в браузере: http://$siteIp/" -ForegroundColor Green
-Write-Host 'Если адрес SITE_IP отличается от адреса сервера, измените SITE_IP в .env и повторите запуск.' -ForegroundColor Yellow
-Write-Host 'Не выполняйте docker compose down -v: это может удалить данные.' -ForegroundColor Yellow
-) { throw 'Имя резервной копии не прошло проверку. Миграции остановлены.' }
+if ($backupName -notmatch '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]sql[.]gz$') { throw 'Имя резервной копии не прошло проверку. Миграции остановлены.' }
 
 docker compose exec -T backend php artisan db:backup:verify $backupName
 if ($LASTEXITCODE -ne 0) { throw 'Проверка резервной копии не пройдена. Миграции остановлены.' }
