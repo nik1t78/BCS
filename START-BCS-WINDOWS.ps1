@@ -74,19 +74,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Миграции не выполнены. Да
 docker compose exec -T backend php artisan storage:link --force
 if ($LASTEXITCODE -ne 0) { Write-Warning 'Не удалось создать storage:link. Проверьте права/логи backend.' }
 
-# Запускаем браузерный бот только при явном включении и наличии токена.
+# Запускаем браузерный бот только при явном включении и наличии всех секретов.
 $envLines = Get-Content $EnvPath
-$botExpected = ($envLines | Where-Object { $_ -match '^VKSBOT_EXPECTED\s*=\s*true\s*
-
-Write-Host ''
-Write-Host 'Сервисы BCS запущены. Состояние:' -ForegroundColor Green
-docker compose ps
-$siteLine = $envLines | Where-Object { $_ -match '^SITE_IP=' } | Select-Object -First 1
-$siteIp = if ($siteLine) { ($siteLine -split '=', 2)[1].Trim() } else { 'localhost' }
-Write-Host "Откройте в браузере: http://$siteIp/" -ForegroundColor Green
-Write-Host 'Если адрес SITE_IP отличается от адреса сервера, измените SITE_IP в .env и повторите запуск.' -ForegroundColor Yellow
-Write-Host 'Не выполняйте docker compose down -v: это может удалить данные.' -ForegroundColor Yellow
- } | Select-Object -First 1)
+$botExpected = ($envLines | Where-Object { $_ -match '^VKSBOT_EXPECTED\s*=\s*true\s*$' } | Select-Object -First 1)
 $botToken = ($envLines | Where-Object { $_ -match '^BOT_TOKENS\s*=\s*\S+' } | Select-Object -First 1)
 $saluteEmail = ($envLines | Where-Object { $_ -match '^SALUTEJAZZ_EMAIL\s*=\s*\S+' } | Select-Object -First 1)
 $salutePassword = ($envLines | Where-Object { $_ -match '^SALUTEJAZZ_PASSWORD\s*=\s*\S+' } | Select-Object -First 1)
