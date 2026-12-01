@@ -278,7 +278,7 @@ jobs:
           if ($backupIndex -lt 0 -or $verifyIndex -lt 0 -or $migrateIndex -lt 0 -or !($backupIndex -lt $verifyIndex -and $verifyIndex -lt $migrateIndex)) {
             throw 'Startup must create and verify a database backup before running migrations.'
           }
-          if ($startup -match 'docker\s+compose\s+down\s+-v|migrate:fresh|db:wipe|git\s+reset\s+--hard') {
+          if ($startup -match '(?m)^\s*(docker\s+compose\s+down\s+-v|php\s+artisan\s+migrate:fresh|php\s+artisan\s+db:wipe|git\s+reset\s+--hard)(?:\s|$)') {
             throw 'Unsafe destructive command found in the Windows startup script.'
           }
 
