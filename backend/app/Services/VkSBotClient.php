@@ -103,7 +103,7 @@ class VkSBotClient
             ? (string) $data['link']
             : null;
 
-        if ($link === null || !str_starts_with($link, 'https://salutejazz.ru/calls/')) {
+        if ($link === null || !self::isTrustedLink($link)) {
             return ['ok' => false, 'error' => 'бот не вернул ссылку', 'detail' => mb_substr(json_encode($data, JSON_UNESCAPED_UNICODE) ?: '', 0, 300)];
         }
 
@@ -117,6 +117,25 @@ class VkSBotClient
     }
 
     /**
+     * Accept only canonical HTTPS SaluteJazz room URLs. This also prevents the
+     * autopilot health check from requesting arbitrary user-supplied hosts.
+     */
+    public static function isTrustedLink(string $link): bool
+    {
+        $parts = parse_url(trim($link));
+        if (!is_array($parts)) {
+            return false;
+        }
+
+        return strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+            && strtolower((string) ($parts['host'] ?? '')) === 'salutejazz.ru'
+            && !isset($parts['user'])
+            && !isset($parts['pass'])
+            && in_array($parts['port'] ?? null, [null, 443], true)
+            && preg_match('~^/calls/[A-Za-z0-9_-]+$~D', (string) ($parts['path'] ?? '')) === 1;
+    }
+
+    /**
      * Проверка «живости» ссылки ВКС (пункт 2 плана): GET на salutejazz.ru.
      * Комната ещё не создана платформой → 404/5xx или редирект на /calls/create.
      * Страница входа в несозданную комнату тоже может отдавать 200 (SPA),
@@ -124,6 +143,10 @@ class VkSBotClient
      */
     public static function isLinkAlive(string $link): bool
     {
+        if (!self::isTrustedLink($link)) {
+            return false;
+        }
+
         try {
             $response = Http::timeout(10)->withHeaders(['User-Agent' => 'Mozilla/5.0'])->get($link);
             if (!$response->successful()) {
