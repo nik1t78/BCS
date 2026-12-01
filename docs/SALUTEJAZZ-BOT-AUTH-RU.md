@@ -2,7 +2,14 @@
 
 Бот использует Playwright и выполняет вход только если форма авторизации обнаружена или задан `SALUTEJAZZ_LOGIN_URL`.
 
-## Настройка
+## Куда вводить логины и пароли
+
+Откройте **корневой файл** `D:\\server\\BCS\\.env` на компьютере, где работает Docker Compose. Это файл рядом с `docker-compose.yml`, а не `backend/.env`, не форма сайта и не GitHub. Если файла нет, создайте его из `.env.example` и сохраните существующие настройки базы данных, APP_KEY и Redis.
+
+- Для **SaluteJazz**: `SALUTEJAZZ_EMAIL` и `SALUTEJAZZ_PASSWORD` — рабочая учётная запись SaluteJazz/корпоративного SSO.
+- Для связи backend с ботом: `BOT_TOKENS` — один длинный случайный секрет, одинаковый в backend и контейнере бота.
+- Для **Яндекс Телемоста**: нужен OAuth-токен Яндекс 360, это не пароль от SaluteJazz.
+- Для **MAX**: `MAX_BOT_TOKEN` — токен MAX-бота.
 
 В локальном корневом `.env` (не в GitHub) задайте:
 
@@ -26,7 +33,7 @@ docker compose ps vks-bot
 docker compose logs --tail=100 vks-bot
 ```
 
-Бот доступен backend внутри Docker-сети как `http://vks-bot:8090`; наружу порт не публикуется. В Laravel должны быть заданы `VKSBOT_EXPECTED=true`, `VKSBOT_AUTO=true` и тот же `BOT_TOKENS`.
+Бот доступен backend внутри Docker-сети как `http://vks-bot:8090`; наружу порт не публикуется. В Laravel должны быть заданы `VKSBOT_EXPECTED=true`, `VKSBOT_AUTO=true` и тот же `BOT_TOKENS`. В `docker-compose.yml` значение `VKSBOT_EXPECTED` по умолчанию выключено, поэтому обязательно явно задайте `true` в корневом `.env` и пересоздайте backend, queue и scheduler после изменения.
 
 ## Сохранение корпоративной сессии
 

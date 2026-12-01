@@ -1875,6 +1875,35 @@ export default function UserPanel({
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Источник ссылки / платформа ВКС
+                    </label>
+                    <select
+                      value={formData.vksProvider ?? "salutejazz"}
+                      disabled={!!editingMeeting}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          vksProvider: e.target.value as Meeting["vksProvider"],
+                          link: e.target.value === "manual" ? formData.link : "",
+                        })
+                      }
+                      className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500 disabled:opacity-60"
+                    >
+                      <option value="salutejazz">SaluteJazz — создать автоматически ботом</option>
+                      <option value="yandex_telemost">Яндекс Телемост — через OAuth-интеграцию</option>
+                      <option value="manual">Своя ссылка — вставить вручную</option>
+                    </select>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      {formData.vksProvider === "salutejazz"
+                        ? "Источник: SaluteJazz. При включённом боте ссылка создаётся после сохранения в фоновой очереди."
+                        : formData.vksProvider === "yandex_telemost"
+                          ? "Источник: Яндекс Телемост. Автоматическое создание доступно только после настройки OAuth-токена администратором."
+                          : "Источник: вручную. Вставьте готовую ссылку в поле ниже."}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Ссылка ВКС
                     </label>
                     <div className="flex gap-2 flex-wrap">
