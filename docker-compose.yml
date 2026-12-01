@@ -343,7 +343,6 @@ services:
       VKSBOT_PROFILE_DIR: "/var/lib/vks-bot/profile"
       VKSBOT_CONCURRENCY: "1"
       VKSBOT_QUEUE_LIMIT: "${VKSBOT_QUEUE_LIMIT:-20}"
-      VKSBOT_ENGINE: "${VKSBOT_ENGINE:-playwright}"
       # Оптимизированный Playwright: повторное использование Chromium,
       # ожидание DOM вместо полной загрузки всех ресурсов.
       VKSBOT_TIMEOUT: "${VKSBOT_TIMEOUT:-90}"

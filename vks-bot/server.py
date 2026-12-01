@@ -3,10 +3,9 @@
 
 Запуск:  uvicorn server:app --host 0.0.0.0 --port 8090   (или python server.py)
 
-Основной движок — Playwright (bot_pw.VkxBotPlaywright): корпоративная авторизация
-SaluteJazz, persistent Chromium-профиль и сохранение SSO cookies.
-Старый Selenium-движок можно выбрать через VKSBOT_ENGINE=selenium только для
-обратной совместимости; для корпоративного SSO используйте Playwright.
+Единственный поддерживаемый движок — Playwright (bot_pw.VkxBotPlaywright):
+корпоративная авторизация SaluteJazz, persistent Chromium-профиль и сохранение SSO cookies.
+Старый Selenium-движок удалён: он не поддерживал корпоративный SSO и больше не используется.
 
 Эндпоинты:
   GET  /health           -> {"ok": true}
@@ -41,14 +40,13 @@ from pydantic import BaseModel, Field
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [vks-bot-server] %(message)s")
 log = logging.getLogger("vks-bot-server")
 
-ENGINE = os.getenv("VKSBOT_ENGINE", "playwright").strip().lower()
-if ENGINE == "selenium":
-    from bot import VkxBot as _BotImpl
-    log.info("Движок VKS-бота: Selenium (bot.py)")
-else:
-    from bot_pw import VkxBotPlaywright as _BotImpl
-    ENGINE = "playwright"
-    log.info("Движок VKS-бота: Playwright (bot_pw.py)")
+from bot_pw import VkxBotPlaywright as _BotImpl
+
+ENGINE = "playwright"
+legacy_engine = os.getenv("VKSBOT_ENGINE", "").strip().lower()
+if legacy_engine and legacy_engine != "playwright":
+    log.warning("VKSBOT_ENGINE=%s больше не поддерживается; используется Playwright", legacy_engine)
+log.info("Движок VKS-бота: Playwright (bot_pw.py)")
 
 app = FastAPI(title=f"VKS Bot ({ENGINE})", version="1.1")
 # Один worker владеет единственным persistent Chromium-профилем.

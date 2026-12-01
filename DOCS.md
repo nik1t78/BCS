@@ -809,7 +809,7 @@ BCS/
 ├── docker-compose.yml       # nginx, php-fpm, mysql, redis, queue, scheduler, frontend-build, vks-bot
 │                            # (все сервисы с лимитами RAM/CPU; см. README «Оптимизация Docker»)
 ├── docker-compose.override.example.yml  # шаблон жёстких лимитов под конкретный сервер
-├── vks-bot/                 # Python+Selenium бот автосоздания ссылок salutejazz.ru
+├── vks-bot/                 # Python+Playwright бот с корпоративным входом SaluteJazz
 ├── .github/workflows/ci.yml # CI: lint → format → typecheck → build (+ backend tests)
 └── DOCS.md                  # эта документация
 ```
