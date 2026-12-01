@@ -635,9 +635,12 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       setUsers(usersData);
       setMeetings(meetingsData);
       setApiStats(statsData);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error loading data:", error);
-      setError("Ошибка загрузки данных админ-панели");
+      setError(
+        error?.message ||
+          "Не удалось загрузить пользователей. Проверьте авторизацию администратора и доступность API /admin/users."
+      );
     } finally {
       setLoading(false);
     }
@@ -1041,7 +1044,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         <div className="space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-3">
             <div className="flex items-center gap-3 flex-wrap">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Всего: {filteredUsers.length} пользователей</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Показано: {filteredUsers.length} из {users.length} пользователей
+              </p>
               <button
                 onClick={refreshUsers}
                 disabled={usersRefreshing}
@@ -1213,6 +1218,15 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                  {filteredUsers.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                        {users.length === 0
+                          ? "Пользователи не получены из базы. Нажмите «Обновить список»; если список останется пустым, проверьте ответ API /admin/users и подключённую базу данных."
+                          : "По заданным фильтрам пользователи не найдены. Очистите поиск или выберите «Все роли» и «Все статусы»."}
+                      </td>
+                    </tr>
+                  )}
                   {filteredUsers.map((u) => (
                     <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                       <td className="px-4 py-3">
