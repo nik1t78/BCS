@@ -57,8 +57,8 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
       setError("Заполните все обязательные поля");
       return;
     }
-    if (password.length < 12) {
-      setError("Пароль должен быть не менее 12 символов");
+    if (password.length < 8) {
+      setError("Пароль должен быть не менее 8 символов");
       return;
     }
     // Проверка ФИО: только буквы, пробелы и дефисы (кириллица/латиница), минимум два слова
@@ -178,6 +178,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   <input
                     type={showPassword ? "text" : "password"}
                     required
+                    minLength={8}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
@@ -227,7 +228,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-12 text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 hover:border-blue-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
-                    placeholder="Минимум 12 символов: буквы и цифры"
+                    placeholder="Минимум 8 символов: буквы и цифры"
                   />
                   <EyeToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
                 </div>
