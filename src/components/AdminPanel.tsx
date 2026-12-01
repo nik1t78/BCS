@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { User, Meeting } from "../types";
 import { authAPI, downloadBlob, adminLoadAPI, roomsAPI } from "../api/client";
 import { serverTodayKey as guessServerTodayKey, serverNowDate } from "../api/serverTime";
-import { unwrapList, mapMeeting } from "../store-api";
+import { unwrapList, mapMeeting, mapUser } from "../store-api";
 import { exportToExcel } from "../utils/export";
 import { SortMode, SORT_OPTIONS, sortMeetings } from "../utils/meetingSort";
 import { rescheduleMeeting, checkRescheduleConflicts } from "../store-api";
@@ -34,6 +34,22 @@ import {
 // Админский список всех конференций: обычный GET /meetings доступён только
 // по роли/приватности и на бэкенде пагинируется (50 записей на страницу).
 // Для вкладки «Конференции» грузим все страницы целиком.
+// Полный административный список пользователей. В отличие от getUsers(),
+// эта функция не проглатывает HTTP 403/500: администратор увидит ошибку API,
+// а не пустую таблицу, будто зарегистрированных сотрудников нет.
+async function getAllUsersForAdmin(): Promise<User[]> {
+  const all: User[] = [];
+  let page = 1;
+  for (;;) {
+    const response = await authAPI.rawGet(`/admin/users?per_page=100&page=${page}`);
+    const items = unwrapList(response).map(mapUser).filter((u: any) => u && u.id != null && u.name && u.login) as User[];
+    all.push(...items);
+    const lastPage = Number(response?.last_page ?? response?.meta?.last_page ?? page);
+    if (page >= lastPage || items.length === 0) break;
+    page++;
+  }
+  return all;
+}
 async function getAllMeetingsForAdmin(): Promise<Meeting[]> {
   const all: Meeting[] = [];
   let page = 1;
@@ -345,6 +361,7 @@ function LoadDashboard() {
 
 export default function AdminPanel({ user }: AdminPanelProps) {
   const [users, setUsers] = useState<User[]>([]);
+  const [usersRefreshing, setUsersRefreshing] = useState(false);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [activeTab, setActiveTab] = useState<
     "users" | "meetings" | "rooms" | "stats" | "trash" | "audit" | "botlog" | "status"
@@ -605,7 +622,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       // ошибке запроса — проверяем ответ сервера отдельно, чтобы админка не
       // выглядела «пустой» без объяснений.
       const [usersData, meetingsData, statsData] = await Promise.all([
-        getUsers(),
+        getAllUsersForAdmin(),
         getAllMeetingsForAdmin().catch(() => getMeetings()),
         getAdminPanelStats(user.role),
       ]);
@@ -633,6 +650,32 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       .catch(() => setRoomsCount(undefined));
   };
 
+  // Обновление списка без перезагрузки страницы. Ошибки API показываем
+  // явно, сохраняя последний успешно загруженный список.
+  const refreshUsers = async () => {
+    setUsersRefreshing(true);
+    try {
+      const fresh = await getAllUsersForAdmin();
+      setUsers(fresh);
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message || "Не удалось загрузить зарегистрированных пользователей. Проверьте доступ к /api/admin/users.");
+    } finally {
+      setUsersRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab !== "users") return;
+    const timer = window.setInterval(() => {
+      getAllUsersForAdmin().then(setUsers).catch((e: any) => {
+        setError(e?.message || "Не удалось обновить список пользователей.");
+      });
+    }, 60_000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
+
   // User management
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -657,7 +700,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       }
     }
 
-    setUsers(await getUsers());
+    setUsers(await getAllUsersForAdmin());
     setApiStats(await getAdminPanelStats(user.role));
     setShowUserForm(false);
     setEditingUser(null);
@@ -992,7 +1035,12 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       {activeTab === "users" && (
         <div className="space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-3">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Всего: {filteredUsers.length} пользователей</p>
+            <div className="flex items-center gap-3 flex-wrap">
+              <p className="text-sm text-gray-500 dark:text-gray-400">Всего: {filteredUsers.length} пользователей</p>
+              <button onClick={refreshUsers} disabled={usersRefreshing} className="text-sm px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50">
+                <i className={`fas fa-sync-alt mr-2 ${usersRefreshing ? "fa-spin" : ""}`}></i>Обновить список
+              </button>
+            </div>
             <div className="flex items-center gap-2 flex-wrap">
               <select
                 value={userRoleFilter}
@@ -1139,6 +1187,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                       Пользователь
                     </th>
                     <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                      Дата регистрации
+                    </th>
+                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                       Роль
                     </th>
                     <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
@@ -1171,6 +1222,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                             <p className="text-xs text-gray-500 dark:text-gray-400">@{u.login}</p>
                           </div>
                         </div>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                        {u.createdAt ? new Date(u.createdAt).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }) : "—"}
                       </td>
                       <td className="px-4 py-3">
                         <select
