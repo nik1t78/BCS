@@ -78,6 +78,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   meeting_rescheduled: "Перенос конференции",
   meeting_cancelled: "Отмена конференции",
   meeting_rsvp: "Подтверждение участия",
+  approval_requested: "Запрос на согласование ВКС",
+  approval_reviewed: "Решение по согласованию ВКС",
   equipment_updated: "Изменение оборудования",
   maintenance_request_created: "Заявка на обслуживание",
   maintenance_request_updated: "Изменение заявки на обслуживание",
@@ -1995,6 +1997,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <option value="meeting_rescheduled">Перенос конференции</option>
                 <option value="meeting_cancelled">Отмена конференции</option>
                 <option value="meeting_rsvp">Подтверждение участия</option>
+                <option value="approval_requested">Запрос на согласование ВКС</option>
+                <option value="approval_reviewed">Решение по согласованию ВКС</option>
                 <option value="equipment_updated">Изменение оборудования</option>
                 <option value="maintenance_request_created">Заявка на обслуживание</option>
                 <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>
