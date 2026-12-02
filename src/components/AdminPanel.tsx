@@ -419,6 +419,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [auditPage, setAuditPage] = useState(1);
   const [auditLastPage, setAuditLastPage] = useState(1);
   const [auditAction, setAuditAction] = useState("");
+  const [auditFrom, setAuditFrom] = useState("");
+  const [auditTo, setAuditTo] = useState("");
+  const [auditUserId, setAuditUserId] = useState("");
   const [auditLoading, setAuditLoading] = useState(false);
 
   const loadAuditLogs = async (page = 1, action = auditAction) => {
