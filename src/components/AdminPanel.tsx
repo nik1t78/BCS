@@ -3,7 +3,7 @@ import { User, Meeting } from "../types";
 import { authAPI, downloadBlob, adminLoadAPI, roomsAPI } from "../api/client";
 import { serverTodayKey as guessServerTodayKey, serverNowDate } from "../api/serverTime";
 import { unwrapList, mapMeeting, mapUser } from "../store-api";
-import { exportToExcel } from "../utils/export";
+import { exportToExcel, exportAuditToExcel, printReportPdf } from "../utils/export";
 import { SortMode, SORT_OPTIONS, sortMeetings } from "../utils/meetingSort";
 import { rescheduleMeeting, checkRescheduleConflicts } from "../store-api";
 import RoomsManager from "./RoomsManager";
@@ -80,6 +80,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   meeting_rsvp: "Подтверждение участия",
   approval_requested: "Запрос на согласование ВКС",
   approval_reviewed: "Решение по согласованию ВКС",
+  equipment_created: "Добавление оборудования",
   equipment_updated: "Изменение оборудования",
   maintenance_request_created: "Заявка на обслуживание",
   maintenance_request_updated: "Изменение заявки на обслуживание",
@@ -423,6 +424,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [auditAction, setAuditAction] = useState("");
   const [auditFrom, setAuditFrom] = useState("");
   const [auditTo, setAuditTo] = useState("");
+  const [auditUserId, setAuditUserId] = useState("");
   const [auditLoading, setAuditLoading] = useState(false);
 
   const loadAuditLogs = async (page = 1, action = auditAction) => {
@@ -433,6 +435,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       if (action) params.set("action", action);
       if (auditFrom) params.set("from", auditFrom);
       if (auditTo) params.set("to", auditTo);
+      if (auditUserId) params.set("user_id", auditUserId);
       const response = await authAPI.rawGet(`/admin/audit-logs?${params.toString()}`);
       setAuditLogs(unwrapList(response) as AuditEntry[]);
       setAuditPage(Number(response?.current_page ?? page));
@@ -565,25 +568,98 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     else alert("Не удалось удалить встречу навсегда");
   };
 
+  const auditFilterParams = () => {
+    const params = new URLSearchParams();
+    if (auditAction) params.set("action", auditAction);
+    if (auditFrom) params.set("from", auditFrom);
+    if (auditTo) params.set("to", auditTo);
+    if (auditUserId) params.set("user_id", auditUserId);
+    return params;
+  };
+
+  const loadAllAuditLogs = async (): Promise<AuditEntry[]> => {
+    const all: AuditEntry[] = [];
+    let page = 1;
+    for (;;) {
+      const params = auditFilterParams();
+      params.set("per_page", "200");
+      params.set("page", String(page));
+      const response = await authAPI.rawGet(`/admin/audit-logs?${params.toString()}`);
+      const items = unwrapList(response) as AuditEntry[];
+      all.push(...items);
+      const lastPage = Number(response?.last_page ?? page);
+      if (page >= lastPage || items.length === 0) break;
+      page += 1;
+    }
+    return all;
+  };
+
   const exportAuditCsv = async () => {
     setExporting(true);
     try {
-      const params = new URLSearchParams();
-      if (auditAction) params.set("action", auditAction);
-      if (auditFrom) params.set("from", auditFrom);
-      if (auditTo) params.set("to", auditTo);
-      const blob = await downloadBlob(`/admin/audit-logs/export?${params.toString()}`);
+      const blob = await downloadBlob(`/admin/audit-logs/export?${auditFilterParams().toString()}`);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `vks-zhurnal-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
     } catch (e) {
       console.error("Audit export error:", e);
-      alert("Не удалось экспортировать аудит-лог");
+      alert("Не удалось экспортировать журнал действий");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const exportAuditXlsx = async () => {
+    setExporting(true);
+    try {
+      const logs = await loadAllAuditLogs();
+      await exportAuditToExcel(
+        logs.map((log) => ({
+          ...log,
+          action_label: AUDIT_ACTION_LABELS[log.action] || log.action,
+        }))
+      );
+    } catch (e) {
+      console.error("Audit XLSX export error:", e);
+      alert("Не удалось сформировать Excel-журнал");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const exportAuditPdf = async () => {
+    const popup = window.open("", "_blank", "width=1100,height=800");
+    if (!popup) {
+      alert("Браузер заблокировал окно отчёта. Разрешите всплывающие окна для сайта.");
+      return;
+    }
+    setExporting(true);
+    try {
+      const logs = await loadAllAuditLogs();
+      printReportPdf(
+        "Журнал действий пользователей ВКС",
+        ["Дата и время", "Пользователь", "Действие", "Объект", "Старые значения", "Новые значения", "IP"],
+        logs.map((log) => [
+          new Date(log.created_at).toLocaleString("ru-RU"),
+          log.user?.name ?? "Удалённый пользователь",
+          AUDIT_ACTION_LABELS[log.action] || log.action,
+          log.auditable_type ? `${log.auditable_type} #${log.auditable_id ?? ""}` : "—",
+          JSON.stringify(log.old_values ?? {}),
+          JSON.stringify(log.new_values ?? {}),
+          log.ip_address ?? "—",
+        ]),
+        `Фильтр: ${auditFrom || "начало"} — ${auditTo || "сегодня"}`,
+        popup
+      );
+    } catch (e) {
+      popup.close();
+      console.error("Audit PDF export error:", e);
+      alert("Не удалось сформировать PDF-отчёт");
     } finally {
       setExporting(false);
     }
@@ -1997,6 +2073,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <option value="meeting_rsvp">Подтверждение участия</option>
                 <option value="approval_requested">Запрос на согласование ВКС</option>
                 <option value="approval_reviewed">Решение по согласованию ВКС</option>
+                <option value="equipment_created">Добавление оборудования</option>
                 <option value="equipment_updated">Изменение оборудования</option>
                 <option value="maintenance_request_created">Заявка на обслуживание</option>
                 <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>
@@ -2028,6 +2105,21 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                   className="ml-1 rounded border bg-transparent px-2 py-1.5 dark:border-gray-600"
                 />
               </label>
+              <label className="text-xs text-gray-500">
+                Пользователь
+                <select
+                  value={auditUserId}
+                  onChange={(e) => setAuditUserId(e.target.value)}
+                  className="ml-1 rounded border bg-white px-2 py-1.5 dark:border-gray-600 dark:bg-gray-700"
+                >
+                  <option value="">Все</option>
+                  {users.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button
                 onClick={() => loadAuditLogs(1)}
                 className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white"
@@ -2041,13 +2133,29 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             >
               <i className={`fas fa-sync-alt mr-1 ${auditLoading ? "fa-spin" : ""}`}></i>Обновить
             </button>
-            <button
-              onClick={exportAuditCsv}
-              disabled={exporting}
-              className="px-3 py-1.5 text-sm bg-green-600 hover:bg-green-700 disabled:opacity-50 rounded-lg text-white"
-            >
-              <i className={`fas ${exporting ? "fa-spinner fa-spin" : "fa-file-csv"} mr-1`}></i>Экспорт CSV
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={exportAuditXlsx}
+                disabled={exporting}
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+              >
+                <i className="fas fa-file-excel mr-1"></i>Excel
+              </button>
+              <button
+                onClick={exportAuditPdf}
+                disabled={exporting}
+                className="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+              >
+                <i className="fas fa-file-pdf mr-1"></i>PDF
+              </button>
+              <button
+                onClick={exportAuditCsv}
+                disabled={exporting}
+                className="px-3 py-1.5 text-sm bg-green-600 hover:bg-green-700 disabled:opacity-50 rounded-lg text-white"
+              >
+                <i className={`fas ${exporting ? "fa-spinner fa-spin" : "fa-file-csv"} mr-1`}></i>CSV
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">

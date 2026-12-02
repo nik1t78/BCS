@@ -120,6 +120,9 @@ jobs:
       - name: Run notification access regression smoke tests
         run: php tests/notification-access-smoke.php
 
+      - name: Run audit, notification and export integration smoke tests
+        run: php tests/audit-notification-exports-smoke.php
+
       - name: Run MAX Bot API contract smoke tests
         run: php tests/max-messenger-api-smoke.php
 
