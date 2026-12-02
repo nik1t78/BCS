@@ -18,7 +18,15 @@ class AuditLogController extends Controller
             'action' => ['nullable', 'string', 'max:50'],
             'user_id' => ['nullable', 'integer', 'min:1'],
             'from' => ['nullable', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'to' => [
+                'nullable',
+                'date_format:Y-m-d',
+                function ($attribute, $value, $fail) use ($request) {
+                    if ($request->filled('from') && $value < $request->input('from')) {
+                        $fail('Конечная дата не может быть раньше начальной.');
+                    }
+                },
+            ],
         ]);
 
         return AuditLog::with('user:id,name,login,role')
