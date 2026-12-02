@@ -376,8 +376,9 @@ function CreateMeetingForm({
   const visibleParticipants = users.filter((u) => {
     if (!u.isActive) return false;
     if (!normalizedParticipantSearch) return true;
-    return [u.name, u.login, u.department]
-      .some((value) => String(value ?? "").toLocaleLowerCase("ru").includes(normalizedParticipantSearch));
+    return [u.name, u.login, u.department].some((value) =>
+      String(value ?? "").toLocaleLowerCase("ru").includes(normalizedParticipantSearch)
+    );
   });
 
   const toggleParticipant = (userId: string) => {
@@ -707,7 +708,12 @@ function CreateMeetingForm({
             className="w-full pl-9 pr-9 py-2 text-sm border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
           />
           {participantSearch && (
-            <button type="button" onClick={() => setParticipantSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label="Очистить поиск">
+            <button
+              type="button"
+              onClick={() => setParticipantSearch("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+              aria-label="Очистить поиск"
+            >
               <i className="fas fa-times" aria-hidden="true"></i>
             </button>
           )}
@@ -723,10 +729,10 @@ function CreateMeetingForm({
           <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 max-h-64 overflow-y-auto">
             <div className="space-y-2">
               {visibleParticipants.length === 0 && participantSearch.trim() && (
-                  <p className="px-3 py-4 text-sm text-center text-gray-500 dark:text-gray-400">
-                    По запросу «{participantSearch.trim()}» участники не найдены.
-                  </p>
-                )}
+                <p className="px-3 py-4 text-sm text-center text-gray-500 dark:text-gray-400">
+                  По запросу «{participantSearch.trim()}» участники не найдены.
+                </p>
+              )}
                 {visibleParticipants.map((u) => (
                   <button
                     key={u.id}
@@ -825,8 +831,9 @@ export default function UserPanel({
   const visibleParticipants = users.filter((u) => {
     if (!u.isActive) return false;
     if (!normalizedParticipantSearch) return true;
-    return [u.name, u.login, u.department]
-      .some((value) => String(value ?? "").toLocaleLowerCase("ru").includes(normalizedParticipantSearch));
+    return [u.name, u.login, u.department].some((value) =>
+      String(value ?? "").toLocaleLowerCase("ru").includes(normalizedParticipantSearch)
+    );
   });
   const [tags, setTags] = useState<Tag[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -2086,7 +2093,12 @@ export default function UserPanel({
                       className="w-full pl-9 pr-9 py-2 text-sm border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
                     />
                     {participantSearch && (
-                      <button type="button" onClick={() => setParticipantSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label="Очистить поиск">
+                      <button
+              type="button"
+              onClick={() => setParticipantSearch("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+              aria-label="Очистить поиск"
+            >
                         <i className="fas fa-times" aria-hidden="true"></i>
                       </button>
                     )}
@@ -2103,10 +2115,10 @@ export default function UserPanel({
                     <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 max-h-64 overflow-y-auto">
                       <div className="space-y-2">
                         {visibleParticipants.length === 0 && participantSearch.trim() && (
-                  <p className="px-3 py-4 text-sm text-center text-gray-500 dark:text-gray-400">
-                    По запросу «{participantSearch.trim()}» участники не найдены.
-                  </p>
-                )}
+                <p className="px-3 py-4 text-sm text-center text-gray-500 dark:text-gray-400">
+                  По запросу «{participantSearch.trim()}» участники не найдены.
+                </p>
+              )}
                 {visibleParticipants.map((u) => (
                             <button
                               key={u.id}
