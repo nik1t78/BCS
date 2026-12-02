@@ -387,6 +387,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [userStatusFilter, setUserStatusFilter] = useState<"all" | "active" | "blocked">("all");
   // Сортировка конференций в админке (по умолчанию — «умная»: сначала сегодняшние)
   const [meetingSortMode, setMeetingSortMode] = useState<SortMode>("smart");
+  // Фильтр конференций, для которых требуется техническое сопровождение.
+  const [supportOnly, setSupportOnly] = useState(false);
   // Режим вкладки «Конференции»: таблица или календарь в стиле Outlook (как у пользователя)
   const [meetingsViewMode, setMeetingsViewMode] = useState<"table" | "calendar">("calendar");
   const [calView, setCalView] = useState<OutlookView>("week");
@@ -1016,8 +1018,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const filteredMeetings = sortMeetings(
     meetings.filter(
       (m) =>
-        m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (m.room || "").toLowerCase().includes(searchQuery.toLowerCase())
+        (!supportOnly || m.requiresSupport === true) &&
+        (m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (m.room || "").toLowerCase().includes(searchQuery.toLowerCase()))
     ),
     meetingSortMode
   );
@@ -1447,6 +1450,20 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 ))}
               </div>
               <p className="text-sm text-gray-500 dark:text-gray-400">Всего: {filteredMeetings.length} конференций</p>
+              <button
+                type="button"
+                onClick={() => setSupportOnly((value) => !value)}
+                aria-pressed={supportOnly}
+                className={`text-sm px-3 py-2 rounded-lg border transition-colors ${
+                  supportOnly
+                    ? "bg-amber-100 border-amber-300 text-amber-800 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300"
+                    : "border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                }`}
+              >
+                <i className="fas fa-headset mr-2" aria-hidden="true"></i>
+                {supportOnly ? "Показаны только с сопровождением" : "Требуется сопровождение"}
+                <span className="ml-2 font-semibold">{meetings.filter((m) => m.requiresSupport === true).length}</span>
+              </button>
             </div>
             {meetingsViewMode === "table" && (
               <div className="flex items-center gap-2">
@@ -1677,6 +1694,10 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                             {vm.room}
                           </p>
                         )}
+                        <p className={vm.requiresSupport ? "font-semibold text-amber-700 dark:text-amber-300" : "text-gray-400 dark:text-gray-500"}>
+                          <i className="fas fa-headset mr-2" aria-hidden="true"></i>
+                          {vm.requiresSupport ? "Требуется техническое сопровождение" : "Техническое сопровождение не требуется"}
+                        </p>
                         <p>
                           <i className="fas fa-user mr-2 text-blue-500"></i>
                           Организатор: {getUserName(vm.organizerId)}
@@ -1798,6 +1819,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         Конференция
                       </th>
                       <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                        Техническое сопровождение
+                      </th>
+                      <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                         Дата / Время
                       </th>
                       <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
@@ -1829,7 +1853,16 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                             {(m.participants ?? []).length} участник(ов)
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                        <td className="px-4 py-3">
+                          {m.requiresSupport ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-900/30 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                              <i className="fas fa-headset" aria-hidden="true"></i> Требуется
+                            </span>
+                          ) : (
+                            <span className="text-xs text-gray-400 dark:text-gray-500">Не требуется</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap>
                           {m.date}
                           <br />
                           <span className="text-xs text-gray-400">
