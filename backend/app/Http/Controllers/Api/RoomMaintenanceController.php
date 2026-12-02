@@ -85,13 +85,29 @@ class RoomMaintenanceController extends Controller
                 }
 
                 if ($room) {
+                    $today = \\Carbon\\CarbonImmutable::today();
+                    $rangeEnd = $today->addDays(90);
                     $futureMeetings = Meeting::query()
                         ->where('room', $room->name)
-                        ->whereDate('date', '>=', now()->toDateString())
                         ->whereNotIn('status', ['cancelled', 'completed'])
-                        ->orderBy('date')->limit(200)->get(['id', 'title', 'organizer_id', 'participants', 'date', 'start_time']);
+                        ->where(function ($query) use ($today) {
+                            $query->whereDate('date', '>=', $today->toDateString())
+                                ->orWhere(function ($series) use ($today) {
+                                    $series->whereNotNull('recurring')
+                                        ->where('recurring', '!=', 'none')
+                                        ->whereDate('date', '>=', $today->subDays(\\App\\Services\\RecurrenceService::HORIZON_DAYS)->toDateString());
+                                });
+                        })
+                        ->orderBy('date')->limit(200)
+                        ->get(['id', 'title', 'organizer_id', 'participants', 'date', 'start_time', 'recurring', 'repeat_until', 'rrule']);
 
                     foreach ($futureMeetings as $meeting) {
+                        $occurrenceDates = $meeting->recurring && $meeting->recurring !== 'none'
+                            ? \\App\\Services\\RecurrenceService::occurrencesInRange($meeting, $today, $rangeEnd)
+                            : [$meeting->getRawOriginal('date')];
+                        $nextDate = $occurrenceDates[0] ?? null;
+                        if (!$nextDate || $nextDate < $today->toDateString()) continue;
+
                         $recipientIds = array_unique(array_merge(
                             [(int) $meeting->organizer_id],
                             array_map('intval', $meeting->participants ?? [])
@@ -101,7 +117,7 @@ class RoomMaintenanceController extends Controller
                             Notification::create([
                                 'user_id' => $recipientId,
                                 'meeting_id' => $meeting->id,
-                                'message' => ($broken ? '⚠️ ' : '✅ ') . 'По ВКС «' . $meeting->title . '» в зале «' . $room->name . '» изменился статус оборудования «' . $equipment->name . '»: ' . $label . '.',
+                                'message' => ($broken ? '⚠️ ' : '✅ ') . 'По ВКС «' . $meeting->title . '» (' . $nextDate . ' ' . substr((string) $meeting->start_time, 0, 5) . ') в зале «' . $room->name . '» изменился статус оборудования «' . $equipment->name . '»: ' . $label . '.',
                                 'type' => $type,
                                 'read' => false,
                             ]);
