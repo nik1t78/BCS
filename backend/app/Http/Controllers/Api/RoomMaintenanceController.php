@@ -9,12 +9,56 @@ use App\Models\RoomMaintenanceRequest;
 use App\Models\RoomMaintenanceEvent;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\Meeting;
+use App\Models\AuditLog;
 use App\Support\RoomMaintenancePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class RoomMaintenanceController extends Controller
 {
+
+    /**
+     * Уведомляем ответственных и людей с предстоящими ВКС в этом помещении.
+     * Выборка ограничена ближайшими 30 днями, чтобы не рассылать лишние сообщения.
+     */
+    private function notifyRoomStakeholders(Request $request, Room $room, string $message, string $type): void
+    {
+        try {
+            $userIds = User::whereIn('role', ['admin', 'moderator'])
+                ->where('is_active', true)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            $meetings = Meeting::where('room', $room->name)
+                ->whereIn('status', ['scheduled', 'in-progress'])
+                ->whereDate('date', '>=', today()->toDateString())
+                ->whereDate('date', '<=', today()->addDays(30)->toDateString())
+                ->get(['organizer_id', 'participants']);
+
+            foreach ($meetings as $meeting) {
+                $userIds[] = (int) $meeting->organizer_id;
+                foreach ((array) ($meeting->participants ?? []) as $participantId) {
+                    if (is_numeric($participantId)) $userIds[] = (int) $participantId;
+                }
+            }
+
+            foreach (array_unique(array_filter($userIds)) as $userId) {
+                if ((int) $userId === (int) $request->user()->id) continue;
+                Notification::create([
+                    'user_id' => $userId,
+                    'meeting_id' => null,
+                    'message' => $message,
+                    'type' => $type,
+                    'read' => false,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     public function equipmentIndex()
     {
         return response()->json(['data' => RoomEquipment::with('room:id,name')->orderBy('room_id')->orderBy('name')->get()]);
@@ -34,6 +78,11 @@ class RoomMaintenanceController extends Controller
         $item = RoomEquipment::create($data);
         $this->syncRoomMaintenanceBlock((int) $item->room_id);
         \App\Support\MeetingCache::bump();
+        AuditLog::log($request, 'room_equipment_created', $item, [], $item->only(['room_id', 'name', 'category', 'inventory_number', 'status']));
+        if (in_array($item->status, ['broken', 'repair'], true)) {
+            $room = Room::find((int) $item->room_id);
+            if ($room) $this->notifyRoomStakeholders($request, $room, "⚠️ Оборудование «{$item->name}» в зале «{$room->name}» неисправно или передано в ремонт. Бронирование зала ограничено до устранения проблемы.", 'warning');
+        }
         $item->load('room:id,name');
         return response()->json(['data' => $item], 201);
     }
@@ -50,6 +99,7 @@ class RoomMaintenanceController extends Controller
             'purchased_at' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ]);
         $oldRoomId = (int) $equipment->room_id;
+        $oldValues = $equipment->only(['room_id', 'name', 'category', 'inventory_number', 'status', 'notes']);
         $equipment->update($data);
 
         // Пересчитываем оба помещения, если инвентарную позицию переместили.
@@ -57,6 +107,20 @@ class RoomMaintenanceController extends Controller
             $this->syncRoomMaintenanceBlock($roomId);
         }
         \App\Support\MeetingCache::bump();
+
+        if ($equipment->wasChanged()) {
+            AuditLog::log($request, 'room_equipment_updated', $equipment, $oldValues, $equipment->only(array_keys($oldValues)));
+        }
+        if ($equipment->wasChanged('status')) {
+            $room = Room::find((int) $equipment->room_id);
+            if ($room) {
+                $broken = in_array($equipment->status, ['broken', 'repair'], true);
+                $message = $broken
+                    ? "⚠️ Оборудование «{$equipment->name}» в зале «{$room->name}»: статус «{$equipment->status}». Зал временно ограничен для бронирования."
+                    : "✅ Оборудование «{$equipment->name}» в зале «{$room->name}» снова исправно. Проверьте доступность зала в расписании.";
+                $this->notifyRoomStakeholders($request, $room, $message, $broken ? 'warning' : 'info');
+            }
+        }
 
         return response()->json(['data' => $equipment->fresh()->load('room:id,name')]);
     }
@@ -116,6 +180,7 @@ class RoomMaintenanceController extends Controller
         $data['requested_by'] = $request->user()->id;
         $data['status'] = 'open';
         $item = RoomMaintenanceRequest::create($data);
+        AuditLog::log($request, 'maintenance_request_created', $item, [], $item->only(['room_id', 'equipment_id', 'title', 'priority', 'status']));
         RoomMaintenanceEvent::create([
             'maintenance_request_id' => $item->id,
             'changed_by' => $request->user()->id,
@@ -149,7 +214,9 @@ class RoomMaintenanceController extends Controller
             'priority' => ['sometimes', 'required', Rule::in(['low', 'normal', 'high', 'urgent'])],
             'resolution' => ['sometimes', 'nullable', 'string', 'max:4000'],
         ]);
+        $oldValues = $maintenanceRequest->only(['status', 'assigned_to', 'priority', 'resolution']);
         $previousStatus = $maintenanceRequest->status;
+        $previousAssigneeId = $maintenanceRequest->assigned_to;
         $previousAssigneeName = $maintenanceRequest->assignee()->value('name') ?: 'Не назначен';
         $previousPriority = $maintenanceRequest->priority;
         if (($data['status'] ?? null) === 'resolved') {
@@ -184,12 +251,19 @@ class RoomMaintenanceController extends Controller
                 'comment' => $data['resolution'] ?? null,
                 'changes' => $changes,
             ]);
+            AuditLog::log($request, 'maintenance_request_updated', $maintenanceRequest, $oldValues, $maintenanceRequest->only(['status', 'assigned_to', 'priority', 'resolution']));
             try {
-                if ($maintenanceRequest->requested_by) {
+                $recipients = array_unique(array_filter([
+                    (int) $maintenanceRequest->requested_by,
+                    (int) $maintenanceRequest->assigned_to,
+                    (int) $previousAssigneeId,
+                ]));
+                foreach ($recipients as $recipientId) {
+                    if ($recipientId === (int) $request->user()->id) continue;
                     Notification::create([
-                        'user_id' => $maintenanceRequest->requested_by,
+                        'user_id' => $recipientId,
                         'meeting_id' => null,
-                        'message' => 'Обновлён статус заявки «' . $maintenanceRequest->title . '»: ' . $maintenanceRequest->status,
+                        'message' => 'Обновлена заявка на обслуживание «' . $maintenanceRequest->title . '». Статус: ' . $maintenanceRequest->status . '; ответственный: ' . ($maintenanceRequest->assignee()->value('name') ?: 'не назначен') . '.',
                         'type' => 'info',
                         'read' => false,
                     ]);
