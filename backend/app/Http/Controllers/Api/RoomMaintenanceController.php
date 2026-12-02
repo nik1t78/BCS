@@ -95,7 +95,7 @@ class RoomMaintenanceController extends Controller
                                 ->orWhere(function ($series) use ($today) {
                                     $series->whereNotNull('recurring')
                                         ->where('recurring', '!=', 'none')
-                                        ->whereDate('date', '>=', $today->subDays(\App\\Services\\RecurrenceService::HORIZON_DAYS)->toDateString());
+                                        ->whereDate('date', '>=', $today->subDays(\App\Services\RecurrenceService::HORIZON_DAYS)->toDateString());
                                 });
                         })
                         ->orderBy('date')->limit(200)
@@ -103,7 +103,7 @@ class RoomMaintenanceController extends Controller
 
                     foreach ($futureMeetings as $meeting) {
                         $occurrenceDates = $meeting->recurring && $meeting->recurring !== 'none'
-                            ? \App\\Services\\RecurrenceService::occurrencesInRange($meeting, $today, $rangeEnd)
+                            ? \App\Services\RecurrenceService::occurrencesInRange($meeting, $today, $rangeEnd)
                             : [$meeting->getRawOriginal('date')];
                         $nextDate = $occurrenceDates[0] ?? null;
                         if (!$nextDate || $nextDate < $today->toDateString()) continue;
