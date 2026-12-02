@@ -75,6 +75,12 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   logout: "Выход из системы",
   meeting_created: "Создание конференции",
   meeting_updated: "Изменение конференции",
+  meeting_rescheduled: "Перенос конференции",
+  meeting_cancelled: "Отмена конференции",
+  meeting_rsvp: "Подтверждение участия",
+  equipment_updated: "Изменение оборудования",
+  maintenance_request_created: "Заявка на обслуживание",
+  maintenance_request_updated: "Изменение заявки на обслуживание",
   meeting_deleted: "Удаление конференции",
   meeting_rsvp_export: "Экспорт списка участников",
   user_created: "Создание пользователя",
@@ -413,6 +419,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [auditPage, setAuditPage] = useState(1);
   const [auditLastPage, setAuditLastPage] = useState(1);
   const [auditAction, setAuditAction] = useState("");
+  const [auditFrom, setAuditFrom] = useState("");
+  const [auditTo, setAuditTo] = useState("");
   const [auditLoading, setAuditLoading] = useState(false);
 
   const loadAuditLogs = async (page = 1, action = auditAction) => {
@@ -1977,7 +1985,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <option value="login">Вход</option>
                 <option value="logout">Выход</option>
                 <option value="meeting_created">Создание конференции</option>
-                <option value="meeting_updated">Изменение конференции</option>
+                <option value="meeting_updated">Изменение конференции</option>\n                <option value="meeting_rescheduled">Перенос конференции</option>\n                <option value="meeting_cancelled">Отмена конференции</option>\n                <option value="meeting_rsvp">Подтверждение участия</option>\n                <option value="equipment_updated">Изменение оборудования</option>\n                <option value="maintenance_request_created">Заявка на обслуживание</option>\n                <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>
                 <option value="meeting_deleted">Удаление конференции</option>
                 <option value="user_created">Создание пользователя</option>
                 <option value="user_deleted">Удаление пользователя</option>
@@ -1986,6 +1994,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <option value="user_unblocked">Разблокировка</option>
                 <option value="password_changed">Смена пароля</option>
               </select>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-xs text-gray-500">С даты <input type="date" value={auditFrom} onChange={(e) => setAuditFrom(e.target.value)} className="ml-1 rounded border px-2 py-1.5 bg-transparent dark:border-gray-600" /></label>
+              <label className="text-xs text-gray-500">По дату <input type="date" value={auditTo} onChange={(e) => setAuditTo(e.target.value)} className="ml-1 rounded border px-2 py-1.5 bg-transparent dark:border-gray-600" /></label>
+              <button onClick={() => loadAuditLogs(1)} className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg">Применить фильтр</button>
             </div>
             <button
               onClick={() => loadAuditLogs(auditPage)}
