@@ -127,7 +127,8 @@ curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/next?toke
 grep -q 'BCS CI current TV meeting' /tmp/bcs-runtime-tv-current.json
 grep -q '"live":true' /tmp/bcs-runtime-tv-current.json
 curl --fail --silent --show-error "http://127.0.0.1/tv/$tv_room_id?token=$tv_token" --output /tmp/bcs-runtime-tv-refresh.html
-grep -Eq 'setInterval\\([^;]*10000|10000[^;]*setInterval' /tmp/bcs-runtime-tv-refresh.html
+grep -q 'var POLL_MS = 10000' /tmp/bcs-runtime-tv-refresh.html
+grep -q 'setInterval(poll, POLL_MS)' /tmp/bcs-runtime-tv-refresh.html
 
 tv_bad_status="$(curl --silent --show-error --output /tmp/bcs-runtime-tv-invalid.json --write-out '%{http_code}' "http://127.0.0.1/api/tv/$tv_room_id/next?token=invalid")"
 test "$tv_bad_status" = "403"
