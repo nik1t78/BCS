@@ -813,13 +813,6 @@ export default function UserPanel({
   // короткая зелёная подсказка после копирования кода/пароля конференции
   const [vksHint, setVksHint] = useState<string | null>(null);
   const [participantSearch, setParticipantSearch] = useState("");
-  const normalizedParticipantSearch = participantSearch.trim().toLocaleLowerCase("ru");
-  const visibleParticipants = users.filter((u) => {
-    if (!u.isActive) return false;
-    if (!normalizedParticipantSearch) return true;
-    return [u.name, u.login, u.department]
-      .some((value) => String(value ?? "").toLocaleLowerCase("ru").includes(normalizedParticipantSearch));
-  });
   const copyToClipboard = async (text: string, okLabel?: string) => {
     if ((await copyText(text)) && okLabel) {
       setVksHint(okLabel);
@@ -828,6 +821,13 @@ export default function UserPanel({
   };
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const normalizedParticipantSearch = participantSearch.trim().toLocaleLowerCase("ru");
+  const visibleParticipants = users.filter((u) => {
+    if (!u.isActive) return false;
+    if (!normalizedParticipantSearch) return true;
+    return [u.name, u.login, u.department]
+      .some((value) => String(value ?? "").toLocaleLowerCase("ru").includes(normalizedParticipantSearch));
+  });
   const [tags, setTags] = useState<Tag[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingMeeting, setEditingMeeting] = useState<Meeting | null>(null);
