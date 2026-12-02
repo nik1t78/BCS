@@ -2100,7 +2100,17 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               </select>
             </label>
             <button onClick={() => loadAuditLogs(1)} className="px-3 py-1.5 text-sm rounded-lg bg-blue-600 hover:bg-blue-700 text-white">Применить фильтры</button>
-            <button onClick={() => { setAuditFrom(""); setAuditTo(""); setAuditUserId(""); setAuditAction(""); window.setTimeout(() => loadAuditLogs(1, ""), 0); }} className="px-3 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-200">Сбросить</button>
+            <button onClick={async () => {
+              setAuditFrom(""); setAuditTo(""); setAuditUserId(""); setAuditAction("");
+              setAuditLoading(true);
+              try {
+                const response = await authAPI.rawGet("/admin/audit-logs?per_page=25&page=1");
+                setAuditLogs(unwrapList(response) as AuditEntry[]);
+                setAuditPage(Number(response?.current_page ?? 1));
+                setAuditLastPage(Number(response?.last_page ?? 1));
+              } catch (e) { console.error("Audit reset error:", e); setAuditLogs([]); }
+              finally { setAuditLoading(false); }
+            }} className="px-3 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-200">Сбросить</button>
           </div>
 
           <div className="overflow-x-auto">
