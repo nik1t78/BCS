@@ -2064,6 +2064,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <option value="meeting_rsvp">Подтверждение участия</option>
                 <option value="approval_requested">Запрос на согласование ВКС</option>
                 <option value="approval_reviewed">Решение по согласованию ВКС</option>
+                <option value="equipment_created">Добавление оборудования</option>
                 <option value="equipment_updated">Изменение оборудования</option>
                 <option value="maintenance_request_created">Заявка на обслуживание</option>
                 <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>
