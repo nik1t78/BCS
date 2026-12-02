@@ -223,6 +223,8 @@ export function NotificationToasts({ toasts, onDismiss }: { toasts: ToastItem[];
         return "✅";
       case "meeting-confirmed":
         return "☑️";
+      case "meeting-approval":
+        return "📋";
       case "meeting-rescheduled":
         return "📅";
       case "meeting-cancelled":
