@@ -50,7 +50,7 @@ class MeetingApprovalController extends Controller
                     'read' => false,
                 ]);
             }
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             report($e);
         }
         return response()->json(['data' => $item->load('requester:id,name')], 201);
