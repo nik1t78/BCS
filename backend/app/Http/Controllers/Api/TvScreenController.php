@@ -135,18 +135,19 @@ class TvScreenController extends Controller
                 $endHm = substr((string) $meeting->end_time, 0, 5);
                 if ($startHm === '' || $endHm === '') continue;
 
-                $dates = [];
-                if ($meeting->recurring === 'none') {
-                    $dates[] = $baseDate;
-                } else {
-                    $last = $meeting->repeat_until ? $meeting->repeat_until->toDateString() : $to;
-                    $cursor = max($baseDate, $from);
-                    $last = min($last, $to);
-                    while ($cursor <= $last) {
-                        if (\App\Services\RecurrenceService::occursOn($meeting, $cursor)) $dates[] = $cursor;
-                        $cursor = date('Y-m-d', strtotime($cursor . ' +1 day'));
-                    }
-                }
+                // Use the shared recurrence expander for the TV "all meetings" page.
+                // This keeps daily/weekly/monthly/RRULE behavior aligned with booking
+                // conflicts and avoids maintaining a second date-walking algorithm here.
+                $last = $meeting->repeat_until ? $meeting->repeat_until->toDateString() : $to;
+                $rangeStart = max($baseDate, $from);
+                $rangeEnd = min($last, $to);
+                if ($rangeStart > $rangeEnd) continue;
+
+                $dates = \App\Services\RecurrenceService::occurrencesInRange(
+                    $meeting,
+                    CarbonImmutable::parse($rangeStart),
+                    CarbonImmutable::parse($rangeEnd)
+                );
 
                 foreach ($dates as $day) {
                     $start = \Carbon\CarbonImmutable::parse($day . ' ' . $startHm);

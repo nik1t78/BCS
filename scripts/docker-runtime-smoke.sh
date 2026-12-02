@@ -107,6 +107,17 @@ curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/next?toke
 grep -q 'BCS CI TV Room' /tmp/bcs-runtime-tv-next.json
 curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/all?token=$tv_token" --output /tmp/bcs-runtime-tv-all.json
 grep -q '"meetings"' /tmp/bcs-runtime-tv-all.json
+
+# Add a recurring meeting anchored yesterday and verify that both TV endpoints
+# expand its next occurrence, not merely return an empty-room response.
+docker compose exec -T mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "INSERT INTO vks_schedule.users (name, login, password, created_at, updated_at) VALUES (CONVERT(0x42435320434920545620526563757272656e6365 USING utf8mb4), CONVERT(0x6263732d63692d74762d726563757272696e67 USING utf8mb4), CONVERT(0x6e6f742d757365642d63692d70617373776f7264 USING utf8mb4), NOW(), NOW()) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)"'
+tv_user_id="$(docker compose exec -T mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -Nse "SELECT id FROM vks_schedule.users WHERE BINARY login = BINARY CONVERT(0x6263732d63692d74762d726563757272696e67 USING utf8mb4) LIMIT 1"' | tr -d '\r')"
+test -n "$tv_user_id"
+docker compose exec -T -e TV_USER_ID="$tv_user_id" mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "INSERT INTO vks_schedule.meetings (title, date, start_time, end_time, organizer_id, room, status, recurring, repeat_until, is_private, created_at, updated_at) VALUES (CONVERT(0x42435320434920726563757272696e67205456206d656574696e67 USING utf8mb4), DATE_SUB(CURDATE(), INTERVAL 1 DAY), TIME(DATE_ADD(NOW(), INTERVAL 30 MINUTE)), TIME(DATE_ADD(NOW(), INTERVAL 60 MINUTE)), $TV_USER_ID, CONVERT(0x42435320434920545620526f6f6d USING utf8mb4), CONVERT(0x7363686564756c6564 USING utf8mb4), CONVERT(0x6461696c79 USING utf8mb4), DATE_ADD(CURDATE(), INTERVAL 2 DAY), 0, NOW(), NOW())"'
+curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/next?token=$tv_token" --output /tmp/bcs-runtime-tv-next-recurring.json
+grep -q 'BCS CI recurring TV meeting' /tmp/bcs-runtime-tv-next-recurring.json
+curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/all?token=$tv_token" --output /tmp/bcs-runtime-tv-all-recurring.json
+grep -q 'BCS CI recurring TV meeting' /tmp/bcs-runtime-tv-all-recurring.json
 tv_bad_status="$(curl --silent --show-error --output /tmp/bcs-runtime-tv-invalid.json --write-out '%{http_code}' "http://127.0.0.1/api/tv/$tv_room_id/next?token=invalid")"
 test "$tv_bad_status" = "403"
 
