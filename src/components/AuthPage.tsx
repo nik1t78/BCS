@@ -117,7 +117,11 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           <div className="mb-6">
             <p className="text-center text-sm font-semibold text-slate-700">Авторизация сотрудника</p>
           </div>
-          <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" role="group" aria-label="Выбор действия">
+          <div
+            className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1"
+            role="group"
+            aria-label="Выбор действия"
+          >
             <button
               type="button"
               aria-pressed={mode === "login"}
@@ -125,7 +129,11 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                 setMode("login");
                 setError("");
               }}
-              className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${mode === "login" ? "bg-blue-700 text-white shadow-sm" : "text-slate-600 hover:bg-white hover:text-blue-700"}`}
+              className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                mode === "login"
+                  ? "bg-blue-700 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-white hover:text-blue-700"
+              }`}
             >
               Войти
             </button>
@@ -136,7 +144,11 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                 setMode("register");
                 setError("");
               }}
-              className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${mode === "register" ? "bg-blue-700 text-white shadow-sm" : "text-slate-600 hover:bg-white hover:text-blue-700"}`}
+              className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                mode === "register"
+                  ? "bg-blue-700 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-white hover:text-blue-700"
+              }`}
             >
               Регистрация
             </button>
