@@ -124,7 +124,7 @@ class RoomMaintenanceController extends Controller
                         }
                     }
                 }
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 report($e); // неисправность уже зафиксирована; уведомления не блокируют операцию
             }
         }
