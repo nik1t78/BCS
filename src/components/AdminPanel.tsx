@@ -1863,9 +1863,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         </td>
                         <td className="px-4 py-3">
                           {m.requiresSupport ? (
-                            <span
-                              className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-900/30 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300"
-                            >
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-900/30 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300">
                               <i className="fas fa-headset" aria-hidden="true"></i> Требуется
                             </span>
                           ) : (
