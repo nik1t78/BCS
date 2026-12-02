@@ -27,7 +27,10 @@ const addDaysKey = (days: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-const safeText = (value: unknown) => String(value ?? "").replace(/[\r\n\t]+/g, " ").trim();
+const safeText = (value: unknown) =>
+  String(value ?? "")
+    .replace(/[\r\n\t]+/g, " ")
+    .trim();
 
 const statusLabels: Record<string, string> = {
   scheduled: "Запланирована",
