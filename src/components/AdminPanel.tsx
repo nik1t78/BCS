@@ -631,6 +631,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   };
 
   const exportAuditPdf = async () => {
+    const popup = window.open("", "_blank", "width=1100,height=800");
+    if (!popup) {
+      alert("Браузер заблокировал окно отчёта. Разрешите всплывающие окна для сайта.");
+      return;
+    }
     setExporting(true);
     try {
       const logs = await loadAllAuditLogs();
@@ -646,9 +651,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           JSON.stringify(log.new_values ?? {}),
           log.ip_address ?? "—",
         ]),
-        `Фильтр: ${auditFrom || "начало"} — ${auditTo || "сегодня"}`
+        `Фильтр: ${auditFrom || "начало"} — ${auditTo || "сегодня"}`,
+        popup
       );
     } catch (e) {
+      popup.close();
       console.error("Audit PDF export error:", e);
       alert("Не удалось сформировать PDF-отчёт");
     } finally {
