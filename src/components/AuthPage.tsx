@@ -117,30 +117,41 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           <div className="mb-6">
             <p className="text-center text-sm font-semibold text-slate-700">Авторизация сотрудника</p>
           </div>
-          <div className="mb-4 flex items-center justify-center text-sm">
-            {mode === "login" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("register");
-                  setError("");
-                }}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 transition-colors duration-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                Зарегистрироваться
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login");
-                  setError("");
-                }}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 transition-colors duration-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                Уже есть учётная запись? Войти
-              </button>
-            )}
+          <div
+            className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1"
+            role="group"
+            aria-label="Выбор действия"
+          >
+            <button
+              type="button"
+              aria-pressed={mode === "login"}
+              onClick={() => {
+                setMode("login");
+                setError("");
+              }}
+              className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                mode === "login"
+                  ? "bg-blue-700 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-white hover:text-blue-700"
+              }`}
+            >
+              Войти
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "register"}
+              onClick={() => {
+                setMode("register");
+                setError("");
+              }}
+              className={`min-h-11 rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                mode === "register"
+                  ? "bg-blue-700 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-white hover:text-blue-700"
+              }`}
+            >
+              Регистрация
+            </button>
           </div>
           {mode === "register" && (
             <p className="mb-4 text-center text-sm text-gray-500">
@@ -189,6 +200,9 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
               >
                 {loading ? "Вход..." : "Войти"}
               </button>
+              <p className="text-center text-xs leading-5 text-slate-500">
+                Забыли пароль? Обратитесь к администратору — он сможет сбросить пароль в разделе «Пользователи».
+              </p>
             </form>
           ) : (
             <form onSubmit={handleRegister} className="space-y-4">

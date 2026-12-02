@@ -8,6 +8,11 @@ $checks = [
         substr_count((string) file_get_contents($root . '/../src/components/UserPanel.tsx'), 'Требуется сопровождение') === 2,
     'frontend initializes the option as disabled' =>
         str_contains((string) file_get_contents($root . '/../src/components/UserPanel.tsx'), 'requiresSupport: false'),
+    'admin conference list exposes technical support status and filter' =>
+        str_contains((string) file_get_contents($root . '/../src/components/AdminPanel.tsx'), 'Техническое сопровождение')
+        && str_contains((string) file_get_contents($root . '/../src/components/AdminPanel.tsx'), 'Показаны только с сопровождением')
+        && str_contains((string) file_get_contents($root . '/../src/components/AdminPanel.tsx'), 'm.requiresSupport === true')
+        && str_contains((string) file_get_contents($root . '/../src/components/AdminPanel.tsx'), 'Требуется техническое сопровождение'),
     'meeting model persists and casts the flag' =>
         str_contains((string) file_get_contents(__DIR__ . '/../app/Models/Meeting.php'), "'requires_support' => 'boolean'"),
     'create and update endpoints validate the flag' =>

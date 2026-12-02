@@ -74,6 +74,42 @@ class DiagnoseTvScreen extends Command
                     } else {
                         $this->info('TV token: configured (value hidden)');
                     }
+
+                    if ($meetingSchemaOk && (bool) $room->is_active) {
+                        try {
+                            $now = \Carbon\CarbonImmutable::instance(now());
+                            $rows = \App\Models\Meeting::query()
+                                ->where('room', $room->name)
+                                ->whereIn('status', ['scheduled', 'in-progress'])
+                                ->where('is_private', false)
+                                ->limit(500)
+                                ->get([
+                                    'id', 'title', 'date', 'start_time', 'end_time',
+                                    'recurring', 'repeat_until', 'rrule', 'status', 'is_private',
+                                ]);
+
+                            $upcoming = 0;
+                            $invalid = 0;
+                            foreach ($rows as $meeting) {
+                                try {
+                                    if (\App\Support\TvScreenPolicy::nextOccurrence($meeting, $now, 7) !== null) {
+                                        $upcoming++;
+                                    }
+                                } catch (Throwable $e) {
+                                    $invalid++;
+                                }
+                            }
+
+                            $this->info('TV schedule query: OK (' . $rows->count() . ' rows checked)');
+                            $this->line('Upcoming visible meetings in 7 days: ' . $upcoming);
+                            if ($invalid > 0) {
+                                $this->warn('Malformed meeting records skipped by TV policy: ' . $invalid);
+                            }
+                        } catch (Throwable $e) {
+                            $this->error('TV schedule query: FAILED (' . class_basename($e) . ')');
+                            $failed = true;
+                        }
+                    }
                 }
             } catch (Throwable $e) {
                 $this->error('Room lookup: FAILED (' . class_basename($e) . ')');
