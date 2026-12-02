@@ -361,7 +361,7 @@ interface ParticipantSelectorProps {
   onToggle: (userId: string) => void;
 }
 
-/** Поиск сотрудников для выбора участников. Работает одинаково в обеих формах создания ВКС. */
+/** Поиск сотрудников для выбора участников в обеих формах создания ВКС. */
 function ParticipantSelector({ users, selectedIds, onToggle }: ParticipantSelectorProps) {
   const [search, setSearch] = useState("");
   const activeUsers = users.filter((u) => u.isActive);
@@ -383,7 +383,8 @@ function ParticipantSelector({ users, selectedIds, onToggle }: ParticipantSelect
         </label>
         <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
           <p className="text-sm text-yellow-800 dark:text-yellow-200">
-            <i className="fas fa-exclamation-triangle mr-2"></i>В системе нет зарегистрированных пользователей.
+            <i className="fas fa-exclamation-triangle mr-2" />
+            В системе нет зарегистрированных пользователей.
           </p>
         </div>
       </div>
@@ -399,7 +400,10 @@ function ParticipantSelector({ users, selectedIds, onToggle }: ParticipantSelect
         Найдите сотрудников по ФИО, логину, отделу или должности и отметьте нужных.
       </p>
       <div className="relative mb-2">
-        <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true"></i>
+        <i
+          className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          aria-hidden="true"
+        />
         <input
           type="search"
           value={search}
@@ -415,20 +419,28 @@ function ParticipantSelector({ users, selectedIds, onToggle }: ParticipantSelect
             aria-label="Очистить поиск участников"
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
           >
-            <i className="fas fa-times" aria-hidden="true"></i>
+            <i className="fas fa-times" aria-hidden="true" />
           </button>
         )}
       </div>
       <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 mb-2">
-        <span>Найдено: {filteredUsers.length} из {activeUsers.length}</span>
+        <span>
+          Найдено: {filteredUsers.length} из {activeUsers.length}
+        </span>
         {selectedIds.length > 0 && <span>Выбрано: {selectedIds.length}</span>}
       </div>
       <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 max-h-64 overflow-y-auto">
         {filteredUsers.length === 0 ? (
           <div className="py-5 text-center text-sm text-gray-500 dark:text-gray-400">
-            {activeUsers.length === 0 ? "Нет активных пользователей." : "По вашему запросу сотрудники не найдены."}
+            {activeUsers.length === 0
+              ? "Нет активных пользователей."
+              : "По вашему запросу сотрудники не найдены."}
             {search && (
-              <button type="button" onClick={() => setSearch("")} className="block mx-auto mt-2 text-blue-600 dark:text-blue-400 hover:underline">
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="block mx-auto mt-2 text-blue-600 dark:text-blue-400 hover:underline"
+              >
                 Сбросить поиск
               </button>
             )}
@@ -449,21 +461,27 @@ function ParticipantSelector({ users, selectedIds, onToggle }: ParticipantSelect
                       : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600"
                   }`}
                 >
-                  <span className={`w-4 h-4 shrink-0 rounded border-2 flex items-center justify-center ${
-                    isSelected ? "bg-blue-600 border-blue-600" : "bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-500"
-                  }`}>
-                    {isSelected && <i className="fas fa-check text-white text-xs" aria-hidden="true"></i>}
+                  <span
+                    className={`w-4 h-4 shrink-0 rounded border-2 flex items-center justify-center ${
+                      isSelected
+                        ? "bg-blue-600 border-blue-600"
+                        : "bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-500"
+                    }`}
+                  >
+                    {isSelected && <i className="fas fa-check text-white text-xs" aria-hidden="true" />}
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium text-gray-800 dark:text-gray-100 text-sm">{u.name}</span>
-                      <span className={`px-2 py-0.5 rounded text-xs ${
-                        u.role === "admin"
-                          ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
-                          : u.role === "moderator"
-                            ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400"
-                            : "bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300"
-                      }`}>
+                      <span
+                        className={`px-2 py-0.5 rounded text-xs ${
+                          u.role === "admin"
+                            ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
+                            : u.role === "moderator"
+                              ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400"
+                              : "bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300"
+                        }`}
+                      >
                         {u.role === "admin" ? "Админ" : u.role === "moderator" ? "Модератор" : "Пользователь"}
                       </span>
                     </span>
