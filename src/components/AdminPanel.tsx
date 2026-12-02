@@ -1694,7 +1694,13 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                             {vm.room}
                           </p>
                         )}
-                        <p className={vm.requiresSupport ? "font-semibold text-amber-700 dark:text-amber-300" : "text-gray-400 dark:text-gray-500"}>
+                        <p
+                          className={
+                            vm.requiresSupport
+                              ? "font-semibold text-amber-700 dark:text-amber-300"
+                              : "text-gray-400 dark:text-gray-500"
+                          }
+                        >
                           <i className="fas fa-headset mr-2" aria-hidden="true"></i>
                           {vm.requiresSupport ? "Требуется техническое сопровождение" : "Техническое сопровождение не требуется"}
                         </p>
