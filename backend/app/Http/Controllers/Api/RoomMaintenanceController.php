@@ -9,6 +9,8 @@ use App\Models\RoomMaintenanceRequest;
 use App\Models\RoomMaintenanceEvent;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\AuditLog;
+use App\Models\Meeting;
 use App\Support\RoomMaintenancePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
