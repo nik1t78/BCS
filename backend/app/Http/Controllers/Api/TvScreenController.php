@@ -143,7 +143,7 @@ class TvScreenController extends Controller
                 $rangeEnd = min($last, $to);
                 if ($rangeStart > $rangeEnd) continue;
 
-                $dates = \\App\\Services\\RecurrenceService::occurrencesInRange(
+                $dates = \App\Services\RecurrenceService::occurrencesInRange(
                     $meeting,
                     CarbonImmutable::parse($rangeStart),
                     CarbonImmutable::parse($rangeEnd)
