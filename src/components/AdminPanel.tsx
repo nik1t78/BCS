@@ -1837,7 +1837,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         <RoomsManager isAdmin={user.role === "admin" || user.role === "moderator"} userDepartment={user.department} />
       )}
 
-      {activeTab === "exports" && (user.role === "admin" || user.role === "moderator") && <ReportsExport />}
+      {activeTab === "exports" && (user.role === "admin" || user.role === "moderator") && (
+        <ReportsExport />
+      )}
 
       {activeTab === "stats" && (
         <div className="space-y-6">
@@ -2006,9 +2008,30 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               </select>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="text-xs text-gray-500">С даты <input type="date" value={auditFrom} onChange={(e) => setAuditFrom(e.target.value)} className="ml-1 rounded border px-2 py-1.5 bg-transparent dark:border-gray-600" /></label>
-              <label className="text-xs text-gray-500">По дату <input type="date" value={auditTo} onChange={(e) => setAuditTo(e.target.value)} className="ml-1 rounded border px-2 py-1.5 bg-transparent dark:border-gray-600" /></label>
-              <button onClick={() => loadAuditLogs(1)} className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg">Применить фильтр</button>
+              <label className="text-xs text-gray-500">
+                С даты
+                <input
+                  type="date"
+                  value={auditFrom}
+                  onChange={(e) => setAuditFrom(e.target.value)}
+                  className="ml-1 rounded border bg-transparent px-2 py-1.5 dark:border-gray-600"
+                />
+              </label>
+              <label className="text-xs text-gray-500">
+                По дату
+                <input
+                  type="date"
+                  value={auditTo}
+                  onChange={(e) => setAuditTo(e.target.value)}
+                  className="ml-1 rounded border bg-transparent px-2 py-1.5 dark:border-gray-600"
+                />
+              </label>
+              <button
+                onClick={() => loadAuditLogs(1)}
+                className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white"
+              >
+                Применить фильтр
+              </button>
             </div>
             <button
               onClick={() => loadAuditLogs(auditPage)}
