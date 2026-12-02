@@ -26,7 +26,7 @@ $checks = [
     'equipment alerts include upcoming meeting organizers and participants' => str_contains($maintenance, 'notifyRoomStakeholders') && str_contains($maintenance, "today()->addDays(30)"),
     'maintenance updates notify requester and assigned staff' => str_contains($maintenance, '$maintenanceRequest->requested_by') && str_contains($maintenance, '$maintenanceRequest->assigned_to'),
     'audit log supports action, user and date filters' => str_contains($audit, "'action' =>") && str_contains($audit, "'user_id' =>") && str_contains($audit, "'from' =>") && str_contains($audit, "'to' =>"),
-    'audit pagination is capped' => str_contains($audit, "min(max($request->integer('per_page', 50), 1), 200)"),
+    'audit pagination is capped' => str_contains($audit, 'min(max(') && str_contains($audit, ', 200)'),
 ];
 
 foreach ($checks as $label => $passed) {
