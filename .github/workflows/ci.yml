@@ -9,8 +9,6 @@ jobs:
   frontend:
     name: Frontend (Vite + TypeScript)
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -21,21 +19,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-      - name: Format audit export files (temporary branch maintenance)
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/audit-journal-export-filters-dec02'
-        env:
-          BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: |
-          git fetch origin "$BRANCH"
-          git checkout "$BRANCH"
-          npx prettier --write src/components/AdminPanel.tsx src/utils/export.ts
-          git add src/components/AdminPanel.tsx src/utils/export.ts
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "style: format audit journal exports"
-            git push origin "HEAD:$BRANCH"
-          fi
 
       - name: Audit npm dependencies (block high and critical advisories)
         run: npm audit --audit-level=low
