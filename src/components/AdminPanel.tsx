@@ -1995,7 +1995,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <option value="meeting_rsvp">Подтверждение участия</option>
                 <option value="equipment_updated">Изменение оборудования</option>
                 <option value="maintenance_request_created">Заявка на обслуживание</option>
-                <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>\n                <option value="meeting_rescheduled">Перенос конференции</option>\n                <option value="meeting_cancelled">Отмена конференции</option>\n                <option value="meeting_rsvp">Подтверждение участия</option>\n                <option value="equipment_updated">Изменение оборудования</option>\n                <option value="maintenance_request_created">Заявка на обслуживание</option>\n                <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>
+                <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>
                 <option value="meeting_deleted">Удаление конференции</option>
                 <option value="user_created">Создание пользователя</option>
                 <option value="user_deleted">Удаление пользователя</option>
