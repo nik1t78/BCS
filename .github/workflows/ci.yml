@@ -26,6 +26,11 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
+      - name: Diagnose Prettier output for AdminPanel
+        run: |
+          npx prettier --write src/components/AdminPanel.tsx
+          git diff -- src/components/AdminPanel.tsx
+
       - name: Format check (Prettier)
         run: npm run format:check --if-present
 
