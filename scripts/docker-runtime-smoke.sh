@@ -119,6 +119,16 @@ curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/next?toke
 grep -q 'BCS CI recurring TV meeting' /tmp/bcs-runtime-tv-next-recurring.json
 curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/all?token=$tv_token" --output /tmp/bcs-runtime-tv-all-recurring.json
 grep -q 'BCS CI recurring TV meeting' /tmp/bcs-runtime-tv-all-recurring.json
+
+# A currently running meeting must be selected as "next" and marked live,
+# while the future recurring occurrence remains in the upcoming list.
+docker compose exec -T -e TV_USER_ID="$tv_user_id" mysql sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "INSERT INTO vks_schedule.meetings (title, date, start_time, end_time, organizer_id, room, status, recurring, is_private, created_at, updated_at) VALUES (CONVERT(0x4243532043492063757272656e74205456206d656574696e67 USING utf8mb4), CURDATE(), TIME(DATE_SUB(NOW(), INTERVAL 5 MINUTE)), TIME(DATE_ADD(NOW(), INTERVAL 20 MINUTE)), $TV_USER_ID, CONVERT(0x42435320434920545620526f6f6d USING utf8mb4), CONVERT(0x696e2d70726f6772657373 USING utf8mb4), CONVERT(0x6e6f6e65 USING utf8mb4), 0, NOW(), NOW())"'
+curl --fail --silent --show-error "http://127.0.0.1/api/tv/$tv_room_id/next?token=$tv_token" --output /tmp/bcs-runtime-tv-current.json
+grep -q 'BCS CI current TV meeting' /tmp/bcs-runtime-tv-current.json
+grep -q '"live":true' /tmp/bcs-runtime-tv-current.json
+curl --fail --silent --show-error "http://127.0.0.1/tv/$tv_room_id?token=$tv_token" --output /tmp/bcs-runtime-tv-refresh.html
+grep -Eq 'setInterval\\([^;]*10000|10000[^;]*setInterval' /tmp/bcs-runtime-tv-refresh.html
+
 tv_bad_status="$(curl --silent --show-error --output /tmp/bcs-runtime-tv-invalid.json --write-out '%{http_code}' "http://127.0.0.1/api/tv/$tv_room_id/next?token=invalid")"
 test "$tv_bad_status" = "403"
 
