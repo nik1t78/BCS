@@ -77,8 +77,8 @@ class DiagnoseTvScreen extends Command
 
                     if ($meetingSchemaOk && (bool) $room->is_active) {
                         try {
-                            $now = \\Carbon\\CarbonImmutable::instance(now());
-                            $rows = \\App\\Models\\Meeting::query()
+                            $now = \Carbon\CarbonImmutable::instance(now());
+                            $rows = \App\Models\Meeting::query()
                                 ->where('room', $room->name)
                                 ->whereIn('status', ['scheduled', 'in-progress'])
                                 ->where('is_private', false)
@@ -92,7 +92,7 @@ class DiagnoseTvScreen extends Command
                             $invalid = 0;
                             foreach ($rows as $meeting) {
                                 try {
-                                    if (\\App\\Support\\TvScreenPolicy::nextOccurrence($meeting, $now, 7) !== null) {
+                                    if (\App\Support\TvScreenPolicy::nextOccurrence($meeting, $now, 7) !== null) {
                                         $upcoming++;
                                     }
                                 } catch (Throwable $e) {
