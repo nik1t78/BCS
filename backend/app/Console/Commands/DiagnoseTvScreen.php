@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -23,7 +23,6 @@ class DiagnoseTvScreen extends Command
     public function handle(): int
     {
         $roomRef = (string) $this->argument('room');
-        $failed = false;
 
         try {
             DB::connection()->getPdo();
@@ -33,23 +32,21 @@ class DiagnoseTvScreen extends Command
             return self::FAILURE;
         }
 
-        $roomColumns = $this->checkColumns('rooms', ['id', 'name', 'is_active', 'tv_token'], true);
-        $meetingColumns = $this->checkColumns('meetings', [
+        $roomSchemaOk = $this->checkColumns('rooms', ['id', 'name', 'is_active', 'tv_token'], true);
+        $meetingSchemaOk = $this->checkColumns('meetings', [
             'id', 'room', 'title', 'date', 'start_time', 'end_time',
             'status', 'is_private', 'recurring', 'repeat_until', 'rrule',
         ], true);
 
-        // The view log is intentionally best-effort: TvScreenController catches
-        // logging errors so a missing optional log table must not break TV polling.
+        // Visit logging is best-effort in TvScreenController and is not required
+        // for the screen to display its schedule.
         $this->checkColumns('tv_view_logs', [
             'room_id', 'screen_id', 'token_hash', 'first_seen_at', 'last_seen_at', 'polls',
         ], false);
 
-        if (!$roomColumns || !$meetingColumns) {
-            $failed = true;
-        }
+        $failed = !$roomSchemaOk || !$meetingSchemaOk;
 
-        if ($roomColumns) {
+        if ($roomSchemaOk) {
             try {
                 $query = DB::table('rooms');
                 if (ctype_digit($roomRef)) {
