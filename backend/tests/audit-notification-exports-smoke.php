@@ -34,7 +34,8 @@ $checks = [
     'maintenance updates notify requester and assigned staff' =>
         str_contains($maintenance, '$maintenanceRequest->requested_by') &&
         str_contains($maintenance, '$maintenanceRequest->assigned_to') &&
-        str_contains('$maintenanceRequest->requested_by', '$maintenanceRequest->requested_by'),
+        str_contains($maintenance, '$previousAssigneeId') &&
+        str_contains($maintenance, 'array_unique(array_filter(['),
     'audit log supports action, user and date filters' =>
         str_contains($audit, "'action' =>") &&
         str_contains($audit, "'user_id' =>") &&
