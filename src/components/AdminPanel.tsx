@@ -429,6 +429,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     try {
       const params = new URLSearchParams({ per_page: "25", page: String(page) });
       if (action) params.set("action", action);
+      if (auditFrom) params.set("from", auditFrom);
+      if (auditTo) params.set("to", auditTo);
       const response = await authAPI.rawGet(`/admin/audit-logs?${params.toString()}`);
       setAuditLogs(unwrapList(response) as AuditEntry[]);
       setAuditPage(Number(response?.current_page ?? page));
@@ -566,6 +568,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     try {
       const params = new URLSearchParams();
       if (auditAction) params.set("action", auditAction);
+      if (auditFrom) params.set("from", auditFrom);
+      if (auditTo) params.set("to", auditTo);
       const blob = await downloadBlob(`/admin/audit-logs/export?${params.toString()}`);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1985,7 +1989,13 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <option value="login">Вход</option>
                 <option value="logout">Выход</option>
                 <option value="meeting_created">Создание конференции</option>
-                <option value="meeting_updated">Изменение конференции</option>\n                <option value="meeting_rescheduled">Перенос конференции</option>\n                <option value="meeting_cancelled">Отмена конференции</option>\n                <option value="meeting_rsvp">Подтверждение участия</option>\n                <option value="equipment_updated">Изменение оборудования</option>\n                <option value="maintenance_request_created">Заявка на обслуживание</option>\n                <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>
+                <option value="meeting_updated">Изменение конференции</option>
+                <option value="meeting_rescheduled">Перенос конференции</option>
+                <option value="meeting_cancelled">Отмена конференции</option>
+                <option value="meeting_rsvp">Подтверждение участия</option>
+                <option value="equipment_updated">Изменение оборудования</option>
+                <option value="maintenance_request_created">Заявка на обслуживание</option>
+                <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>\n                <option value="meeting_rescheduled">Перенос конференции</option>\n                <option value="meeting_cancelled">Отмена конференции</option>\n                <option value="meeting_rsvp">Подтверждение участия</option>\n                <option value="equipment_updated">Изменение оборудования</option>\n                <option value="maintenance_request_created">Заявка на обслуживание</option>\n                <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>
                 <option value="meeting_deleted">Удаление конференции</option>
                 <option value="user_created">Создание пользователя</option>
                 <option value="user_deleted">Удаление пользователя</option>
