@@ -383,8 +383,7 @@ function ParticipantSelector({ users, selectedIds, onToggle }: ParticipantSelect
         </label>
         <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
           <p className="text-sm text-yellow-800 dark:text-yellow-200">
-            <i className="fas fa-exclamation-triangle mr-2" />
-            В системе нет зарегистрированных пользователей.
+            <i className="fas fa-exclamation-triangle mr-2" />В системе нет зарегистрированных пользователей.
           </p>
         </div>
       </div>
@@ -400,10 +399,7 @@ function ParticipantSelector({ users, selectedIds, onToggle }: ParticipantSelect
         Найдите сотрудников по ФИО, логину, отделу или должности и отметьте нужных.
       </p>
       <div className="relative mb-2">
-        <i
-          className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          aria-hidden="true"
-        />
+        <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
         <input
           type="search"
           value={search}
@@ -432,9 +428,7 @@ function ParticipantSelector({ users, selectedIds, onToggle }: ParticipantSelect
       <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 max-h-64 overflow-y-auto">
         {filteredUsers.length === 0 ? (
           <div className="py-5 text-center text-sm text-gray-500 dark:text-gray-400">
-            {activeUsers.length === 0
-              ? "Нет активных пользователей."
-              : "По вашему запросу сотрудники не найдены."}
+            {activeUsers.length === 0 ? "Нет активных пользователей." : "По вашему запросу сотрудники не найдены."}
             {search && (
               <button
                 type="button"
@@ -824,7 +818,11 @@ function CreateMeetingForm({
         )}
       </div>
 
-      <ParticipantSelector users={users} selectedIds={formData.participants ?? []} onToggle={toggleParticipant} />
+      <ParticipantSelector
+                  users={users}
+                  selectedIds={formData.participants ?? []}
+                  onToggle={toggleParticipant}
+                />
 
       <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
         <button
