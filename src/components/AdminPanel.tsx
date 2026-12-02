@@ -427,6 +427,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     try {
       const params = new URLSearchParams({ per_page: "25", page: String(page) });
       if (action) params.set("action", action);
+      if (auditFrom) params.set("from", auditFrom);
+      if (auditTo) params.set("to", auditTo);
+      if (auditUserId) params.set("user_id", auditUserId);
       const response = await authAPI.rawGet(`/admin/audit-logs?${params.toString()}`);
       setAuditLogs(unwrapList(response) as AuditEntry[]);
       setAuditPage(Number(response?.current_page ?? page));
