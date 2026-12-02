@@ -193,7 +193,7 @@ class RoomMaintenanceController extends Controller
                     'user_id' => $manager->id,
                     'meeting_id' => null,
                     'message' => 'Новая заявка на обслуживание: ' . $item->title,
-                    'type' => 'warning',
+                    'type' => 'equipment-issue',
                     'read' => false,
                 ]);
             }
@@ -214,6 +214,7 @@ class RoomMaintenanceController extends Controller
             'resolution' => ['sometimes', 'nullable', 'string', 'max:4000'],
         ]);
         $previousStatus = $maintenanceRequest->status;
+        $previousAssigneeId = $maintenanceRequest->assigned_to;
         $previousAssigneeName = $maintenanceRequest->assignee()->value('name') ?: 'Не назначен';
         $previousPriority = $maintenanceRequest->priority;
         if (($data['status'] ?? null) === 'resolved') {
@@ -254,7 +255,7 @@ class RoomMaintenanceController extends Controller
                         'user_id' => $maintenanceRequest->requested_by,
                         'meeting_id' => null,
                         'message' => 'Обновлён статус заявки «' . $maintenanceRequest->title . '»: ' . $maintenanceRequest->status,
-                        'type' => 'info',
+                        'type' => 'equipment-update',
                         'read' => false,
                     ]);
                 }
@@ -265,7 +266,7 @@ class RoomMaintenanceController extends Controller
 
         if ($maintenanceRequest->wasChanged(['status', 'assigned_to', 'priority', 'resolution'])) {
             AuditLog::log($request, 'maintenance_request_updated', $maintenanceRequest,
-                ['status' => $previousStatus, 'assigned_to' => null, 'priority' => $previousPriority],
+                ['status' => $previousStatus, 'assigned_to' => $previousAssigneeId, 'priority' => $previousPriority],
                 $maintenanceRequest->only(['status', 'assigned_to', 'priority', 'resolution']));
         }
 
