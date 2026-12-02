@@ -36,6 +36,7 @@ class RoomMaintenanceController extends Controller
         $item = RoomEquipment::create($data);
         $this->syncRoomMaintenanceBlock((int) $item->room_id);
         \App\Support\MeetingCache::bump();
+        AuditLog::log($request, 'equipment_created', $item, [], $item->only(['room_id', 'name', 'category', 'inventory_number', 'status']));
         $item->load('room:id,name');
         return response()->json(['data' => $item], 201);
     }
@@ -266,11 +267,17 @@ class RoomMaintenanceController extends Controller
                 'changes' => $changes,
             ]);
             try {
-                if ($maintenanceRequest->requested_by) {
+                $recipients = array_unique(array_filter([
+                    (int) $maintenanceRequest->requested_by,
+                    (int) $maintenanceRequest->assigned_to,
+                    (int) $previousAssigneeId,
+                ]));
+                foreach ($recipients as $recipientId) {
+                    if ($recipientId === (int) $request->user()->id) continue;
                     Notification::create([
-                        'user_id' => $maintenanceRequest->requested_by,
+                        'user_id' => $recipientId,
                         'meeting_id' => null,
-                        'message' => 'Обновлён статус заявки «' . $maintenanceRequest->title . '»: ' . $maintenanceRequest->status,
+                        'message' => 'Обновлена заявка на обслуживание «' . $maintenanceRequest->title . '». Статус: ' . $maintenanceRequest->status . '; ответственный: ' . ($maintenanceRequest->assignee()->value('name') ?: 'не назначен') . '.',
                         'type' => 'equipment-update',
                         'read' => false,
                     ]);
@@ -285,7 +292,6 @@ class RoomMaintenanceController extends Controller
                 ['status' => $previousStatus, 'assigned_to' => $previousAssigneeId, 'priority' => $previousPriority],
                 $maintenanceRequest->only(['status', 'assigned_to', 'priority', 'resolution']));
         }
-
         return response()->json(['data' => $maintenanceRequest->fresh()->load([
             'room:id,name', 'equipment:id,name,inventory_number', 'requester:id,name', 'assignee:id,name',
             'events.changedBy:id,name',
