@@ -153,7 +153,7 @@ const escapeReportHtml = (value: unknown): string =>
   })[char] as string);
 
 export function printReportPdf(title: string, headers: string[], rows: unknown[][], subtitle = ""): void {
-  const printWindow = window.open("", "_blank", "noopener,noreferrer,width=1100,height=800");
+  const printWindow = window.open("", "_blank", "width=1100,height=800");
   if (!printWindow) {
     throw new Error("Браузер заблокировал окно отчёта. Разрешите всплывающие окна для сайта.");
   }
