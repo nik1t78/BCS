@@ -2106,7 +2106,11 @@ export default function UserPanel({
                   )}
                 </div>
 
-                <ParticipantSelector users={users} selectedIds={formData.participants ?? []} onToggle={toggleParticipant} />
+                <ParticipantSelector
+                  users={users}
+                  selectedIds={formData.participants ?? []}
+                  onToggle={toggleParticipant}
+                />
 
                 <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
                   <button
