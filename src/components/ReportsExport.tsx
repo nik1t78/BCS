@@ -62,9 +62,7 @@ async function loadMeetings(from: string, to: string, status: string): Promise<E
     })) as ExportMeeting[];
 }
 
-function printSchedule(rows: ExportMeeting[], from: string, to: string) {
-  const popup = window.open("", "_blank");
-  if (!popup) throw new Error("Браузер заблокировал окно печати. Разрешите всплывающие окна для сайта.");
+function printSchedule(rows: ExportMeeting[], from: string, to: string, popup: Window) {
   const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"' : "&quot;" };
   const esc = (v: unknown) => safeText(v).replace(/[&<>"]/g, (ch) => entities[ch] ?? ch);
   const tableRows = rows.map((m) => `<tr><td>${esc(m.date)}</td><td>${esc(String(m.start_time || "").slice(0, 5))}–${esc(String(m.end_time || "").slice(0, 5))}</td><td>${esc(m.title)}</td><td>${esc(m.room || "Онлайн")}</td><td>${esc(m.organizer?.name || "—")}</td><td>${esc(statusLabels[m.status] || m.status)}</td><td>${Array.isArray(m.participants) ? m.participants.length : 0}</td></tr>`).join("");
@@ -165,8 +163,10 @@ export default function ReportsExport() {
     setBusy("pdf");
     setError("");
     try {
+      const popup = window.open("", "_blank");
+      if (!popup) throw new Error("Браузер заблокировал окно печати. Разрешите всплывающие окна для сайта.");
       const rows = await getRows();
-      printSchedule(rows, from, to);
+      printSchedule(rows, from, to, popup);
       setLastCount(rows.length);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Не удалось открыть печатную форму.");
