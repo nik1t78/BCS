@@ -203,6 +203,9 @@ jobs:
       - name: Verify read-only backup verification Artisan command registration
         run: php artisan help db:backup:verify --no-interaction
 
+      - name: Verify read-only TV diagnostics Artisan command registration
+        run: php artisan help tv:diagnose --no-interaction
+
       - name: Verify VKS readiness, transfer and waitlist API routes
         run: |
           php artisan route:list --path=meetings/readiness
