@@ -1930,7 +1930,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     ))}
                     {filteredMeetings.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
                           <i className="fas fa-video-slash mr-2"></i>Конференции не найдены
                         </td>
                       </tr>
