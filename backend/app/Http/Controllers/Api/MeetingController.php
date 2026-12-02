@@ -825,7 +825,7 @@ class MeetingController extends Controller
                     'user_id' => $userId,
                     'meeting_id' => $meeting->id,
                     'message' => "❌ Конференция \"{$meeting->title}\" ({$meeting->date->format('d.m.Y')} {$meeting->start_time}) отменена.{$suffix}",
-                    'type' => 'warning',
+                    'type' => 'meeting-cancelled',
                     'read' => false,
                 ]);
             } catch (\Throwable $e) {
@@ -932,7 +932,7 @@ class MeetingController extends Controller
                         'user_id' => $userId,
                         'meeting_id' => $meeting->id,
                         'message' => "📅 Конференция \"{$meeting->title}\" перенесена на {$meeting->date->format('d.m.Y')} {$validated['start_time']},{$suffix}",
-                        'type' => 'info',
+                        'type' => 'meeting-rescheduled',
                         'read' => false,
                     ]);
                 } catch (\Throwable $e) {
