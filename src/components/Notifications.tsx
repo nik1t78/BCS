@@ -209,18 +209,32 @@ export function useNewNotificationToasts(enabled: boolean) {
 }
 
 export function NotificationToasts({ toasts, onDismiss }: { toasts: ToastItem[]; onDismiss: (id: string) => void }) {
-  const iconFor = (type: string) =>
-    type === "starting" ? "🔴"
-      : type === "rsvp_reminder" ? "📝"
-      : type === "reminder" ? "⏰"
-      : type === "equipment-issue" ? "🛠️"
-      : type === "equipment-restored" ? "✅"
-      : type === "meeting-confirmed" ? "☑️"
-      : type === "meeting-rescheduled" ? "📅"
-      : type === "meeting-cancelled" ? "❌"
-      : type === "warning" ? "⚠️"
-      : type === "user-added" ? "👤"
-      : "📅";
+  const iconFor = (type: string) => {
+    switch (type) {
+      case "starting":
+        return "🔴";
+      case "rsvp_reminder":
+        return "📝";
+      case "reminder":
+        return "⏰";
+      case "equipment-issue":
+        return "🛠️";
+      case "equipment-restored":
+        return "✅";
+      case "meeting-confirmed":
+        return "☑️";
+      case "meeting-rescheduled":
+        return "📅";
+      case "meeting-cancelled":
+        return "❌";
+      case "warning":
+        return "⚠️";
+      case "user-added":
+        return "👤";
+      default:
+        return "📅";
+    }
+  };
 
   return (
     <div className="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] sm:w-80 pointer-events-none">
