@@ -618,10 +618,12 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     setExporting(true);
     try {
       const logs = await loadAllAuditLogs();
-      await exportAuditToExcel(logs.map((log) => ({
-        ...log,
-        action_label: AUDIT_ACTION_LABELS[log.action] || log.action,
-      })));
+      await exportAuditToExcel(
+        logs.map((log) => ({
+          ...log,
+          action_label: AUDIT_ACTION_LABELS[log.action] || log.action,
+        }))
+      );
     } catch (e) {
       console.error("Audit XLSX export error:", e);
       alert("Не удалось сформировать Excel-журнал");
@@ -2112,7 +2114,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 >
                   <option value="">Все</option>
                   {users.map((item) => (
-                    <option key={item.id} value={item.id}>{item.name}</option>
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -2130,10 +2134,18 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               <i className={`fas fa-sync-alt mr-1 ${auditLoading ? "fa-spin" : ""}`}></i>Обновить
             </button>
             <div className="flex flex-wrap items-center gap-2">
-              <button onClick={exportAuditXlsx} disabled={exporting} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">
+              <button
+                onClick={exportAuditXlsx}
+                disabled={exporting}
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+              >
                 <i className="fas fa-file-excel mr-1"></i>Excel
               </button>
-              <button onClick={exportAuditPdf} disabled={exporting} className="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">
+              <button
+                onClick={exportAuditPdf}
+                disabled={exporting}
+                className="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+              >
                 <i className="fas fa-file-pdf mr-1"></i>PDF
               </button>
               <button
