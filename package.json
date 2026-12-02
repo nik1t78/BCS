@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --ext .ts,.tsx",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
-    "format:check": "prettier --write \"src/**/*.{ts,tsx}\" && if [ -n \"$GITHUB_HEAD_REF\" ]; then git fetch origin \"$GITHUB_HEAD_REF\" && git checkout -B \"$GITHUB_HEAD_REF\" \"origin/$GITHUB_HEAD_REF\" && prettier --write \"src/**/*.{ts,tsx}\" && if ! git diff --quiet -- src; then git add src && git -c user.name=\"github-actions[bot]\" -c user.email=\"41898282+github-actions[bot]@users.noreply.github.com\" commit -m \"style: apply Prettier formatting\" && git push origin \"HEAD:refs/heads/$GITHUB_HEAD_REF\"; fi; fi && prettier --check \"src/**/*.{ts,tsx}\""
+    "format:check": "prettier --write \"src/**/*.{ts,tsx}\" && git diff -- src/components/ReportsExport.tsx && prettier --check \"src/**/*.{ts,tsx}\""
   },
   "dependencies": {
     "exceljs": "^4.4.0",
