@@ -1862,7 +1862,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                             <span className="text-xs text-gray-400 dark:text-gray-500">Не требуется</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap>
+                        <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
                           {m.date}
                           <br />
                           <span className="text-xs text-gray-400">
