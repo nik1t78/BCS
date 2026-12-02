@@ -200,6 +200,9 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
               >
                 {loading ? "Вход..." : "Войти"}
               </button>
+              <p className="text-center text-xs leading-5 text-slate-500">
+                Забыли пароль? Обратитесь к администратору — он сможет сбросить пароль в разделе «Пользователи».
+              </p>
             </form>
           ) : (
             <form onSubmit={handleRegister} className="space-y-4">
