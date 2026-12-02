@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { authAPI } from "../api/client";
+import { mapMeeting } from "../store-api";
+import { expandOccurrences } from "../utils/recurrence";
 
 type ExportMeeting = {
   id: number;
@@ -32,25 +34,39 @@ const statusLabels: Record<string, string> = {
 };
 
 async function loadMeetings(from: string, to: string, status: string): Promise<ExportMeeting[]> {
-  const rows: ExportMeeting[] = [];
+  const rawRows: any[] = [];
   let page = 1;
   for (;;) {
-    const params = new URLSearchParams({ date_from: from, date_to: to, per_page: "200", page: String(page), sort: "date", direction: "asc" });
-    if (status) params.set("status", status);
+    const params = new URLSearchParams({ per_page: "200", page: String(page), sort: "date", direction: "asc" });
     const response = await authAPI.rawGet(`/meetings?${params.toString()}`);
     const data = Array.isArray(response?.data) ? response.data : Array.isArray(response) ? response : [];
-    rows.push(...(data as ExportMeeting[]));
+    rawRows.push(...data);
     const lastPage = Number(response?.last_page ?? response?.meta?.last_page ?? page);
     if (page >= lastPage || data.length === 0) break;
     page += 1;
   }
-  return rows;
+
+  // Повторяющиеся серии разворачиваем в выбранном диапазоне так же, как календарь.
+  const mapped = rawRows.map(mapMeeting);
+  const [fy, fm, fd] = from.split("-").map(Number);
+  const [ty, tm, td] = to.split("-").map(Number);
+  const occurrences = expandOccurrences(mapped, new Date(fy, fm - 1, fd), new Date(ty, tm - 1, td));
+  return occurrences
+    .filter((m) => !status || m.status === status)
+    .map((m: any) => ({
+      ...m,
+      start_time: m.startTime,
+      end_time: m.endTime,
+      organizer: m.organizer,
+      participants: m.participants,
+    })) as ExportMeeting[];
 }
 
 function printSchedule(rows: ExportMeeting[], from: string, to: string) {
   const popup = window.open("", "_blank");
   if (!popup) throw new Error("Браузер заблокировал окно печати. Разрешите всплывающие окна для сайта.");
-  const esc = (v: unknown) => safeText(v).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch] || ch);
+  const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"' : "&quot;" };
+  const esc = (v: unknown) => safeText(v).replace(/[&<>"]/g, (ch) => entities[ch] ?? ch);
   const tableRows = rows.map((m) => `<tr><td>${esc(m.date)}</td><td>${esc(String(m.start_time || "").slice(0, 5))}–${esc(String(m.end_time || "").slice(0, 5))}</td><td>${esc(m.title)}</td><td>${esc(m.room || "Онлайн")}</td><td>${esc(m.organizer?.name || "—")}</td><td>${esc(statusLabels[m.status] || m.status)}</td><td>${Array.isArray(m.participants) ? m.participants.length : 0}</td></tr>`).join("");
   popup.document.open();
   popup.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Расписание ВКС</title><style>
@@ -81,7 +97,7 @@ export default function ReportsExport() {
     setError("");
     try {
       const rows = await getRows();
-      const ExcelJS = await import("exceljs");
+      const ExcelJS = (await import("exceljs")).default;
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "BCS · ВКС";
       workbook.created = new Date();
@@ -108,7 +124,7 @@ export default function ReportsExport() {
         participants: Array.isArray(m.participants) ? m.participants.length : 0,
         recurring: m.recurring && m.recurring !== "none" ? m.recurring : "Нет",
       }));
-      sheet.autoFilter = { from: "A1", to: "I1" };
+      sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 9 } };
       sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
       sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1D4ED8" } };
       sheet.eachRow((row, rowNumber) => {
