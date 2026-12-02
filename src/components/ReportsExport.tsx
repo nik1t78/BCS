@@ -225,9 +225,7 @@ export default function ReportsExport() {
         byRoom.set(key, (byRoom.get(key) || 0) + 1);
       });
       summary.addRow({ label: "— По залам —", count: "" });
-      [...byRoom.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .forEach(([label, count]) => summary.addRow({ label, count }));
+      [...byRoom.entries()].sort((a, b) => b[1] - a[1]).forEach(([label, count]) => summary.addRow({ label, count }));
       summary.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
       summary.getRow(1).fill = {
         type: "pattern",
