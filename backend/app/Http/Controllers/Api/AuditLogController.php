@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Support\CsvCell;
 use Illuminate\Http\Request;
 
 class AuditLogController extends Controller
@@ -61,14 +62,14 @@ class AuditLogController extends Controller
                     fputcsv($out, [
                         $log->id,
                         $log->created_at?->toDateTimeString(),
-                        $log->user?->name ?? 'Удалённый пользователь',
-                        $log->user?->login ?? '',
-                        $log->user?->role ?? '',
-                        $log->action,
-                        trim(($log->auditable_type ?? '') . ' #' . ($log->auditable_id ?? '')),
-                        json_encode($log->old_values ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                        json_encode($log->new_values ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                        $log->ip_address,
+                        CsvCell::safe($log->user?->name ?? 'Удалённый пользователь'),
+                        CsvCell::safe($log->user?->login ?? ''),
+                        CsvCell::safe($log->user?->role ?? ''),
+                        CsvCell::safe($log->action),
+                        CsvCell::safe(trim(($log->auditable_type ?? '') . ' #' . ($log->auditable_id ?? ''))),
+                        CsvCell::safe(json_encode($log->old_values ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+                        CsvCell::safe(json_encode($log->new_values ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+                        CsvCell::safe($log->ip_address),
                     ], ';');
                 }
             });
