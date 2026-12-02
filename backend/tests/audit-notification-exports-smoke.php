@@ -42,6 +42,7 @@ $checks = [
         str_contains($audit, "'from' =>") &&
         str_contains($audit, "'to' =>"),
     'audit pagination is capped' => str_contains($audit, 'min(max(') && str_contains($audit, ', 200)'),
+    'audit CSV export prevents formula injection' => str_contains($audit, 'CsvCell::safe'),
 ];
 
 foreach ($checks as $label => $passed) {
