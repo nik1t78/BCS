@@ -152,8 +152,14 @@ const escapeReportHtml = (value: unknown): string =>
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[char] as string);
 
-export function printReportPdf(title: string, headers: string[], rows: unknown[][], subtitle = ""): void {
-  const printWindow = window.open("", "_blank", "width=1100,height=800");
+export function printReportPdf(
+  title: string,
+  headers: string[],
+  rows: unknown[][],
+  subtitle = "",
+  targetWindow?: Window | null
+): void {
+  const printWindow = targetWindow ?? window.open("", "_blank", "width=1100,height=800");
   if (!printWindow) {
     throw new Error("Браузер заблокировал окно отчёта. Разрешите всплывающие окна для сайта.");
   }
