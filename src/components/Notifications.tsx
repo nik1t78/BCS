@@ -209,18 +209,34 @@ export function useNewNotificationToasts(enabled: boolean) {
 }
 
 export function NotificationToasts({ toasts, onDismiss }: { toasts: ToastItem[]; onDismiss: (id: string) => void }) {
-  const iconFor = (type: string) =>
-    type === "starting"
-      ? "🔴"
-      : type === "rsvp_reminder"
-        ? "📝"
-        : type === "reminder"
-          ? "⏰"
-          : type === "warning"
-            ? "⚠️"
-            : type === "user-added"
-              ? "👤"
-              : "📅";
+  const iconFor = (type: string) => {
+    switch (type) {
+      case "starting":
+        return "🔴";
+      case "rsvp_reminder":
+        return "📝";
+      case "reminder":
+        return "⏰";
+      case "equipment-issue":
+        return "🛠️";
+      case "equipment-restored":
+        return "✅";
+      case "meeting-confirmed":
+        return "☑️";
+      case "meeting-approval":
+        return "📋";
+      case "meeting-rescheduled":
+        return "📅";
+      case "meeting-cancelled":
+        return "❌";
+      case "warning":
+        return "⚠️";
+      case "user-added":
+        return "👤";
+      default:
+        return "📅";
+    }
+  };
 
   return (
     <div className="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] sm:w-80 pointer-events-none">
@@ -341,6 +357,22 @@ export default function Notifications({ user }: NotificationsProps) {
         return { icon: "fa-clipboard-check", color: "text-indigo-500", bg: "bg-indigo-50 dark:bg-indigo-900/20" };
       case "starting":
         return { icon: "fa-video", color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-900/20" };
+      case "meeting-rescheduled":
+        return { icon: "fa-calendar-alt", color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-900/20" };
+      case "meeting-confirmed":
+        return { icon: "fa-calendar-check", color: "text-green-600", bg: "bg-green-50 dark:bg-green-900/20" };
+      case "meeting-response":
+        return { icon: "fa-clipboard-check", color: "text-indigo-500", bg: "bg-indigo-50 dark:bg-indigo-900/20" };
+      case "meeting-approval":
+        return { icon: "fa-clipboard-list", color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-900/20" };
+      case "meeting-cancelled":
+        return { icon: "fa-calendar-times", color: "text-red-600", bg: "bg-red-50 dark:bg-red-900/20" };
+      case "equipment-issue":
+        return { icon: "fa-tools", color: "text-red-600", bg: "bg-red-50 dark:bg-red-900/20" };
+      case "equipment-restored":
+        return { icon: "fa-check-circle", color: "text-green-600", bg: "bg-green-50 dark:bg-green-900/20" };
+      case "equipment-update":
+        return { icon: "fa-wrench", color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-900/20" };
       case "info":
         return { icon: "fa-info-circle", color: "text-green-500", bg: "bg-green-50 dark:bg-green-900/20" };
       case "warning":

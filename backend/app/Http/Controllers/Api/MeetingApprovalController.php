@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\MeetingApprovalRequest;
+use App\Models\Notification;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Services\MessengerNotifier;
@@ -38,6 +40,19 @@ class MeetingApprovalController extends Controller
             'status' => 'pending',
         ]);
         AuditLog::log($request, 'approval_requested', $item, [], $item->only(['title', 'status']));
+        try {
+            foreach (User::whereIn('role', ['admin', 'moderator'])->where('is_active', true)->get(['id']) as $manager) {
+                Notification::create([
+                    'user_id' => $manager->id,
+                    'meeting_id' => null,
+                    'message' => 'Новая заявка на проведение ВКС: «' . $item->title . '». Требуется рассмотрение.',
+                    'type' => 'meeting-approval',
+                    'read' => false,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
         return response()->json(['data' => $item->load('requester:id,name')], 201);
     }
 
@@ -68,7 +83,7 @@ class MeetingApprovalController extends Controller
             $reviewed->status === 'approved'
                 ? "Заявка «{$reviewed->title}» одобрена."
                 : "Заявка «{$reviewed->title}» отклонена.",
-            $reviewed->status === 'approved' ? 'info' : 'warning',
+            $reviewed->status === 'approved' ? 'meeting-confirmed' : 'warning',
             $reviewed->status === 'approved' ? 'Заявка на ВКС одобрена' : 'Заявка на ВКС отклонена'
         );
 

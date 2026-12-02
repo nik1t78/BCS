@@ -7,6 +7,7 @@ import { exportToExcel } from "../utils/export";
 import { SortMode, SORT_OPTIONS, sortMeetings } from "../utils/meetingSort";
 import { rescheduleMeeting, checkRescheduleConflicts } from "../store-api";
 import RoomsManager from "./RoomsManager";
+import ReportsExport from "./ReportsExport";
 import FailedJobsPanel from "./FailedJobsPanel";
 import TvScreenPreview from "./TvScreenPreview";
 import OutlookCalendar, { OutlookView } from "./OutlookCalendar";
@@ -74,6 +75,14 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   logout: "Выход из системы",
   meeting_created: "Создание конференции",
   meeting_updated: "Изменение конференции",
+  meeting_rescheduled: "Перенос конференции",
+  meeting_cancelled: "Отмена конференции",
+  meeting_rsvp: "Подтверждение участия",
+  approval_requested: "Запрос на согласование ВКС",
+  approval_reviewed: "Решение по согласованию ВКС",
+  equipment_updated: "Изменение оборудования",
+  maintenance_request_created: "Заявка на обслуживание",
+  maintenance_request_updated: "Изменение заявки на обслуживание",
   meeting_deleted: "Удаление конференции",
   meeting_rsvp_export: "Экспорт списка участников",
   user_created: "Создание пользователя",
@@ -365,7 +374,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [usersRefreshing, setUsersRefreshing] = useState(false);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [activeTab, setActiveTab] = useState<
-    "users" | "meetings" | "rooms" | "stats" | "trash" | "audit" | "botlog" | "status"
+    "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "botlog" | "status"
   >("users");
   // Количество переговорных комнат — бейдж на вкладке «Комнаты» (как у
   // «Пользователи» и «Конференции»).
@@ -412,6 +421,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [auditPage, setAuditPage] = useState(1);
   const [auditLastPage, setAuditLastPage] = useState(1);
   const [auditAction, setAuditAction] = useState("");
+  const [auditFrom, setAuditFrom] = useState("");
+  const [auditTo, setAuditTo] = useState("");
   const [auditLoading, setAuditLoading] = useState(false);
 
   const loadAuditLogs = async (page = 1, action = auditAction) => {
@@ -420,6 +431,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     try {
       const params = new URLSearchParams({ per_page: "25", page: String(page) });
       if (action) params.set("action", action);
+      if (auditFrom) params.set("from", auditFrom);
+      if (auditTo) params.set("to", auditTo);
       const response = await authAPI.rawGet(`/admin/audit-logs?${params.toString()}`);
       setAuditLogs(unwrapList(response) as AuditEntry[]);
       setAuditPage(Number(response?.current_page ?? page));
@@ -557,6 +570,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     try {
       const params = new URLSearchParams();
       if (auditAction) params.set("action", auditAction);
+      if (auditFrom) params.set("from", auditFrom);
+      if (auditTo) params.set("to", auditTo);
       const blob = await downloadBlob(`/admin/audit-logs/export?${params.toString()}`);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1012,6 +1027,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             { id: "meetings", label: "Конференции", icon: "fa-video", count: meetings.length },
             { id: "rooms", label: "Комнаты", icon: "fa-door-open", count: roomsCount },
             { id: "stats", label: "Статистика", icon: "fa-chart-bar" },
+            { id: "exports", label: "Экспорт", icon: "fa-file-export" },
             ...(user.role === "admin" ? [{ id: "trash", label: "Корзина", icon: "fa-trash-restore" }] : []),
             ...(user.role === "admin" ? [{ id: "audit", label: "Аудит", icon: "fa-shield-alt" }] : []),
             ...(user.role === "admin" ? [{ id: "botlog", label: "ВКС-бот", icon: "fa-robot" }] : []),
@@ -1823,6 +1839,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         <RoomsManager isAdmin={user.role === "admin" || user.role === "moderator"} userDepartment={user.department} />
       )}
 
+      {activeTab === "exports" && (user.role === "admin" || user.role === "moderator") && <ReportsExport />}
+
       {activeTab === "stats" && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 md:grid-cols-4 3k:grid-cols-8 gap-4">
@@ -1974,6 +1992,14 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <option value="logout">Выход</option>
                 <option value="meeting_created">Создание конференции</option>
                 <option value="meeting_updated">Изменение конференции</option>
+                <option value="meeting_rescheduled">Перенос конференции</option>
+                <option value="meeting_cancelled">Отмена конференции</option>
+                <option value="meeting_rsvp">Подтверждение участия</option>
+                <option value="approval_requested">Запрос на согласование ВКС</option>
+                <option value="approval_reviewed">Решение по согласованию ВКС</option>
+                <option value="equipment_updated">Изменение оборудования</option>
+                <option value="maintenance_request_created">Заявка на обслуживание</option>
+                <option value="maintenance_request_updated">Изменение заявки на обслуживание</option>
                 <option value="meeting_deleted">Удаление конференции</option>
                 <option value="user_created">Создание пользователя</option>
                 <option value="user_deleted">Удаление пользователя</option>
@@ -1982,6 +2008,32 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 <option value="user_unblocked">Разблокировка</option>
                 <option value="password_changed">Смена пароля</option>
               </select>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-xs text-gray-500">
+                С даты
+                <input
+                  type="date"
+                  value={auditFrom}
+                  onChange={(e) => setAuditFrom(e.target.value)}
+                  className="ml-1 rounded border bg-transparent px-2 py-1.5 dark:border-gray-600"
+                />
+              </label>
+              <label className="text-xs text-gray-500">
+                По дату
+                <input
+                  type="date"
+                  value={auditTo}
+                  onChange={(e) => setAuditTo(e.target.value)}
+                  className="ml-1 rounded border bg-transparent px-2 py-1.5 dark:border-gray-600"
+                />
+              </label>
+              <button
+                onClick={() => loadAuditLogs(1)}
+                className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white"
+              >
+                Применить фильтр
+              </button>
             </div>
             <button
               onClick={() => loadAuditLogs(auditPage)}

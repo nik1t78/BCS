@@ -9,6 +9,8 @@ use App\Models\RoomMaintenanceRequest;
 use App\Models\RoomMaintenanceEvent;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\AuditLog;
+use App\Models\Meeting;
 use App\Support\RoomMaintenancePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -50,7 +52,82 @@ class RoomMaintenanceController extends Controller
             'purchased_at' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ]);
         $oldRoomId = (int) $equipment->room_id;
+        $oldStatus = $equipment->status;
+        $oldName = $equipment->name;
         $equipment->update($data);
+
+        if ($equipment->wasChanged()) {
+            AuditLog::log($request, 'equipment_updated', $equipment,
+                ['name' => $oldName, 'status' => $oldStatus, 'room_id' => $oldRoomId],
+                $equipment->only(['name', 'status', 'room_id', 'inventory_number']));
+        }
+
+        // Изменение состояния оборудования — отдельное событие, а не общее info:
+        // руководители получают сигнал, а участники будущих ВКС в этом зале —
+        // предупреждение или сообщение о восстановлении оборудования.
+        if ($equipment->wasChanged('status')) {
+            try {
+                $room = Room::find($equipment->room_id);
+                $broken = in_array($equipment->status, ['broken', 'repair'], true);
+                $label = $broken ? 'неисправно / на ремонте' : 'снова работает';
+                $type = $broken ? 'equipment-issue' : 'equipment-restored';
+                $managerIds = User::whereIn('role', ['admin', 'moderator'])
+                    ->where('is_active', true)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+                foreach ($managerIds as $managerId) {
+                    Notification::create([
+                        'user_id' => $managerId,
+                        'meeting_id' => null,
+                        'message' => ($broken ? '⚠️ ' : '✅ ') . 'Оборудование «' . $equipment->name . '» в зале «' . ($room?->name ?? '—') . '»: ' . $label . '.',
+                        'type' => $type,
+                        'read' => false,
+                    ]);
+                }
+
+                if ($room) {
+                    $today = \Carbon\CarbonImmutable::today();
+                    $rangeEnd = $today->addDays(90);
+                    $futureMeetings = Meeting::query()
+                        ->where('room', $room->name)
+                        ->whereNotIn('status', ['cancelled', 'completed'])
+                        ->where(function ($query) use ($today) {
+                            $query->whereDate('date', '>=', $today->toDateString())
+                                ->orWhere(function ($series) use ($today) {
+                                    $series->whereNotNull('recurring')
+                                        ->where('recurring', '!=', 'none')
+                                        ->whereDate('date', '>=', $today->subDays(\App\Services\RecurrenceService::HORIZON_DAYS)->toDateString());
+                                });
+                        })
+                        ->orderBy('date')->limit(200)
+                        ->get(['id', 'title', 'organizer_id', 'participants', 'date', 'start_time', 'recurring', 'repeat_until', 'rrule']);
+
+                    foreach ($futureMeetings as $meeting) {
+                        $occurrenceDates = $meeting->recurring && $meeting->recurring !== 'none'
+                            ? \App\Services\RecurrenceService::occurrencesInRange($meeting, $today, $rangeEnd)
+                            : [$meeting->getRawOriginal('date')];
+                        $nextDate = $occurrenceDates[0] ?? null;
+                        if (!$nextDate || $nextDate < $today->toDateString()) continue;
+
+                        $recipientIds = array_unique(array_merge(
+                            [(int) $meeting->organizer_id],
+                            array_map('intval', $meeting->participants ?? [])
+                        ));
+                        foreach ($recipientIds as $recipientId) {
+                            if (in_array($recipientId, $managerIds, true)) continue;
+                            Notification::create([
+                                'user_id' => $recipientId,
+                                'meeting_id' => $meeting->id,
+                                'message' => ($broken ? '⚠️ ' : '✅ ') . 'По ВКС «' . $meeting->title . '» (' . $nextDate . ' ' . substr((string) $meeting->start_time, 0, 5) . ') в зале «' . $room->name . '» изменился статус оборудования «' . $equipment->name . '»: ' . $label . '.',
+                                'type' => $type,
+                                'read' => false,
+                            ]);
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                report($e); // неисправность уже зафиксирована; уведомления не блокируют операцию
+            }
+        }
 
         // Пересчитываем оба помещения, если инвентарную позицию переместили.
         foreach (array_unique([$oldRoomId, (int) $equipment->room_id]) as $roomId) {
@@ -116,6 +193,9 @@ class RoomMaintenanceController extends Controller
         $data['requested_by'] = $request->user()->id;
         $data['status'] = 'open';
         $item = RoomMaintenanceRequest::create($data);
+        AuditLog::log($request, 'maintenance_request_created', $item, [], [
+            'title' => $item->title, 'room_id' => $item->room_id, 'priority' => $item->priority,
+        ]);
         RoomMaintenanceEvent::create([
             'maintenance_request_id' => $item->id,
             'changed_by' => $request->user()->id,
@@ -129,7 +209,7 @@ class RoomMaintenanceController extends Controller
                     'user_id' => $manager->id,
                     'meeting_id' => null,
                     'message' => 'Новая заявка на обслуживание: ' . $item->title,
-                    'type' => 'warning',
+                    'type' => 'equipment-issue',
                     'read' => false,
                 ]);
             }
@@ -150,6 +230,7 @@ class RoomMaintenanceController extends Controller
             'resolution' => ['sometimes', 'nullable', 'string', 'max:4000'],
         ]);
         $previousStatus = $maintenanceRequest->status;
+        $previousAssigneeId = $maintenanceRequest->assigned_to;
         $previousAssigneeName = $maintenanceRequest->assignee()->value('name') ?: 'Не назначен';
         $previousPriority = $maintenanceRequest->priority;
         if (($data['status'] ?? null) === 'resolved') {
@@ -190,13 +271,19 @@ class RoomMaintenanceController extends Controller
                         'user_id' => $maintenanceRequest->requested_by,
                         'meeting_id' => null,
                         'message' => 'Обновлён статус заявки «' . $maintenanceRequest->title . '»: ' . $maintenanceRequest->status,
-                        'type' => 'info',
+                        'type' => 'equipment-update',
                         'read' => false,
                     ]);
                 }
             } catch (\Throwable $e) {
                 report($e);
             }
+        }
+
+        if ($maintenanceRequest->wasChanged(['status', 'assigned_to', 'priority', 'resolution'])) {
+            AuditLog::log($request, 'maintenance_request_updated', $maintenanceRequest,
+                ['status' => $previousStatus, 'assigned_to' => $previousAssigneeId, 'priority' => $previousPriority],
+                $maintenanceRequest->only(['status', 'assigned_to', 'priority', 'resolution']));
         }
 
         return response()->json(['data' => $maintenanceRequest->fresh()->load([

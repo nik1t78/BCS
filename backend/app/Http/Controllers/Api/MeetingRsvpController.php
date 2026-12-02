@@ -151,7 +151,7 @@ class MeetingRsvpController extends Controller
             'meeting_id' => $meeting->id,
             'message' => "RSVP: {$user->name} {$labels[$response]} на конференцию \"{$meeting->title}\""
                 . ($old && $old !== $response ? " (было: {$labels[$old]})" : ''),
-            'type' => $response === 'no' ? 'warning' : 'info',
+            'type' => $response === 'yes' ? 'meeting-confirmed' : ($response === 'no' ? 'warning' : 'meeting-response'),
             'read' => false,
         ]);
 
