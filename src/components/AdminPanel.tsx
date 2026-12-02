@@ -1702,7 +1702,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           }
                         >
                           <i className="fas fa-headset mr-2" aria-hidden="true"></i>
-                          {vm.requiresSupport ? "Требуется техническое сопровождение" : "Техническое сопровождение не требуется"}
+                          {vm.requiresSupport
+                            ? "Требуется техническое сопровождение"
+                            : "Техническое сопровождение не требуется"}
                         </p>
                         <p>
                           <i className="fas fa-user mr-2 text-blue-500"></i>
@@ -1861,7 +1863,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         </td>
                         <td className="px-4 py-3">
                           {m.requiresSupport ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-900/30 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                            <span
+                              className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-900/30 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300"
+                            >
                               <i className="fas fa-headset" aria-hidden="true"></i> Требуется
                             </span>
                           ) : (
