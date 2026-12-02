@@ -720,27 +720,58 @@ class MeetingController extends Controller
             report($e); // аудит не должен ломать уже выполненное обновление (500)
         }
 
-        // Уведомление организатору, если встречу изменил НЕ он (перенос/правка
-        // участником). Раньше владелец узнавал об изменении только по факту —
-        // функционал «отмена/перенос участником с уведомлением владельца»
-        // был реализован лишь для reschedule/cancel, но не для update.
-        if ((int) $meeting->organizer_id !== (int) $user->id) {
-            $scheduleChanged = ($oldValues['date'] ?? null) != $meeting->date?->toDateString()
-                || substr((string) ($oldValues['start_time'] ?? ''), 0, 5) !== substr((string) $meeting->start_time, 0, 5);
-            $titleChanged = ($oldValues['title'] ?? null) !== null && $oldValues['title'] !== $meeting->title;
-            $what = $scheduleChanged
-                ? 'изменено время: ' . $meeting->date->format('d.m.Y') . ' ' . substr((string) $meeting->start_time, 0, 5)
-                : ($titleChanged ? "новое название: \"{$meeting->title}\"" : 'обновлены данные');
-            try {
-                Notification::create([
-                    'user_id' => $meeting->organizer_id,
-                    'meeting_id' => $meeting->id,
-                    'message' => "✏️ Участник {$user->name} изменил конференцию \"{$meeting->title}\" — {$what}.",
-                    'type' => 'info',
-                    'read' => false,
-                ]);
-            } catch (\Throwable $e) {
-                report($e); // правка уже сохранена — уведомление не должно давать 500
+        // Уведомляем организатора и участников о существенных изменениях,
+        // независимо от того, кто сохранил форму. Отдельный endpoint переносов
+        // остаётся со своей проверкой конфликтов и уведомлением.
+        $changeLabels = [
+            'title' => 'название',
+            'date' => 'дату',
+            'start_time' => 'время начала',
+            'end_time' => 'время окончания',
+            'room' => 'переговорную',
+            'link' => 'ссылку на подключение',
+            'status' => 'статус',
+            'participants' => 'состав участников',
+        ];
+        $changedLabels = [];
+        foreach ($changeLabels as $field => $label) {
+            if (!array_key_exists($field, $oldValues)) continue;
+            $before = $oldValues[$field];
+            $after = $meeting->getAttribute($field);
+            if ($field === 'date') {
+                $before = $before instanceof \Carbon\CarbonInterface ? $before->toDateString() : (string) $before;
+                $after = $after instanceof \Carbon\CarbonInterface ? $after->toDateString() : (string) $after;
+            }
+            if ($field === 'start_time' || $field === 'end_time') {
+                $before = substr((string) $before, 0, 5);
+                $after = substr((string) $after, 0, 5);
+            }
+            if (is_array($before) || is_array($after)) {
+                $before = json_encode($before);
+                $after = json_encode($after);
+            }
+            if ((string) ($before ?? '') !== (string) ($after ?? '')) $changedLabels[] = $label;
+        }
+        if ($changedLabels) {
+            $targets = array_unique(array_merge(
+                [(int) $meeting->organizer_id],
+                array_map('intval', (array) ($oldValues['participants'] ?? [])),
+                array_map('intval', (array) ($meeting->participants ?? []))
+            ));
+            $message = "✏️ Конференция «{$meeting->title}» изменена пользователем {$user->name}. Изменено: " . implode(', ', $changedLabels) . ".";
+            foreach ($targets as $targetId) {
+                if ($targetId <= 0 || $targetId === (int) $user->id) continue;
+                try {
+                    Notification::create([
+                        'user_id' => $targetId,
+                        'meeting_id' => $meeting->id,
+                        'message' => $message,
+                        'type' => 'info',
+                        'read' => false,
+                    ]);
+                } catch (\Throwable $e) {
+                    report($e); // изменение уже сохранено — уведомление не должно давать 500
+                }
             }
         }
 
