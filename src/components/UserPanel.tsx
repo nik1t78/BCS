@@ -371,6 +371,15 @@ function CreateMeetingForm({
   onCancel,
   handleSubmit,
 }: CreateMeetingFormProps) {
+  const [participantSearch, setParticipantSearch] = useState("");
+  const normalizedParticipantSearch = participantSearch.trim().toLocaleLowerCase("ru");
+  const visibleParticipants = users.filter((u) => {
+    if (!u.isActive) return false;
+    if (!normalizedParticipantSearch) return true;
+    return [u.name, u.login, u.department]
+      .some((value) => String(value ?? "").toLocaleLowerCase("ru").includes(normalizedParticipantSearch));
+  });
+
   const toggleParticipant = (userId: string) => {
     setFormData((f) => {
       const has = (f.participants ?? []).some((id) => String(id) === String(userId));
@@ -687,6 +696,22 @@ function CreateMeetingForm({
           <i className="fas fa-info-circle mr-1"></i>
           Выберите зарегистрированных пользователей из списка ниже
         </p>
+        <div className="relative mb-3">
+          <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true"></i>
+          <input
+            type="search"
+            value={participantSearch}
+            onChange={(e) => setParticipantSearch(e.target.value)}
+            placeholder="Поиск по ФИО, логину или подразделению…"
+            aria-label="Поиск участников конференции"
+            className="w-full pl-9 pr-9 py-2 text-sm border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
+          />
+          {participantSearch && (
+            <button type="button" onClick={() => setParticipantSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label="Очистить поиск">
+              <i className="fas fa-times" aria-hidden="true"></i>
+            </button>
+          )}
+        </div>
 
         {users.length === 0 ? (
           <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
@@ -697,9 +722,12 @@ function CreateMeetingForm({
         ) : (
           <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 max-h-64 overflow-y-auto">
             <div className="space-y-2">
-              {users
-                .filter((u) => u.isActive)
-                .map((u) => (
+              {visibleParticipants.length === 0 && participantSearch.trim() && (
+                  <p className="px-3 py-4 text-sm text-center text-gray-500 dark:text-gray-400">
+                    По запросу «{participantSearch.trim()}» участники не найдены.
+                  </p>
+                )}
+                {visibleParticipants.map((u) => (
                   <button
                     key={u.id}
                     type="button"
@@ -784,6 +812,14 @@ export default function UserPanel({
 }: UserPanelProps) {
   // короткая зелёная подсказка после копирования кода/пароля конференции
   const [vksHint, setVksHint] = useState<string | null>(null);
+  const [participantSearch, setParticipantSearch] = useState("");
+  const normalizedParticipantSearch = participantSearch.trim().toLocaleLowerCase("ru");
+  const visibleParticipants = users.filter((u) => {
+    if (!u.isActive) return false;
+    if (!normalizedParticipantSearch) return true;
+    return [u.name, u.login, u.department]
+      .some((value) => String(value ?? "").toLocaleLowerCase("ru").includes(normalizedParticipantSearch));
+  });
   const copyToClipboard = async (text: string, okLabel?: string) => {
     if ((await copyText(text)) && okLabel) {
       setVksHint(okLabel);
@@ -2039,6 +2075,22 @@ export default function UserPanel({
                     <i className="fas fa-info-circle mr-1"></i>
                     Выберите зарегистрированных пользователей из списка ниже
                   </p>
+                  <div className="relative mb-3">
+                    <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true"></i>
+                    <input
+                      type="search"
+                      value={participantSearch}
+                      onChange={(e) => setParticipantSearch(e.target.value)}
+                      placeholder="Поиск по ФИО, логину или подразделению…"
+                      aria-label="Поиск участников конференции"
+                      className="w-full pl-9 pr-9 py-2 text-sm border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
+                    />
+                    {participantSearch && (
+                      <button type="button" onClick={() => setParticipantSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label="Очистить поиск">
+                        <i className="fas fa-times" aria-hidden="true"></i>
+                      </button>
+                    )}
+                  </div>
 
                   {users.length === 0 ? (
                     <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
@@ -2050,9 +2102,12 @@ export default function UserPanel({
                   ) : (
                     <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 max-h-64 overflow-y-auto">
                       <div className="space-y-2">
-                        {users
-                          .filter((u) => u.isActive)
-                          .map((u) => (
+                        {visibleParticipants.length === 0 && participantSearch.trim() && (
+                  <p className="px-3 py-4 text-sm text-center text-gray-500 dark:text-gray-400">
+                    По запросу «{participantSearch.trim()}» участники не найдены.
+                  </p>
+                )}
+                {visibleParticipants.map((u) => (
                             <button
                               key={u.id}
                               type="button"
