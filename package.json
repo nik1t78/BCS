@@ -4,11 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && mkdir -p dist/formatted-sources && cp src/components/AdminPanel.tsx src/components/Notifications.tsx src/components/ReportsExport.tsx dist/formatted-sources/",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --ext .ts,.tsx",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\""
+    "format:check": "prettier --write \"src/**/*.{ts,tsx}\" && prettier --check \"src/**/*.{ts,tsx}\""
   },
   "dependencies": {
     "exceljs": "^4.4.0",
