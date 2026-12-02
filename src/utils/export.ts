@@ -141,3 +141,95 @@ export async function exportToExcel(meetings: Meeting[], username: string): Prom
     `vks-raspisanie-${username}.xlsx`
   );
 }
+
+/**
+ * Печать отчёта через системный диалог браузера. Пользователь выбирает
+ * «Сохранить как PDF»; отдельная тяжёлая PDF-библиотека не нужна.
+ * Значения экранируются, поскольку в отчётах присутствуют пользовательские данные.
+ */
+const escapeReportHtml = (value: unknown): string =>
+  String(value ?? "—").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char] as string);
+
+export function printReportPdf(title: string, headers: string[], rows: unknown[][], subtitle = ""): void {
+  const printWindow = window.open("", "_blank", "noopener,noreferrer,width=1100,height=800");
+  if (!printWindow) {
+    throw new Error("Браузер заблокировал окно отчёта. Разрешите всплывающие окна для сайта.");
+  }
+  const headerHtml = headers.map((cell) => `<th>${escapeReportHtml(cell)}</th>`).join("");
+  const bodyHtml = rows.map((row) =>
+    `<tr>${headers.map((_, index) => `<td>${escapeReportHtml(row[index])}</td>`).join("")}</tr>`
+  ).join("");
+  printWindow.document.open();
+  printWindow.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${escapeReportHtml(title)}</title>
+    <style>
+      @page{size:A4 landscape;margin:12mm}body{font:12px Arial,sans-serif;color:#111}
+      h1{font-size:20px;margin:0 0 6px}p{color:#555;margin:0 0 16px}
+      table{border-collapse:collapse;width:100%;table-layout:fixed}
+      th,td{border:1px solid #bbb;padding:6px;vertical-align:top;overflow-wrap:anywhere}
+      th{background:#e8eef8;text-align:left}tr{break-inside:avoid}
+      @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    </style></head><body><h1>${escapeReportHtml(title)}</h1>
+    <p>${escapeReportHtml(subtitle || `Сформировано: ${new Date().toLocaleString("ru-RU")}`)} · Записей: ${rows.length}</p>
+    <table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>
+    <script>window.onload=()=>window.print();</script></body></html>`);
+  printWindow.document.close();
+}
+
+/** Экспорт журнала действий в настоящий XLSX через уже используемый ExcelJS. */
+export async function exportAuditToExcel(
+  logs: Array<Record<string, any>>,
+  filename = "vks-zhurnal-deistviy.xlsx"
+): Promise<void> {
+  const ExcelJS = (await import("exceljs")).default;
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "ВКС Расписание";
+  workbook.created = new Date();
+  const sheet = workbook.addWorksheet("Журнал действий", { views: [{ state: "frozen", ySplit: 1 }] });
+  sheet.columns = [
+    { header: "Дата и время", key: "createdAt", width: 22 },
+    { header: "Пользователь", key: "user", width: 28 },
+    { header: "Логин", key: "login", width: 24 },
+    { header: "Роль", key: "role", width: 14 },
+    { header: "Действие", key: "action", width: 28 },
+    { header: "Объект", key: "object", width: 22 },
+    { header: "Старые значения", key: "oldValues", width: 48 },
+    { header: "Новые значения", key: "newValues", width: 48 },
+    { header: "IP", key: "ip", width: 18 },
+  ];
+  const header = sheet.getRow(1);
+  header.font = { bold: true, color: { argb: "FFFFFFFF" } };
+  header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1D4ED8" } };
+  logs.forEach((log) => sheet.addRow({
+    createdAt: log.created_at ? new Date(log.created_at).toLocaleString("ru-RU") : "",
+    user: log.user?.name ?? "Удалённый пользователь",
+    login: log.user?.login ?? "",
+    role: log.user?.role ?? "",
+    action: log.action_label ?? log.action,
+    object: [log.auditable_type, log.auditable_id ? `#${log.auditable_id}` : ""].filter(Boolean).join(" "),
+    oldValues: JSON.stringify(log.old_values ?? {}),
+    newValues: JSON.stringify(log.new_values ?? {}),
+    ip: log.ip_address ?? "",
+  }));
+  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: sheet.columnCount } };
+  const buffer = await workbook.xlsx.writeBuffer();
+  saveBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), filename);
+}
+
+/** Экспорт расписания в PDF через системный диалог печати браузера. */
+export function exportScheduleToPdf(meetings: Meeting[], username: string): void {
+  const from = new Date();
+  const to = new Date();
+  to.setDate(to.getDate() + 92);
+  const rows = expandOccurrences(meetings, from, to)
+    .sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`))
+    .map((m) => [
+      m.title, m.date, m.startTime, m.endTime, m.room || "Онлайн",
+      (m as any).organizerName || username, (m.participants || []).join(", "),
+      statusLabel(m.status), priorityLabel(m.priority),
+    ]);
+  printReportPdf("Расписание ВКС", ["Название", "Дата", "Начало", "Окончание", "Зал", "Организатор", "Участники", "Статус", "Приоритет"], rows,
+    `Период: ${from.toLocaleDateString("ru-RU")} — ${to.toLocaleDateString("ru-RU")}`);
+}
+
