@@ -164,7 +164,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         ->whereNumber('meeting')->name('meetings.rooms-availability');
 
     // Meetings
-    Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
     Route::get('/vks-link-requests', [\App\Http\Controllers\Api\VksLinkRequestController::class, 'index']);
     Route::post('/meetings/{meeting}/vks-link-requests', [\App\Http\Controllers\Api\VksLinkRequestController::class, 'store']);
     Route::put('/admin/vks-link-requests/{ticket}', [\App\Http\Controllers\Api\VksLinkRequestController::class, 'update']);
