@@ -45,7 +45,11 @@ export function isVksLink(link?: string | null): boolean {
   return !!sanitizeVksLink(link);
 }
 
-export function buildJoinUrl(link?: string | null, _meetingPassword?: string | null, _extra?: { description?: string | null; note?: string | null } | null): string {
+export function buildJoinUrl(
+  link?: string | null,
+  _meetingPassword?: string | null,
+  _extra?: { description?: string | null; note?: string | null } | null
+): string {
   return sanitizeVksLink(link);
 }
 
