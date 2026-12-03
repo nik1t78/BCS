@@ -1102,7 +1102,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             { id: "exports", label: "Экспорт", icon: "fa-file-export" },
             ...(user.role === "admin" ? [{ id: "trash", label: "Корзина", icon: "fa-trash-restore" }] : []),
             ...(user.role === "admin" ? [{ id: "audit", label: "Аудит", icon: "fa-shield-alt" }] : []),
-            ...(user.role === "admin" ? [{ id: "botlog", label: "ВКС-бот", icon: "fa-robot" }] : []),
+            ...(user.role === "admin" ? [{ id: "botlog", label: "Журнал ВКС", icon: "fa-link" }] : []),
             ...(user.role === "admin" ? [{ id: "status", label: "Статус системы", icon: "fa-heartbeat" }] : []),
           ].map((tab) => (
             <button
@@ -2259,13 +2259,13 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         </div>
       )}
 
-      {/* Дневник работы ВКС-бота + SLA (пункты 6–7 плана) */}
+      {/* Журнал создания ссылок ВКС и SLA-метрики */}
       {activeTab === "botlog" && user.role === "admin" && (
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-3 flex-wrap">
               <h3 className="font-bold text-gray-800 dark:text-gray-100">
-                <i className="fas fa-robot text-blue-600 mr-2"></i>Дневник ВКС-бота
+                <i className="fas fa-link text-blue-600 mr-2"></i>Журнал создания ссылок ВКС
               </h3>
               <label className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300 cursor-pointer">
                 <input
