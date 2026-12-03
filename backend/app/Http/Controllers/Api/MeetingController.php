@@ -671,6 +671,19 @@ class MeetingController extends Controller
 
         $meeting->delete();
 
+        // Освободившийся слот сразу предлагается следующему участнику листа ожидания.
+        try {
+            \App\Services\VksWaitlistService::notifyReleasedSlot(
+                $meeting->room,
+                $meeting->date->toDateString(),
+                substr((string) $meeting->start_time, 0, 5),
+                substr((string) $meeting->end_time, 0, 5),
+                (int) $meeting->id
+            );
+        } catch (\Throwable $e) {
+            report($e); // удаление не должно откатываться из-за уведомления листа ожидания
+        }
+
         MeetingCache::bump([$this->roomIdOf($meeting->room)]);
 
         return response()->json(['message' => 'Конференция перемещена в корзину']);
@@ -733,6 +746,18 @@ class MeetingController extends Controller
 
         $oldStatus = $meeting->status;
         $meeting->update(['status' => 'cancelled']);
+
+        try {
+            \App\Services\VksWaitlistService::notifyReleasedSlot(
+                $meeting->room,
+                $meeting->date->toDateString(),
+                substr((string) $meeting->start_time, 0, 5),
+                substr((string) $meeting->end_time, 0, 5),
+                (int) $meeting->id
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $suffix = !empty($validated['reason']) ? " Причина: {$validated['reason']}" : '';
         $targets = array_unique(array_merge([$meeting->organizer_id], $meeting->participants ?? []));
@@ -815,6 +840,7 @@ class MeetingController extends Controller
         $oldRoomName = $meeting->room;
         $oldDate = $meeting->date->toDateString();
         $oldStart = substr((string) $meeting->start_time, 0, 5);
+        $oldEndForWaitlist = substr((string) $meeting->end_time, 0, 5);
 
         $this->withRoomReservation(
             $meeting->room,
@@ -829,6 +855,23 @@ class MeetingController extends Controller
                 'end_time' => $validated['end_time'] ?? $meeting->end_time,
             ]),
         );
+
+        // Старый слот освобождён только после успешного переноса; передаём его в лист ожидания.
+        $newStart = substr((string) $meeting->start_time, 0, 5);
+        $newEnd = substr((string) $meeting->end_time, 0, 5);
+        if ($oldDate !== $meeting->date->toDateString() || $oldStart !== $newStart || $oldEndForWaitlist !== $newEnd) {
+            try {
+                \App\Services\VksWaitlistService::notifyReleasedSlot(
+                    $oldRoomName,
+                    $oldDate,
+                    $oldStart,
+                    $oldEndForWaitlist,
+                    (int) $meeting->id
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         if ($request->boolean('notify', true)) {
             $suffix = ($oldDate !== $meeting->date->toDateString())

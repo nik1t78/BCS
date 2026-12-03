@@ -119,6 +119,10 @@ class VksOperationsController extends Controller
         abort_unless($meeting && ($meeting->organizer_id === $request->user()->id || $request->user()->isAdmin()), 403);
         $data = $request->validate(['decision' => ['required', Rule::in(['accept','reject'])]]);
         abort_unless($proposal->status === 'pending', 409, 'Предложение уже рассмотрено');
+        $releasedRoom = $meeting->room;
+        $releasedDate = $meeting->date->toDateString();
+        $releasedStart = substr((string) $meeting->start_time, 0, 5);
+        $releasedEnd = substr((string) $meeting->end_time, 0, 5);
         DB::transaction(function () use ($proposal, $meeting, $request, $data) {
             $locked = MeetingTimeProposal::lockForUpdate()->findOrFail($proposal->id);
             abort_unless($locked->status === 'pending', 409, 'Предложение уже рассмотрено');
@@ -164,6 +168,17 @@ class VksOperationsController extends Controller
             }
             $locked->update(['reviewer_id' => $request->user()->id, 'reviewed_at' => now()]);
         });
+        if ($data['decision'] === 'accept' && (
+            $releasedDate !== $meeting->fresh()->date->toDateString()
+            || $releasedStart !== substr((string) $meeting->fresh()->start_time, 0, 5)
+            || $releasedEnd !== substr((string) $meeting->fresh()->end_time, 0, 5)
+        )) {
+            try {
+                VksWaitlistService::notifyReleasedSlot($releasedRoom, $releasedDate, $releasedStart, $releasedEnd, (int) $meeting->id);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
         return response()->json(['data' => $proposal->fresh(), 'meeting' => $meeting->fresh()]);
     }
 
