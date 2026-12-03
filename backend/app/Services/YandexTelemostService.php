@@ -35,11 +35,27 @@ class YandexTelemostService
                 ]);
 
             if (!$response->successful()) {
+                $body = $response->json();
+                $apiCode = is_array($body) ? (string) ($body['error'] ?? $body['code'] ?? '') : '';
+                $apiMessage = is_array($body)
+                    ? (string) ($body['message'] ?? $body['description'] ?? '')
+                    : '';
+                // В журнал попадают только ответ API и HTTP-код. OAuth-токен
+                // никогда не записывается и не возвращается клиенту.
                 Log::warning('Yandex Telemost create failed', [
                     'status' => $response->status(),
-                    'response' => mb_substr($response->body(), 0, 500),
+                    'api_code' => mb_substr($apiCode, 0, 120),
+                    'api_message' => mb_substr($apiMessage, 0, 300),
                 ]);
-                return ['ok' => false, 'error' => 'Yandex Telemost API HTTP '.$response->status()];
+
+                $status = $response->status();
+                $error = match ($status) {
+                    401 => 'Яндекс отклонил OAuth-токен: он недействителен, отозван или истёк. Выпустите новый токен для этого приложения.',
+                    403 => 'Яндекс запретил создание встречи: проверьте право telemost-api:conferences.create и аккаунт Яндекс 360 для бизнеса на домене организации.',
+                    429 => 'Яндекс ограничил частоту запросов. Повторите попытку позже.',
+                    default => 'Яндекс Телемост вернул HTTP '.$status.($apiCode !== '' ? ' ('.$apiCode.')' : ''),
+                };
+                return ['ok' => false, 'error' => $error, 'http_status' => $status, 'api_code' => $apiCode ?: null];
             }
 
             $data = $response->json();
