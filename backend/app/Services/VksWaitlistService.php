@@ -13,9 +13,12 @@ class VksWaitlistService
         $entries = VksWaitlistEntry::query()
             ->where('room', $room)->whereDate('date', $date)->where('status', 'waiting')
             ->where('start_time', '<', $end)->where('end_time', '>', $start)
-            ->orderBy('created_at')->get();
+            ->where(function ($q) { $q->whereNull('offered_at')->orWhere('offered_at', '>=', now()->subHours(24)); })
+            ->orderBy('created_at')->first();
+        if (!$entries) return 0;
+        $entry = $entries;
         $sent = 0;
-        foreach ($entries as $entry) {
+        {
             $entry->update([
                 'status' => 'offered',
                 'released_by_meeting_id' => $meetingId,

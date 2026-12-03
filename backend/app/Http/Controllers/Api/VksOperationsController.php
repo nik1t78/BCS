@@ -28,6 +28,7 @@ class VksOperationsController extends Controller
 
     public function waitlistIndex(Request $request)
     {
+        VksWaitlistEntry::where('status', 'offered')->where('offered_at', '<', now()->subHours(24))->update(['status' => 'expired']);
         $q = VksWaitlistEntry::with('requester:id,name,department')->latest();
         if (!$request->user()->isAdminOrModerator()) $q->where('requester_id', $request->user()->id);
         return response()->json(['data' => $q->limit(300)->get()]);
@@ -64,9 +65,14 @@ class VksOperationsController extends Controller
             return response()->json(['message' => 'Срок предложения истёк'], 410);
         }
         $entry->update(['status' => $data['response'] === 'accept' ? 'accepted' : 'declined', 'responded_at' => now()]);
+        if ($data['response'] === 'decline') {
+            VksWaitlistService::notifyReleasedSlot($entry->room, $entry->date->format('Y-m-d'),
+                substr((string)$entry->start_time,0,5), substr((string)$entry->end_time,0,5),
+                $entry->released_by_meeting_id ? (int)$entry->released_by_meeting_id : null);
+        }
         return response()->json(['data' => $entry->fresh(), 'message' => $data['response'] === 'accept'
             ? 'Предложение принято. Создайте встречу на освободившееся время.'
-            : 'Предложение отклонено.']);
+            : 'Предложение отклонено; уведомлён следующий участник очереди.']);
     }
 
     public function waitlistDestroy(Request $request, VksWaitlistEntry $entry)
@@ -117,11 +123,13 @@ class VksOperationsController extends Controller
             $locked = MeetingTimeProposal::lockForUpdate()->findOrFail($proposal->id);
             abort_unless($locked->status === 'pending', 409, 'Предложение уже рассмотрено');
             if ($data['decision'] === 'accept') {
-                $roomBusy = Meeting::query()->where('id', '<>', $meeting->id)->where('room', $meeting->room)
-                    ->whereDate('date', $locked->proposed_date)->whereIn('status', ['scheduled','in-progress'])
-                    ->where('start_time', '<', $locked->proposed_end_time)
-                    ->where('end_time', '>', $locked->proposed_start_time)->exists();
-                abort_if($roomBusy, 409, 'Зал уже занят на предложенное время');
+                if (filled($meeting->room)) {
+                    $roomBusy = Meeting::query()->where('id', '<>', $meeting->id)->where('room', $meeting->room)
+                        ->whereDate('date', $locked->proposed_date)->whereIn('status', ['scheduled','in-progress'])
+                        ->where('start_time', '<', $locked->proposed_end_time)
+                        ->where('end_time', '>', $locked->proposed_start_time)->exists();
+                    abort_if($roomBusy, 409, 'Зал уже занят на предложенное время');
+                }
                 $people = array_unique(array_merge([$meeting->organizer_id], array_map('intval', $meeting->participants ?? [])));
                 foreach ($people as $uid) {
                     abort_if(ScheduleConflictController::userHasConflict($uid, $locked->proposed_date->format('Y-m-d'),
