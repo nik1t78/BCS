@@ -28,7 +28,7 @@ export interface Meeting {
   participantEmails?: string[]; // for guests
   link?: string;
   /** Выбранная платформа для ссылки ВКС. */
-  linkProvider?: "yandex_telemost" | "sberjazz" | "vk" | "zoom" | "other" | "manual";
+  linkProvider?: "sberjazz" | "vk" | "zoom" | "other" | "manual";
   /** Режим создания ссылки в форме: администратор или пользователь сам. */
   linkCreationMode?: "admin" | "self";
   vksLinkStatus?: "not_required" | "pending" | "creating" | "created" | "failed";
