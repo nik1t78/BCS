@@ -1548,7 +1548,6 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 selectedDate={calDate}
                 onSelectedDateChange={setCalDate}
                 onSelectMeeting={(m) => setViewMeeting(m)}
-                blockSubtitle={(m) => !m.link ? `${m.room ? m.room + " · " : ""}⚠ Требуется ссылка ВКС` : m.room || undefined}
                 canDragMeeting={(m) => m.status !== "cancelled" && m.status !== "completed"}
                 onRequestMove={handleAdminMoveMeeting}
                 onCreateAt={(dateKey, startTime) => {
@@ -1563,7 +1562,12 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     endTime: `${String(Math.floor(endTotal / 60)).padStart(2, "0")}:${String(endTotal % 60).padStart(2, "0")}`,
                   });
                 }}
-                blockSubtitle={(m) => getUserName(m.organizerId)}
+                blockSubtitle={(m) => {
+                  const organizerName = getUserName(m.organizerId);
+                  return !m.link
+                    ? `${organizerName ? organizerName + " · " : ""}⚠ Требуется ссылка ВКС`
+                    : organizerName;
+                }}
               />
               {rescheduling && (
                 <div className="fixed bottom-4 right-4 z-50 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2">
