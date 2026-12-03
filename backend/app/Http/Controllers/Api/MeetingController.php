@@ -677,6 +677,40 @@ class MeetingController extends Controller
     }
 
     /**
+     * Передача организации ВКС другому пользователю.
+     * Доступна текущему организатору и администратору.
+     */
+    public function transferOrganization(Request $request, Meeting $meeting)
+    {
+        $user = $request->user();
+        abort_unless((int) $meeting->organizer_id === (int) $user->id || $user->isAdmin(), 403);
+        $data = $request->validate([
+            'new_organizer_id' => 'required|integer|exists:users,id',
+        ]);
+        $newOrganizer = \App\Models\User::where('is_active', true)->findOrFail($data['new_organizer_id']);
+        if ((int) $newOrganizer->id === (int) $meeting->organizer_id) {
+            return response()->json(['message' => 'Этот пользователь уже является организатором'], 422);
+        }
+        $oldOrganizerId = (int) $meeting->organizer_id;
+        $participants = array_values(array_unique(array_map('intval', $meeting->participants ?? [])));
+        if (!in_array((int) $newOrganizer->id, $participants, true)) $participants[] = (int) $newOrganizer->id;
+        $meeting->update(['organizer_id' => $newOrganizer->id, 'participants' => $participants]);
+        foreach (array_unique(array_merge([$oldOrganizerId, (int) $newOrganizer->id], $participants)) as $userId) {
+            Notification::create([
+                'user_id' => $userId, 'meeting_id' => $meeting->id,
+                'title' => 'Изменён организатор ВКС',
+                'message' => "Организация встречи «{$meeting->title}» передана пользователю {$newOrganizer->name}.",
+                'type' => 'info', 'read' => false,
+            ]);
+        }
+        try {
+            AuditLog::log($request, 'meeting_organization_transferred', $meeting,
+                ['organizer_id' => $oldOrganizerId], ['organizer_id' => (int) $newOrganizer->id]);
+        } catch (\Throwable $e) { report($e); }
+        return response()->json($meeting->fresh()->load(['organizer', 'tags']));
+    }
+
+    /**
      * Отмена конференции с уведомлением всех участников
      */
     public function cancel(Request $request, Meeting $meeting)

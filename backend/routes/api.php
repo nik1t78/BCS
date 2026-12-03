@@ -235,6 +235,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::delete('/meetings/{meeting}/tasks/{task}/comments/{comment}', [MeetingMinuteController::class, 'taskCommentDestroy']);
 
     // Отмена встречи с уведомлением участников / перенос (drag&drop в Schedule)
+    Route::post('/meetings/{meeting}/transfer-organization', [MeetingController::class, 'transferOrganization']);
     Route::post('/meetings/{meeting}/cancel', [MeetingController::class, 'cancel']);
     Route::put('/meetings/{meeting}/reschedule', [MeetingController::class, 'reschedule']);
 

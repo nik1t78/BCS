@@ -19,6 +19,7 @@ export default function VksOperationsPanel({ user }: { user: { id: number | stri
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ title: "", room: "", date: "", start_time: "10:00", end_time: "11:00" });
   const [proposalForm, setProposalForm] = useState({ date: "", start_time: "10:00", end_time: "11:00", reason: "" });
+  const [newOrganizerId, setNewOrganizerId] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,6 +94,18 @@ export default function VksOperationsPanel({ user }: { user: { id: number | stri
     } catch (e: any) { setMessage(e?.message || "Не удалось обработать заявку"); }
   };
 
+  const transferOrganization = async () => {
+    if (!selectedMeeting || !newOrganizerId) return;
+    try {
+      await apiRequest(`/meetings/${selectedMeeting}/transfer-organization`, {
+        method: "POST", body: JSON.stringify({ new_organizer_id: Number(newOrganizerId) }),
+      });
+      setMessage("Организатор ВКС изменён. Участники уведомлены.");
+      setNewOrganizerId("");
+      await load();
+    } catch (e: any) { setMessage(e?.message || "Не удалось передать организацию ВКС"); }
+  };
+
   const createProposal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedMeeting) return;
@@ -155,6 +168,10 @@ export default function VksOperationsPanel({ user }: { user: { id: number | stri
 
       <section className="rounded-xl bg-white dark:bg-gray-800 p-4 shadow-sm space-y-3">
         <h4 className="font-semibold">Предложения альтернативного времени</h4>
+        {selectedMeeting && (user.role === "admin" || Number(selected?.organizer_id) === Number(user.id)) && <div className="flex flex-wrap gap-2">
+          <select value={newOrganizerId} onChange={(e) => setNewOrganizerId(e.target.value)} className="rounded-lg border p-2 dark:bg-gray-700 dark:border-gray-600"><option value="">Передать организацию пользователю…</option>{users.filter((u) => Number(u.id) !== Number(selected?.organizer_id) && u.is_active !== false).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+          <button type="button" disabled={!newOrganizerId} onClick={() => void transferOrganization()} className="rounded-lg bg-indigo-600 px-4 py-2 text-white text-sm disabled:opacity-50">Передать организацию ВКС</button>
+        </div>}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           <select value={selectedMeeting} onChange={(e) => setSelectedMeeting(e.target.value)} className="rounded-lg border p-2 dark:bg-gray-700 dark:border-gray-600"><option value="">Выберите свою ВКС</option>{meetings.map((m) => <option key={m.id} value={m.id}>{String(m.date).slice(0,10)} {String(m.start_time).slice(0,5)} — {m.title}</option>)}</select>
           {selectedMeeting && <form onSubmit={createProposal} className="grid grid-cols-2 gap-2">
