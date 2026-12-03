@@ -192,25 +192,18 @@ class MeetingController extends Controller
             if ($trimmed === '') {
                 $request->merge(['link' => null]);
             } else {
-                // Ссылка могла прийти «грязной» после вставки из приглашения:
-                // без протокола (например, ссылку из старого приглашения), с хвостом
-                // текста («... Пароль: 123 Войти») или с кавычками. Правило `url`
-                // такое отклоняет → фронт показывал «ссылка — корректный URL».
-                // Чистим до чистого адреса и дописываем https:// при отсутствии схемы.
+                // Принимаем только ссылку Яндекс Телемоста.
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
-                if (preg_match('#(?:https?://)?((?:www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:/|\?|\#)\S*)#i', $candidate, $m)) {
+                if (preg_match('#(?:https?://)?((?:www\\.)?[a-z0-9.-]+\\.[a-z]{2,}(?:/|\\?|\\#)\\S*)#i', $candidate, $m)) {
                     $host = strtolower(parse_url('http://' . $m[1], PHP_URL_HOST) ?: '');
-                    if ($host === 'salutejazz.ru' || str_ends_with($host, '.salutejazz.ru')) { // legacy URL: preserve previously issued links
-                        // наш ВКС: берём только путь+запрос комнаты, отбрасывая
-                        // мусор после ссылки (текст приглашения) и дописывая схему
-                        if (preg_match('#(?:https?://)?(?:www\.)?salutejazz\.ru(/calls/\S*)#i', $candidate, $p)) {
-                            $path = rtrim($p[1], " \t\n\r\0\x0B\'\"“”<>,;");
-                            $request->merge(['link' => 'https://salutejazz.ru' . $path]);
+                    if ($host === 'telemost.yandex.ru') {
+                        if (preg_match('#(?:https?://)?(?:www\\.)?telemost\\.yandex\\.ru(/\\S*)#i', $candidate, $p)) {
+                            $path = rtrim($p[1], " \\t\\n\\r\\0\\x0B\\'\\\"“”<>,;");
+                            $request->merge(['link' => 'https://telemost.yandex.ru' . $path]);
                         } else {
-                            $request->merge(['link' => 'https://' . $m[1]]);
+                            $request->merge(['link' => 'https://telemost.yandex.ru/']);
                         }
                     } elseif (!preg_match('#^https?://#i', $candidate)) {
-                        // посторонний домен без схемы — дописываем https://
                         $request->merge(['link' => 'https://' . $m[1]]);
                     } else {
                         $request->merge(['link' => $trimmed]);
@@ -279,8 +272,8 @@ class MeetingController extends Controller
             // (normalizeTimeFields), поэтому здесь безопасно H:i.
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
-            'link' => 'nullable|url|max:500',
-            'vks_provider' => 'sometimes|in:yandex_telemost,salutejazz,manual',
+            'link' => ['nullable', 'url', 'max:500', 'regex:#^https://telemost\\.yandex\\.ru(?:/|$)#i'],
+            'vks_provider' => 'sometimes|in:yandex_telemost',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly,custom',
@@ -585,7 +578,7 @@ class MeetingController extends Controller
             'start_time' => ['sometimes', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'end_time' => ['sometimes', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'room' => 'nullable|string|max:255',
-            'link' => 'nullable|url|max:500',
+            'link' => ['nullable', 'url', 'max:500', 'regex:#^https://telemost\\.yandex\\.ru(?:/|$)#i'],
             'status' => 'sometimes|in:scheduled,in-progress,completed,cancelled',
             'priority' => 'sometimes|in:low,medium,high',
             'reminder_minutes' => 'sometimes|integer|min:5|max:1440',
