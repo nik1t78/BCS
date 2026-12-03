@@ -299,13 +299,6 @@ class MeetingController extends Controller
         $this->validateRoomAccess($request, $validated["room"] ?? null);
 
         $validated['vks_provider'] = 'yandex_telemost';
-        if (empty($validated['link']) && $validated['vks_provider'] === 'yandex_telemost'
-            && (!config('services.yandex_telemost.enabled', false) || !filled(config('services.yandex_telemost.token', '')))) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'vks_provider' => ['Яндекс Телемост не настроен на сервере. Администратору нужно добавить OAuth-токен и включить интеграцию.'],
-            ]);
-        }
-
         // Заявки в прошедшее время создавать нельзя (как и на фронте):
         // дата не раньше сегодня, а если сегодня — начало не раньше «сейчас».
         // ВАЖНО: сервер НЕ меняет выбранную пользователем дату ни в каком
