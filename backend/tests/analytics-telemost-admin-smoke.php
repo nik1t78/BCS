@@ -10,6 +10,8 @@ $user = file_get_contents($root . '/../src/components/UserPanel.tsx');
 $meetingController = file_get_contents($root . '/app/Http/Controllers/Api/MeetingController.php');
 $exports = file_get_contents($root . '/../src/components/ReportsExport.tsx');
 $docs = file_get_contents($root . '/../docs/YANDEX-TELEMOST-INTEGRATION.md');
+$startup = file_get_contents($root . '/../START-BCS-WINDOWS.ps1');
+$backupCommand = file_get_contents($root . '/app/Console/Commands/BackupDatabase.php');
 
 $checks = [
     'automatic Telemost creation is disabled' =>
@@ -19,11 +21,15 @@ $checks = [
         str_contains($admin, 'Встречи без ссылки ВКС')
         && str_contains($admin, 'id: "vks-links"')
         && str_contains($admin, '!m.link'),
-    'admin can manually enter a platform-agnostic HTTPS URL' =>
-        str_contains($admin, 'link: e.target.value')
-        && str_contains($admin, 'Вставьте готовую HTTPS-ссылку'),
-    'users can paste a ready link without selecting a platform' =>
-        str_contains($user, 'link: e.target.value')
+    'admin has an inline VKS request collection with direct link saving' =>
+        str_contains($admin, 'Заявки на создание ВКС и готовые ссылки')
+        && str_contains($admin, 'vksLinkDrafts')
+        && str_contains($admin, 'Сохранить ссылку')
+        && str_contains($admin, 'Нужна ссылка'),
+    'users are told that an empty link creates an admin request' =>
+        str_contains($user, 'оставьте поле пустым')
+        && str_contains($user, 'администратор получит заявку')
+        && str_contains($user, 'link: e.target.value')
         && !str_contains($user, 'Платформа видеосвязи')
         && str_contains($user, 'sanitizeVksLink(payload.link)'),
     'new meeting form shows the dated H drive reminder' =>
@@ -33,6 +39,14 @@ $checks = [
         str_contains($meetingController, "vks_link_status' => 'requested'")
         && str_contains($meetingController, "'type' => 'vks-link-request'")
         && !str_contains($meetingController, 'CreateVksLinkJob::dispatch'),
+    'organizer is notified when an administrator adds the missing link' =>
+        str_contains($meetingController, "'title' => 'Ссылка на ВКС готова'")
+        && str_contains($meetingController, "'type' => 'vks-link-added'")
+        && str_contains($meetingController, '$oldMeetingLink'),
+    'Windows startup reads backup filename without nested shell quoting' =>
+        !str_contains($startup, 'sh -lc')
+        && str_contains($startup, 'BACKUP_FILE=')
+        && str_contains($backupCommand, "BACKUP_FILE=' . basename($target)"),
     'analytics include cancelled meetings and no-show attendance' =>
         str_contains($analytics, "'cancelled' => $cancelled")
         && str_contains($analytics, "'no_show' => $noShows")
