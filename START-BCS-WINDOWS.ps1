@@ -54,6 +54,10 @@ Write-Host 'Публикую статические файлы Laravel для Ng
 docker compose run --rm --no-deps backend-assets
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось скопировать backend public assets.' }
 
+# Перезапускаем Nginx после сборки frontend, чтобы он сразу раздавал свежий index.html.
+docker compose restart nginx
+if ($LASTEXITCODE -ne 0) { throw 'Не удалось перезапустить Nginx после обновления frontend.' }
+
 Write-Host 'Создаю резервную копию БД перед миграциями...' -ForegroundColor Cyan
 # Имя архива берём из stdout Artisan. Не запускаем дополнительную POSIX-оболочку с вложенным $():
 # Windows PowerShell 5.1 может испортить кавычки при передаче native-команде.
