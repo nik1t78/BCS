@@ -540,6 +540,7 @@ class MeetingController extends Controller
     {
         $user = $request->user();
         $oldRoomName = $meeting->room;
+        $oldMeetingLink = $meeting->link;
 
         // Право редактировать: организатор, админ, модератор или участник встречи
         // (по запросу участников они могут править название/время и смотреть описание).
@@ -650,6 +651,23 @@ class MeetingController extends Controller
         if (array_key_exists('link', $validated)) {
             if (filled($meeting->link)) {
                 $meeting->update(['vks_link_status' => 'created']);
+
+                // Администратор/модератор добавил ссылку в ранее пустую заявку:
+                // уведомляем организатора, чтобы он увидел готовую ссылку.
+                if (!filled($oldMeetingLink) && (int) $meeting->organizer_id !== (int) $user->id) {
+                    try {
+                        Notification::create([
+                            'user_id' => $meeting->organizer_id,
+                            'meeting_id' => $meeting->id,
+                            'title' => 'Ссылка на ВКС готова',
+                            'message' => "Для встречи «{$meeting->title}» добавлена ссылка на подключение. Откройте карточку ВКС.",
+                            'type' => 'vks-link-added',
+                            'read' => false,
+                        ]);
+                    } catch (\Throwable $e) {
+                        report($e); // ссылка сохранена; сбой уведомления не отменяет обновление.
+                    }
+                }
             } else {
                 $meeting->update(['vks_link_status' => 'requested']);
                 try {
