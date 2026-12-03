@@ -515,6 +515,9 @@ class MeetingController extends Controller
     {
         $user = $request->user();
         $oldRoomName = $meeting->room;
+        $oldSlotDate = $meeting->date->toDateString();
+        $oldSlotStart = substr((string) $meeting->start_time, 0, 5);
+        $oldSlotEnd = substr((string) $meeting->end_time, 0, 5);
 
         // Право редактировать: организатор, админ, модератор или участник встречи
         // (по запросу участников они могут править название/время и смотреть описание).
@@ -574,6 +577,27 @@ class MeetingController extends Controller
                 fn () => $meeting->update($validated));
         } else {
             $meeting->update($validated);
+        }
+
+        $newSlotStart = substr((string) $meeting->start_time, 0, 5);
+        $newSlotEnd = substr((string) $meeting->end_time, 0, 5);
+        if ($roomScheduleChanged && (
+            $oldRoomName !== $meeting->room
+            || $oldSlotDate !== $meeting->date->toDateString()
+            || $oldSlotStart !== $newSlotStart
+            || $oldSlotEnd !== $newSlotEnd
+        )) {
+            try {
+                \App\Services\VksWaitlistService::notifyReleasedSlot(
+                    $oldRoomName,
+                    $oldSlotDate,
+                    $oldSlotStart,
+                    $oldSlotEnd,
+                    (int) $meeting->id
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         if (array_key_exists('link', $validated)) {
