@@ -74,18 +74,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Миграции не выполнены. Да
 docker compose exec -T backend php artisan storage:link --force
 if ($LASTEXITCODE -ne 0) { Write-Warning 'Не удалось создать storage:link. Проверьте права/логи backend.' }
 
-# Запускаем браузерный бот только при явном включении и наличии всех секретов.
 $envLines = Get-Content $EnvPath
-$botExpected = ($envLines | Where-Object { $_ -match '^VKSBOT_EXPECTED\s*=\s*true\s*$' } | Select-Object -First 1)
-$botToken = ($envLines | Where-Object { $_ -match '^BOT_TOKENS\s*=\s*\S+' } | Select-Object -First 1)
-$saluteEmail = ($envLines | Where-Object { $_ -match '^SALUTEJAZZ_EMAIL\s*=\s*\S+' } | Select-Object -First 1)
-$salutePassword = ($envLines | Where-Object { $_ -match '^SALUTEJAZZ_PASSWORD\s*=\s*\S+' } | Select-Object -First 1)
-if ($botExpected -and $botToken -and $saluteEmail -and $salutePassword) {
-    docker compose --profile bot up -d vks-bot
-    if ($LASTEXITCODE -ne 0) { Write-Warning 'Основная система запущена, но VKS-бот не стартовал. Проверьте docker compose logs vks-bot.' }
-} elseif ($botExpected) {
-    Write-Warning 'VKSBOT_EXPECTED=true, но не заданы BOT_TOKENS, SALUTEJAZZ_EMAIL или SALUTEJAZZ_PASSWORD. Бот не запускается; основная система продолжает работу.'
-}
 
 Write-Host ''
 Write-Host 'Сервисы BCS запущены. Состояние:' -ForegroundColor Green

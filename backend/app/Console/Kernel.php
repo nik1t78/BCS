@@ -72,26 +72,7 @@ class Kernel extends ConsoleKernel
                  ->sundayAt('04:00')
                  ->withoutOverlapping();
 
-        // Ротация дневника ВКС-бота: строки старше 90 дней удаляются раз в
-        // сутки (таблица растёт с каждой генерацией ссылки и без чистки
-        // раздувает БД; полноценное партиционирование MySQL требует DDL на
-        // уровне инстанса, поэтому выбрана безопасная TTL-чистка).
-        $schedule->call(function () {
-            \App\Models\BotLog::where('created_at', '<', now()->subDays(90))
-                ->chunkById(1000, fn ($rows) => $rows->each->delete());
-        })->dailyAt('03:30')->name('bot-logs-prune');
-
-        // Мониторинг ВКС-бота: каждые 5 минут проверяем /health и алертим
-        // админу в MAX при сбое/восстановлении (см. VKSBOT_EXPECTED=true).
-        $schedule->command('bot:monitor')
-                 ->everyFiveMinutes()
-                 ->withoutOverlapping()
-                 ->runInBackground();
-
-        // Автопилот ВКС-ссылок (пункты 1–2): каждую минуту проверяет «живость»
-        // комнат ближайших встреч и ставит проблемные в очередь на пересоздание
-        // (CreateVksLinkJob, воркер vks-queue). Работает только при
-        // VKSBOT_EXPECTED=true; окно проверки — VKSBOT_CHECK_MINUTES (по умолчанию 60 мин).
+        // Автопилот: ставит отсутствующие ссылки Яндекс Телемоста в очередь.
         $schedule->command('vks:autopilot')
                  ->everyMinute()
                  ->withoutOverlapping()

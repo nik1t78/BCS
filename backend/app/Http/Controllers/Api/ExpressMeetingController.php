@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  *
  *  - POST /api/express-meeting  — «Забронировать экспресс на 30 мин» одним
  *    кликом: создаёт встречу в указанном свободном зале прямо сейчас,
- *    ВКС-ссылку автопилот/очередь генерирует асинхронно (VKSBOT_AUTO).
+ *    ВКС-ссылку API Яндекс Телемоста создаёт асинхронно через очередь.
  *  - GET  /api/meetings/{meeting}/qr — PNG QR-кода «вечной» ссылки /m/{id}
  *    (для экрана ТВ и печати). Генератор — лёгкий self-contained (без composer-пакетов).
  */
@@ -107,7 +107,8 @@ class ExpressMeetingController extends Controller
         }
 
         try {
-            if (config('services.vks_bot.auto', false) && config('services.vks_bot.expected', false)) {
+            $meeting->update(['vks_provider' => 'yandex_telemost']);
+            if (config('services.yandex_telemost.enabled', false) && filled(config('services.yandex_telemost.token', ''))) {
                 $meeting->update(['vks_link_status' => 'pending']);
                 \App\Jobs\CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
             } else {

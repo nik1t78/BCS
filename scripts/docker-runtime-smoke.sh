@@ -25,8 +25,6 @@ export CACHE_STORE="file"
 export MAX_ENABLED="false"
 export MAX_BOT_TOKEN=""
 export MESSENGER="max"
-export VKSBOT_AUTO="false"
-export VKSBOT_EXPECTED="false"
 
 cleanup() {
   docker compose down --volumes --remove-orphans

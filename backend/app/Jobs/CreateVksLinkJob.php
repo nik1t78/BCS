@@ -6,7 +6,6 @@ use App\Models\BotLog;
 use App\Models\Meeting;
 use App\Models\Notification;
 use App\Services\AdminAlert;
-use App\Services\VkSBotClient;
 use App\Services\YandexTelemostClient;
 use App\Support\MeetingCache;
 use Illuminate\Bus\Queueable;
@@ -17,7 +16,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
-/** Создаёт ссылку выбранной платформы ВКС в фоновой очереди. */
+/** Создаёт ссылку Яндекс Телемоста в фоновой очереди. */
 class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -34,7 +33,7 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
         return 'create-vks-link:' . $this->meetingId;
     }
 
-    public function handle(VkSBotClient $client, YandexTelemostClient $telemost): void
+    public function handle(YandexTelemostClient $telemost): void
     {
         $meeting = Meeting::with('organizer')->find($this->meetingId);
         if ($meeting === null || in_array($meeting->status, ['cancelled', 'completed'], true)) {
@@ -46,17 +45,10 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
             return;
         }
 
-        $meeting->update(['vks_link_status' => 'creating']);
+        $meeting->update(['vks_provider' => 'yandex_telemost', 'vks_link_status' => 'creating']);
         $startedAt = microtime(true);
-        $provider = $meeting->vks_provider ?: 'salutejazz';
-        $result = $provider === 'yandex_telemost'
-            ? $telemost->create((string) $meeting->title)
-            : $client->create(
-                (string) $meeting->title,
-                (string) ($meeting->organizer?->name ?: 'Организатор'),
-                $meeting->date,
-                $meeting->start_time
-            );
+        // Единственный поддерживаемый провайдер — Яндекс Телемост.
+        $result = $telemost->create((string) $meeting->title);
         $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
 
         BotLog::create([

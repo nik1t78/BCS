@@ -193,14 +193,14 @@ class MeetingController extends Controller
                 $request->merge(['link' => null]);
             } else {
                 // Ссылка могла прийти «грязной» после вставки из приглашения:
-                // без протокола («salutejazz.ru/calls/abc?psw=123»), с хвостом
+                // без протокола (например, ссылку из старого приглашения), с хвостом
                 // текста («... Пароль: 123 Войти») или с кавычками. Правило `url`
                 // такое отклоняет → фронт показывал «ссылка — корректный URL».
                 // Чистим до чистого адреса и дописываем https:// при отсутствии схемы.
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
                 if (preg_match('#(?:https?://)?((?:www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:/|\?|\#)\S*)#i', $candidate, $m)) {
                     $host = strtolower(parse_url('http://' . $m[1], PHP_URL_HOST) ?: '');
-                    if ($host === 'salutejazz.ru' || str_ends_with($host, '.salutejazz.ru')) {
+                    if ($host === 'salutejazz.ru' || str_ends_with($host, '.salutejazz.ru')) { // legacy URL: preserve previously issued links
                         // наш ВКС: берём только путь+запрос комнаты, отбрасывая
                         // мусор после ссылки (текст приглашения) и дописывая схему
                         if (preg_match('#(?:https?://)?(?:www\.)?salutejazz\.ru(/calls/\S*)#i', $candidate, $p)) {
@@ -280,7 +280,7 @@ class MeetingController extends Controller
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
-            'vks_provider' => 'sometimes|in:salutejazz,yandex_telemost,manual',
+            'vks_provider' => 'sometimes|in:yandex_telemost,salutejazz,manual',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly,custom',
@@ -298,14 +298,7 @@ class MeetingController extends Controller
 
         $this->validateRoomAccess($request, $validated["room"] ?? null);
 
-        $validated['vks_provider'] = $validated['vks_provider'] ?? 'salutejazz';
-        if (empty($validated['link']) && $validated['vks_provider'] === 'yandex_telemost'
-            && (!config('services.yandex_telemost.enabled', false) || !filled(config('services.yandex_telemost.token', '')))) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'vks_provider' => ['Яндекс Телемост не настроен на сервере. Администратору нужно добавить OAuth-токен и включить интеграцию.'],
-            ]);
-        }
-
+        $validated['vks_provider'] = 'yandex_telemost';
         // Заявки в прошедшее время создавать нельзя (как и на фронте):
         // дата не раньше сегодня, а если сегодня — начало не раньше «сейчас».
         // ВАЖНО: сервер НЕ меняет выбранную пользователем дату ни в каком
@@ -499,19 +492,10 @@ class MeetingController extends Controller
 
         MeetingCache::bump([$this->roomIdOf($meeting->room)]);
 
-        // Пункт 1 плана (очередь + автопилот): если ссылка ВКС не задана и
-        // автосоздание через бота включено на сервере (VKSBOT_AUTO=true),
-        // встреча сохраняется БЕЗ ссылки, а живую комнату бот создаёт
-        // асинхронно в очереди (ретраи 30/60 с). Фронт при этом мгновенно
-        // получает ответ и показывает локальную ссылку-заглушку.
-        // По умолчанию используется database queue: запрос создания ВКС
-        // завершается быстро, а браузерная сессия запускается worker-ом отдельно.
+        // Новая конференция создаётся только через API Яндекс Телемоста в фоновой очереди.
         try {
-            $canAutoCreate = match ($meeting->vks_provider) {
-                'yandex_telemost' => (bool) config('services.yandex_telemost.enabled', false),
-                'salutejazz' => (bool) config('services.vks_bot.auto', false) && (bool) config('services.vks_bot.expected', false),
-                default => false,
-            };
+            $canAutoCreate = (bool) config('services.yandex_telemost.enabled', false)
+                && filled(config('services.yandex_telemost.token', ''));
             if (empty($validated['link']) && $canAutoCreate) {
                 $meeting->update(['vks_link_status' => 'pending']);
                 CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
@@ -537,7 +521,7 @@ class MeetingController extends Controller
         return response()->json($payload, 201);
     }
 
-    /** Повторно поставить создание реальной ссылки SaluteJazz в очередь. */
+    /** Повторно поставить создание ссылки Яндекс Телемоста в очередь. */
     public function retryVksLink(Request $request, Meeting $meeting)
     {
         $user = $request->user();
@@ -547,11 +531,8 @@ class MeetingController extends Controller
         if (filled($meeting->link) && $meeting->vks_link_status === 'created') {
             return response()->json(['message' => 'Ссылка уже создана', 'vks_link_status' => 'created'], 409);
         }
-        $providerReady = match ($meeting->vks_provider) {
-            'yandex_telemost' => (bool) config('services.yandex_telemost.enabled', false) && filled(config('services.yandex_telemost.token', '')),
-            'salutejazz' => (bool) config('services.vks_bot.auto', false) && (bool) config('services.vks_bot.expected', false),
-            default => false,
-        };
+        $providerReady = (bool) config('services.yandex_telemost.enabled', false)
+            && filled(config('services.yandex_telemost.token', ''));
         if (!$providerReady) {
             return response()->json(['message' => 'Автоматическое создание ссылок для выбранной платформы не настроено на сервере'], 503);
         }
@@ -697,7 +678,7 @@ class MeetingController extends Controller
         if (array_key_exists('link', $validated)) {
             if (filled($meeting->link)) {
                 $meeting->update(['vks_link_status' => 'created']);
-            } elseif (config('services.vks_bot.auto', false) && config('services.vks_bot.expected', false)) {
+            } elseif (config('services.yandex_telemost.enabled', false) && filled(config('services.yandex_telemost.token', ''))) {
                 try {
                     $meeting->update(['vks_link_status' => 'pending']);
                     CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');

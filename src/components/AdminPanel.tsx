@@ -12,7 +12,6 @@ import FailedJobsPanel from "./FailedJobsPanel";
 import TvScreenPreview from "./TvScreenPreview";
 import OutlookCalendar, { OutlookView } from "./OutlookCalendar";
 import { buildJoinUrl, extractPswFromAny } from "../utils/vksLink";
-import { openVksCreatePage } from "../utils/vksBot";
 import { formatRuDate, startOfDayLocal, toDateKey } from "../utils/dateKey";
 import {
   getMeetings,
@@ -456,13 +455,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     timezone?: string;
     php?: { version?: string; uptime_s?: number | null };
     services?: Record<string, any>;
-    vks_bot?: {
-      expected?: boolean;
-      auto?: boolean;
-      events_24h?: number;
-      success_rate_24h?: number | null;
-      recent?: any[];
-    };
+    yandex_telemost?: { enabled?: boolean; configured?: boolean };
     backup?: {
       ok?: boolean;
       last_file?: string | null;
@@ -505,7 +498,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
-  // Дневник работы ВКС-бота + SLA-метрики (вкладка «ВКС-бот», пункты 6–7 плана)
+  // Журнал создания ссылок ВКС и SLA-метрики.
   interface BotLogEntry {
     id: number;
     meeting_id: number | null;
@@ -1109,7 +1102,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             { id: "exports", label: "Экспорт", icon: "fa-file-export" },
             ...(user.role === "admin" ? [{ id: "trash", label: "Корзина", icon: "fa-trash-restore" }] : []),
             ...(user.role === "admin" ? [{ id: "audit", label: "Аудит", icon: "fa-shield-alt" }] : []),
-            ...(user.role === "admin" ? [{ id: "botlog", label: "ВКС-бот", icon: "fa-robot" }] : []),
+            ...(user.role === "admin" ? [{ id: "botlog", label: "Журнал ВКС", icon: "fa-link" }] : []),
             ...(user.role === "admin" ? [{ id: "status", label: "Статус системы", icon: "fa-heartbeat" }] : []),
           ].map((tab) => (
             <button
@@ -1615,31 +1608,14 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         <input
                           type="text"
                           value={meetingForm.link || ""}
-                          onChange={(e) => setMeetingForm({ ...meetingForm, link: e.target.value })}
-                          onPaste={(e) => {
-                            const t = e.clipboardData.getData("text");
-                            if (t) {
-                              e.preventDefault();
-                              setMeetingForm({ ...meetingForm, link: t.trim() });
-                            }
-                          }}
-                          placeholder="https://salutejazz.ru/calls/... или вставьте свою ссылку"
+                          readOnly
+                          placeholder="https://telemost.yandex.ru/..."
                           className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
                         />
-                        <button
-                          type="button"
-                          onClick={() => openVksCreatePage()}
-                          title="Открыть salutejazz.ru/calls: «Создать видео встречу» → имя и название → «Создать и присоединиться» → «Пригласить участников» → скопировать ссылку"
-                          className="px-3 py-2 text-sm rounded-lg border border-blue-600 text-blue-600 dark:text-blue-400 dark:border-blue-400 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors whitespace-nowrap font-medium"
-                        >
-                          <i className="fas fa-hand-pointer mr-1" aria-hidden="true"></i>
-                          Создать вручную
-                        </button>
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Как создать вручную: «Создать вручную» → на salutejazz.ru «Создать видео встречу» → Ваше имя и
-                        название → «Создать и присоединиться» → «Пригласить участников» → скопируйте ссылку в это поле
-                        (можно всё приглашение — лишнее обрежется). Сохранится как есть.
+                        Ссылка на встречу создаётся автоматически через Яндекс Телемост после настройки OAuth
+                        администратором.
                       </p>
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-600">
@@ -2283,13 +2259,13 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         </div>
       )}
 
-      {/* Дневник работы ВКС-бота + SLA (пункты 6–7 плана) */}
+      {/* Журнал создания ссылок ВКС и SLA-метрики */}
       {activeTab === "botlog" && user.role === "admin" && (
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-3 flex-wrap">
               <h3 className="font-bold text-gray-800 dark:text-gray-100">
-                <i className="fas fa-robot text-blue-600 mr-2"></i>Дневник ВКС-бота
+                <i className="fas fa-link text-blue-600 mr-2"></i>Журнал создания ссылок ВКС
               </h3>
               <label className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300 cursor-pointer">
                 <input
@@ -2440,7 +2416,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 {botLogs.length === 0 && !botLogLoading && (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-gray-400 dark:text-gray-500">
-                      Записей нет — бот ещё не создавал ссылки (проверьте VKSBOT_AUTO=true и воркер очереди)
+                      Записей пока нет. Проверьте настройку Яндекс Телемоста и работу очереди.
                     </td>
                   </tr>
                 )}
@@ -2573,10 +2549,10 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         )}
                       </div>
                       <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
-                        <p className="text-xs text-gray-500 mb-1">ВКС-бот (24ч)</p>
+                        <p className="text-xs text-gray-500 mb-1">Яндекс Телемост</p>
                         {pill(
                           true,
-                          `${sysStatus.vks_bot?.events_24h ?? 0} событий · успех ${sysStatus.vks_bot?.success_rate_24h ?? "—"}%`
+                          sysStatus.yandex_telemost?.configured ? "OAuth-токен настроен" : "OAuth-токен не настроен"
                         )}
                       </div>
                       <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">

@@ -1,19 +1,11 @@
 # Проверка релиза BCS на Windows
 
-Проверка должна выполняться на компьютере, где установлен Docker Desktop и находятся реальные `.env` и данные проекта. В этой среде нельзя подтвердить работу Docker/MySQL, отправку уведомлений или создание комнаты SaluteJazz: для этого нужны запущенный Docker, действующие токены и доступ к сети.
+Проверка выполняется на компьютере с Docker Desktop, локальным `.env` и рабочими данными проекта. Не публикуйте секреты.
 
 ## Безопасная диагностика
 
-Из PowerShell в папке проекта выполните одной строкой:
-
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\windows\Test-BCS-Release.ps1
-```
-
-Для проверки доступности контейнера бота (скрипт запустит опциональный профиль `bot`):
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\windows\Test-BCS-Release.ps1 -IncludeBot
 ```
 
 Для другого адреса сайта:
@@ -22,14 +14,26 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\windows\Test-BCS-R
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\windows\Test-BCS-Release.ps1 -BaseUrl http://10.48.4.235
 ```
 
-Скрипт проверяет конфигурацию Compose, состояние Docker, MySQL, Redis, статус миграций Laravel, HTTP главной страницы и API, наличие настроенных секретов (не выводя их значения), а по флагу `-IncludeBot` — health endpoint VKS-бота. Он не удаляет тома, не очищает базу и не выполняет миграции.
+Скрипт проверяет Compose, Docker, MySQL, Redis, миграции, HTTP и API. Он не удаляет тома, не очищает базу и не выполняет миграции.
 
-## Что нужно для настоящего end-to-end теста
+## Настройки Яндекс Телемоста
 
-- `.env` с уникальными `APP_KEY`, паролями MySQL/Redis и `BOT_TOKENS`.
-- Действующий MAX Bot API token и `max_chat_id` тестового пользователя, если проверяется MAX.
-- `VKSBOT_EXPECTED=true`, `VKSBOT_AUTO=true` и одинаковый `BOT_TOKENS` в Laravel и `vks-bot`.
-- Доступ к `salutejazz.ru` из контейнера Chromium/Playwright.
-- Отдельная тестовая база и тестовый пользователь.
+В корневом `.env` должны быть заданы `YANDEX_TELEMOST_ENABLED=true` и OAuth-токен с правом `telemost-api:conferences.create`. Проверять наличие токена можно только без вывода самого значения.
 
-Проверка `/health` подтверждает только доступность сервиса, но не создание комнаты. Полный тест SaluteJazz должен создать реальную тестовую комнату и проверить ссылку в браузере. Полный тест MAX должен отправить тестовое сообщение в привязанный чат и подтвердить его получение. Не публикуйте `.env`, токены и пароли в диагностическом отчёте.
+```powershell
+docker compose exec backend sh -lc 'printf "YANDEX_TELEMOST_ENABLED=%s TOKEN=%s\n" "$YANDEX_TELEMOST_ENABLED" "$([ -n "$YANDEX_TELEMOST_OAUTH_TOKEN" ] && echo SET || echo MISSING)"'
+docker compose logs --since=15m --tail=150 backend queue scheduler
+docker compose exec backend php artisan queue:failed
+```
+
+## Настоящий end-to-end тест
+
+- [ ] Использовать тестовую учётную запись Яндекс 360 и отдельную тестовую встречу.
+- [ ] Создать конференцию из интерфейса BCS.
+- [ ] Убедиться, что API вернул реальный `join_url`, а ссылка и внешний ID сохранены у нужной встречи.
+- [ ] Открыть ссылку в браузере и проверить подключение.
+- [ ] Проверить понятную ошибку при отсутствующем/отозванном OAuth-токене.
+- [ ] Проверить очередь после перезапуска Docker.
+- [ ] Убедиться, что старые встречи и их ссылки остались на месте.
+
+MAX проверяется отдельно как канал исходящих уведомлений. Не присылайте токены и пароли в чат.

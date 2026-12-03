@@ -36,23 +36,5 @@ if ($dbState -ne 'running' -or $dbHealth -eq 'unhealthy') {
     Write-Log "CRITICAL: MySQL state=$dbState health=$dbHealth. No forced restart performed. Check disk and MySQL logs."
 }
 
-# Optional bot: recreate/start it when explicitly enabled in .env. Do not
-# enable it by default, and never rebuild the image from the watchdog.
-$envFile = Join-Path $ProjectRoot '.env'
-if (Test-Path $envFile) {
-    $envLines = Get-Content $envFile
-    $botExpected = ($envLines | Where-Object { $_ -match '^VKSBOT_EXPECTED\s*=\s*true\s*$' } | Select-Object -First 1)
-    $botToken = ($envLines | Where-Object { $_ -match '^BOT_TOKENS\s*=\s*\S+' } | Select-Object -First 1)
-    if ($botExpected -and $botToken) {
-        docker compose --profile bot up -d vks-bot *> $null
-        if ($LASTEXITCODE -ne 0) { Write-Log 'WARNING: optional bot could not be reconciled.' }
-    }
-}
-$botExists = docker inspect vks-bot 2>$null
-if ($LASTEXITCODE -eq 0) {
-    $botState = docker inspect --format '{{.State.Status}}' vks-bot 2>$null
-    $botHealth = docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' vks-bot 2>$null
-    if ($botState -ne 'running') { Write-Log "VKS bot state=$botState; starting."; docker start vks-bot *> $null } elseif ($botHealth -eq 'unhealthy') { Write-Log 'VKS bot unhealthy; restarting.'; docker restart vks-bot *> $null }
-}
 Write-Log 'Watchdog check completed.'
 exit 0
