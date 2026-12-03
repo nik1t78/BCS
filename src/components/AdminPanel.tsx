@@ -1148,7 +1148,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     label: "Ссылки Телемост",
                     icon: "fa-link",
                     count: meetings.filter(
-                      (m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                      (m) =>
+                        !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                     ).length,
                   },
                 ]
@@ -1220,10 +1221,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             </button>
           </div>
           {meetings.filter(
-            (m) =>
-              !m.link &&
-              m.status === "scheduled" &&
-              startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+            (m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
           ).length === 0 ? (
             <p className="text-sm text-green-700 dark:text-green-300">Нет предстоящих встреч без ссылки.</p>
           ) : (
