@@ -74,7 +74,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Миграции не выполнены. Да
 docker compose exec -T backend php artisan storage:link --force
 if ($LASTEXITCODE -ne 0) { Write-Warning 'Не удалось создать storage:link. Проверьте права/логи backend.' }
 
-# Запускаем браузерный бот только при явном включении и наличии всех секретов.
+$envLines = Get-Content $EnvPath
+
 Write-Host ''
 Write-Host 'Сервисы BCS запущены. Состояние:' -ForegroundColor Green
 docker compose ps
