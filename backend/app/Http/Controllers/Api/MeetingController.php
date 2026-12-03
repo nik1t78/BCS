@@ -191,25 +191,13 @@ class MeetingController extends Controller
             if ($trimmed === '') {
                 $request->merge(['link' => null]);
             } else {
-                // Принимаем только ссылку Яндекс Телемоста.
+                // Пользователь вставляет готовую HTTPS-ссылку любой поддерживаемой
+                // видеоплатформы. Платформу отдельно выбирать не требуется.
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
-                if (preg_match('#(?:https?://)?((?:www\\.)?[a-z0-9.-]+\\.[a-z]{2,}(?:/|\\?|\\#)\\S*)#i', $candidate, $m)) {
-                    $host = strtolower(parse_url('http://' . $m[1], PHP_URL_HOST) ?: '');
-                    if ($host === 'telemost.yandex.ru') {
-                        if (preg_match('#(?:https?://)?(?:www\\.)?telemost\\.yandex\\.ru(/\\S*)#i', $candidate, $p)) {
-                            $path = rtrim($p[1], " \\t\\n\\r\\0\\x0B\\'\\\"“”<>,;");
-                            $request->merge(['link' => 'https://telemost.yandex.ru' . $path]);
-                        } else {
-                            $request->merge(['link' => 'https://telemost.yandex.ru/']);
-                        }
-                    } elseif (!preg_match('#^https?://#i', $candidate)) {
-                        $request->merge(['link' => 'https://' . $m[1]]);
-                    } else {
-                        $request->merge(['link' => $trimmed]);
-                    }
-                } else {
-                    $request->merge(['link' => $trimmed]);
+                if (!preg_match('#^https://#i', $candidate)) {
+                    $candidate = 'https://' . ltrim($candidate, '/');
                 }
+                $request->merge(['link' => $candidate]);
             }
         }
 
