@@ -7,6 +7,7 @@ $autopilot = file_get_contents($root . '/app/Console/Commands/VksAutopilot.php')
 $analytics = file_get_contents($root . '/app/Http/Controllers/Api/AnalyticsController.php');
 $admin = file_get_contents($root . '/../src/components/AdminPanel.tsx');
 $user = file_get_contents($root . '/../src/components/UserPanel.tsx');
+$meetingController = file_get_contents($root . '/app/Http/Controllers/Api/MeetingController.php');
 $exports = file_get_contents($root . '/../src/components/ReportsExport.tsx');
 $docs = file_get_contents($root . '/../docs/YANDEX-TELEMOST-INTEGRATION.md');
 
@@ -28,6 +29,9 @@ $checks = [
     'new meeting form shows the dated H drive reminder' =>
         str_contains($user, 'Необходимо положить ссылку на ВКС на сетевой диск H:\\ВКС от')
         && str_contains($user, 'formatRuDate(serverTodayKey())'),
+    'empty link creates an admin request instead of immediate automatic creation' =>
+        str_contains($meetingController, "vks_link_status' => 'requested'")
+        && str_contains($meetingController, "'type' => 'vks-link-request'"),
     'analytics include cancelled meetings and no-show attendance' =>
         str_contains($analytics, "'cancelled' => $cancelled")
         && str_contains($analytics, "'no_show' => $noShows")
