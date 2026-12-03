@@ -600,6 +600,7 @@ class VkxBotPlaywright:
                         "Создать видеовстречу",
                         "Создать конференцию",
                         "Создать встречу",
+                        "Создать",
                         "Create and join",
                         "Create video meeting",
                     ),
