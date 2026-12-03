@@ -498,7 +498,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
-  // Дневник работы Журнал создания ссылок ВКСа + SLA-метрики (вкладка «ВКС-бот», пункты 6–7 плана)
+  // Журнал создания ссылок ВКС и SLA-метрики.
   interface BotLogEntry {
     id: number;
     meeting_id: number | null;
@@ -1614,7 +1614,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         />
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Ссылка на встречу создаётся автоматически через Яндекс Телемост после настройки OAuth администратором.
+                        Ссылка на встречу создаётся автоматически через Яндекс Телемост после настройки OAuth
+                        администратором.
                       </p>
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-600">
@@ -2551,7 +2552,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         <p className="text-xs text-gray-500 mb-1">Яндекс Телемост</p>
                         {pill(
                           true,
-                          sysStatus.yandex_telemost?.configured ? "OAuth-токен настроен" : "OAuth-токен не настроен"
+                          sysStatus.yandex_telemost?.configured
+                            ? "OAuth-токен настроен"
+                            : "OAuth-токен не настроен"
                         )}
                       </div>
                       <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
