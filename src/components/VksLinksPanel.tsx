@@ -98,7 +98,7 @@ export default function VksLinksPanel() {
                 <p className="text-xs text-gray-500">Организатор: {m.organizer?.name || m.organizer?.login || "—"} · Встреча №{m.id}</p></div>
               <span className="rounded-full px-2.5 py-1 text-xs bg-amber-100 text-amber-800">Ссылка не создана</span>
             </div>
-            <p className="text-sm ${hasRequest ? "text-blue-600" : "text-amber-700 dark:text-amber-300"}">{hasRequest ? "Заявка пользователя уже есть — см. ниже." : "Заявка не поступила. Администратор может добавить ссылку здесь или попросить организатора отправить заявку."}</p>
+            <p className={`text-sm ${hasRequest ? "text-blue-600" : "text-amber-700 dark:text-amber-300"}`}>{hasRequest ? "Заявка пользователя уже есть — см. ниже." : "Заявка не поступила. Администратор может добавить ссылку здесь или попросить организатора отправить заявку."}</p>
             <div className="flex flex-wrap gap-2">
               <input value={links[m.id] || ""} onChange={(e) => setLinks((p) => ({ ...p, [m.id]: e.target.value }))} placeholder="Вставьте готовую ссылку на конференцию" className="flex-1 min-w-[240px] px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600" />
               <button disabled={busy === m.id || !(links[m.id] || "").trim()} onClick={() => void saveMeetingLink(m)} className="px-3 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-50">Сохранить ссылку</button>
