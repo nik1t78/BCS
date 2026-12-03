@@ -192,15 +192,9 @@ class MeetingController extends Controller
             } else {
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
                 if (!preg_match('#^https?://#i', $candidate)) $candidate = 'https://' . ltrim($candidate, '/');
-                $host = strtolower((string) parse_url($candidate, PHP_URL_HOST));
-                $allowedHost = in_array($host, ['telemost.yandex.ru', 'telemost.yandex.com', 'meet.google.com', 'vk.com', 'zoom.us', 'vkvideo.ru', 'salutejazz.ru', 'sberjazz.com', 'jazz.sber.ru'], true)
-                    || str_ends_with($host, '.zoom.us')
-                    || str_ends_with($host, '.vk.com')
-                    || str_ends_with($host, '.vkvideo.ru')
-                    || str_ends_with($host, '.salutejazz.ru')
-                    || str_ends_with($host, '.sberjazz.com')
-                    || str_ends_with($host, '.jazz.sber.ru');
-                $request->merge(['link' => $allowedHost ? $candidate : null]);
+                // Разрешаем ссылки любых внешних платформ связи (не только заранее заданный список).
+                // Корректность URL проверяется Laravel-валидатором ниже.
+                $request->merge(['link' => $candidate]);
             }
         }
     }
