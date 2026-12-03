@@ -410,8 +410,8 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
   const handleBookingConfirm = (roomName: string, dateKey: string, startTime: string, endTime: string) => {
     setBookingOpen(false);
     // Панель создания ВКС открывается прямо на главной — без перехода в другой
-    // раздел. После сохранения backend ставит создание комнаты в очередь.
-    openCreatePanel({ date: dateKey, startTime, endTime, room: roomName, autoLink: true });
+    // раздел. Ссылка не создаётся автоматически; если её нет, будет заявка администратору.
+    openCreatePanel({ date: dateKey, startTime, endTime, room: roomName });
   };
 
   // Быстрая кнопка «Выбрать зал» — ближайшее 15-минутное время сегодня.
