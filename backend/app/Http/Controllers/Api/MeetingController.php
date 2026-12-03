@@ -277,7 +277,6 @@ class MeetingController extends Controller
 
         $this->validateRoomAccess($request, $validated["room"] ?? null);
 
-        $validated['vks_provider'] = 'yandex_telemost';
         // Заявки в прошедшее время создавать нельзя (как и на фронте):
         // дата не раньше сегодня, а если сегодня — начало не раньше «сейчас».
         // ВАЖНО: сервер НЕ меняет выбранную пользователем дату ни в каком
