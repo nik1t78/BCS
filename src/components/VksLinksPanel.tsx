@@ -134,11 +134,23 @@ export default function VksLinksPanel() {
         </div>
       </div>
       <div className="space-y-2">
-        {createdMeetings.map((m) => <article key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 dark:bg-emerald-900/10 dark:border-emerald-800 p-3">
-          <div><p className="font-semibold text-gray-800 dark:text-gray-100">{m.title}</p><p className="text-xs text-gray-500">{m.date} · {String(m.start_time || "").slice(0,5)}–{String(m.end_time || "").slice(0,5)} · {m.room || "Зал не указан"}</p>
-                <p className="text-xs text-gray-500">Платформа: {({ sberjazz: "СберJazz", vk: "VK / VK Видео", zoom: "Zoom", other: "Другая платформа", manual: "Вручную" } as Record<string, string>)[m.link_provider || ""] || "Другая платформа"}</p></div>
-          <div className="flex items-center gap-2"><span className="rounded-full px-2.5 py-1 text-xs bg-emerald-100 text-emerald-800">Ссылка создана</span><a href={m.link || "#"} target="_blank" rel="noreferrer" className="text-sm text-emerald-700 underline">Открыть</a></div>
-        </article>)}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h5 className="font-semibold text-gray-800 dark:text-gray-100">ВКС со ссылкой</h5>
+          <span className="text-xs text-gray-500">Список встреч, для которых ссылка уже сохранена</span>
+        </div>
+        {createdMeetings.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-gray-500">Пока нет предстоящих ВКС с готовыми ссылками.</p> :
+          createdMeetings.map((m) => <article key={m.id} className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 dark:bg-emerald-900/10 dark:border-emerald-800 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><p className="font-semibold text-gray-800 dark:text-gray-100">{m.title}</p><p className="text-xs text-gray-500">{m.date} · {String(m.start_time || "").slice(0,5)}–{String(m.end_time || "").slice(0,5)} · {m.room || "Зал не указан"}</p>
+                <p className="text-xs text-gray-500">Платформа: {({ sberjazz: "СберJazz", vk: "VK / VK Видео", zoom: "Zoom", other: "Другая платформа", manual: "Вручную" } as Record<string, string>)[m.link_provider || ""] || "Другая платформа"} · Встреча №{m.id}</p></div>
+              <span className="rounded-full px-2.5 py-1 text-xs bg-emerald-100 text-emerald-800">Ссылка создана</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <a href={m.link || "#"} target="_blank" rel="noreferrer" title={m.link || ""} className="min-w-0 flex-1 truncate text-sm text-emerald-700 dark:text-emerald-300 underline">{m.link}</a>
+              <button type="button" onClick={() => { if (m.link) void navigator.clipboard.writeText(m.link); }} className="rounded-lg border px-3 py-1.5 text-sm dark:border-gray-600">Скопировать</button>
+              <a href={m.link || "#"} target="_blank" rel="noreferrer" className="text-sm text-emerald-700 underline">Открыть</a>
+            </div>
+          </article>)}
       </div>
       <div className="border-t dark:border-gray-700 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
