@@ -194,7 +194,6 @@ export interface MeetingPrefill {
   startTime?: string; // HH:mm
   endTime?: string; // HH:mm
   room?: string; // название переговорной
-  autoLink?: boolean; // сразу сгенерировать ссылку ВКС
   /** Готовая ссылка ВКС (например, созданная на этапе выбора зала) */
   link?: string;
 }
@@ -283,7 +282,7 @@ interface CreateMeetingFormProps {
 }
 
 /** Данные приглашения участников из текущей ссылки ВКС.
- *  Ссылка Яндекс Телемоста используется целиком; старые ссылки остаются доступными. */
+ *  Приглашение строится по любой сохранённой HTTPS-ссылке ВКС. */
 export function computeInviteData(
   link?: string | null
 ): { joinUrl: string; code: string; psw: string | null; inviteText: string } | null {
