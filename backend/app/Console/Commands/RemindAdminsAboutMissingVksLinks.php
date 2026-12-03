@@ -57,7 +57,7 @@ class RemindAdminsAboutMissingVksLinks extends Command
                 Notification::create([
                     'user_id' => $adminId,
                     'meeting_id' => $meeting->id,
-                    'message' => "Через 2 дня ВКС «{$meeting->title}» ({$date}, {$time}) пройдёт без ссылки. Добавьте готовую ссылку в разделе «Ссылки ВКС».{$room}",
+                    'message' => "Через 2 дня ВКС «{$meeting->title}» ({$date}, {$time}) пройдёт без ссылки. Добавьте готовую ссылку в разделе «Создать ВКС».{$room}",
                     'type' => 'vks-link-reminder-2d',
                     'read' => false,
                 ]);
