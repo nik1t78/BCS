@@ -81,7 +81,11 @@ class VksLinkRequestController extends Controller
             $meeting = Meeting::query()->lockForUpdate()->findOrFail($locked->meeting_id);
             if (array_key_exists('link', $data) && filled($data['link'])) {
                 $host = strtolower((string) parse_url($data['link'], PHP_URL_HOST));
-                abort_unless(in_array($host, ['telemost.yandex.ru', 'telemost.yandex.com', 'meet.google.com', 'zoom.us', 'vk.com'], true), 422, 'Укажите ссылку поддерживаемой платформы');
+                $allowedHost = in_array($host, ['telemost.yandex.ru', 'telemost.yandex.com', 'meet.google.com', 'vkvideo.ru'], true)
+                    || str_ends_with($host, '.zoom.us')
+                    || str_ends_with($host, '.vk.com')
+                    || str_ends_with($host, '.vkvideo.ru');
+                abort_unless($allowedHost, 422, 'Укажите ссылку поддерживаемой платформы');
                 $meeting->forceFill(['link' => $data['link'], 'vks_link_status' => 'created', 'link_provider' => 'manual'])->save();
                 $locked->link = $data['link'];
                 $locked->status = 'completed';
