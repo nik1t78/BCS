@@ -2657,13 +2657,6 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         )}
                       </div>
                       <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
-                        <p className="text-xs text-gray-500 mb-1">Яндекс Телемост</p>
-                        {pill(
-                          true,
-                          sysStatus.yandex_telemost?.configured ? "OAuth-токен настроен" : "OAuth-токен не настроен"
-                        )}
-                      </div>
-                      <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
                         <p className="text-xs text-gray-500 mb-1">Резервные копии БД</p>
                         {pill(
                           !!sysStatus.backup?.ok,
