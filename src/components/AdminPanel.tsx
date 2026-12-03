@@ -1203,7 +1203,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       )}
 
       {/* Missing Telemost links: admin can paste a verified official URL directly into the meeting form. */}
-      {activeTab === "telemost" && user.role === "admin" && (
+      {activeTab === "vks-links" && user.role === "admin" && (
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-900/10">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
