@@ -7,7 +7,7 @@ import {
   checkRescheduleConflicts,
   updateMeeting,
 } from "../store-api";
-import { roomsAPI } from "../api/client";
+import { roomsAPI, apiRequest } from "../api/client";
 import { serverNowDate } from "../api/serverTime";
 import { buildJoinUrl, extractPswFromAny } from "../utils/vksLink";
 import { occursOn } from "../utils/recurrence";
@@ -44,7 +44,7 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
   // Детальная карточка ВКС (просмотр описания/комнаты по клику) и режим редактирования
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ title: "", startTime: "", endTime: "" });
+  const [editForm, setEditForm] = useState({ title: "", startTime: "", endTime: "", link: "" });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -68,7 +68,7 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
   };
 
   const startEdit = (m: Meeting) => {
-    setEditForm({ title: m.title ?? "", startTime: m.startTime, endTime: m.endTime });
+    setEditForm({ title: m.title ?? "", startTime: m.startTime, endTime: m.endTime, link: m.link ?? "" });
     setEditing(true);
     setSaveError(null);
   };
@@ -83,10 +83,23 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
       startTime: editForm.startTime,
       endTime: editForm.endTime,
     });
+    let linkSaved = true;
+    if (editForm.link.trim() !== (selectedMeeting.link ?? "")) {
+      try {
+        if (editForm.link.trim()) {
+          await apiRequest(`/meetings/${selectedMeeting.id}/vks-link`, { method: "PUT", body: JSON.stringify({ link: editForm.link.trim() }) });
+        } else {
+          throw new Error("Чтобы убрать ссылку, обратитесь к администратору.");
+        }
+      } catch (e: any) {
+        linkSaved = false;
+        setSaveError(e?.message || "Не удалось сохранить ссылку ВКС");
+      }
+    }
     setSaving(false);
-    if (res) {
+    if (res && linkSaved) {
       await loadData();
-      setSelectedMeeting({ ...selectedMeeting, ...editForm });
+      setSelectedMeeting({ ...selectedMeeting, ...editForm, link: editForm.link.trim() || selectedMeeting.link });
       setEditing(false);
     } else {
       setSaveError("Не удалось сохранить изменения");
@@ -353,6 +366,19 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
                           onChange={(e) => setEditForm({ ...editForm, startTime: e.target.value })}
                           className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
                         />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">
+                          Ссылка на Яндекс Телемост
+                        </label>
+                        <input
+                          type="url"
+                          value={editForm.link}
+                          onChange={(e) => setEditForm({ ...editForm, link: e.target.value })}
+                          placeholder="https://telemost.yandex.ru/j/…"
+                          className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">Организатор и участники могут добавить ссылку самостоятельно.</p>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">
