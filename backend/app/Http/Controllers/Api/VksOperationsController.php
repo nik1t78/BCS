@@ -85,7 +85,7 @@ class VksOperationsController extends Controller
     public function proposalsIndex(Request $request, Meeting $meeting)
     {
         $this->authorizeMeeting($request, $meeting);
-        return response()->json(['data' => $meeting->timeProposals()->with(['proposer:id,name','reviewer:id,name'])->latest()->get()]);
+        return response()->json(['data' => $meeting->timeProposals()->with(['meeting:id,title,date,start_time,end_time,room,organizer_id','proposer:id,name','reviewer:id,name'])->latest()->get()]);
     }
 
     public function proposalsStore(Request $request, Meeting $meeting)

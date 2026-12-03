@@ -5,7 +5,7 @@ type WaitEntry = any;
 type Proposal = any;
 type MeetingItem = any;
 
-export default function VksOperationsPanel({ user }: { user: { role: string } }) {
+export default function VksOperationsPanel({ user }: { user: { id: number | string; role: string } }) {
   const canManageAttendance = user.role === "admin" || user.role === "moderator";
   const [waitlist, setWaitlist] = useState<WaitEntry[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -165,7 +165,7 @@ export default function VksOperationsPanel({ user }: { user: { role: string } })
             <button className="col-span-2 rounded-lg bg-blue-600 px-4 py-2 text-white text-sm">Предложить новое время</button>
           </form>}
         </div>
-        {proposals.length === 0 ? <p className="text-sm text-gray-500">Предложений пока нет</p> : proposals.map((p) => <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-t dark:border-gray-700 pt-3"><div className="text-sm"><b>{p.meeting?.title ?? "ВКС"}</b><div className="text-gray-500">{p.proposer?.name ?? "Участник"} предлагает {String(p.proposed_date).slice(0,10)} {String(p.proposed_start_time).slice(0,5)}–{String(p.proposed_end_time).slice(0,5)}</div>{p.reason && <div className="text-gray-500">{p.reason}</div>}</div>{user.role === "admin" && <div className="flex gap-2"><button onClick={() => void decideProposal(p.id,"accept")} className="rounded bg-green-600 px-3 py-1.5 text-white text-sm">Принять</button><button onClick={() => void decideProposal(p.id,"reject")} className="rounded bg-red-600 px-3 py-1.5 text-white text-sm">Отклонить</button></div>}</div>)}
+        {proposals.length === 0 ? <p className="text-sm text-gray-500">Предложений пока нет</p> : proposals.map((p) => <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-t dark:border-gray-700 pt-3"><div className="text-sm"><b>{p.meeting?.title ?? "ВКС"}</b><div className="text-gray-500">{p.proposer?.name ?? "Участник"} предлагает {String(p.proposed_date).slice(0,10)} {String(p.proposed_start_time).slice(0,5)}–{String(p.proposed_end_time).slice(0,5)}</div>{p.reason && <div className="text-gray-500">{p.reason}</div>}</div>{(user.role === "admin" || Number(selected?.organizer_id) === Number(user.id)) && <div className="flex gap-2"><button onClick={() => void decideProposal(p.id,"accept")} className="rounded bg-green-600 px-3 py-1.5 text-white text-sm">Принять</button><button onClick={() => void decideProposal(p.id,"reject")} className="rounded bg-red-600 px-3 py-1.5 text-white text-sm">Отклонить</button></div>}</div>)}
       </section>
 
       {canManageAttendance && <section className="rounded-xl bg-white dark:bg-gray-800 p-4 shadow-sm space-y-3">
