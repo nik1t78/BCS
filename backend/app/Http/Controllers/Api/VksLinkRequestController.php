@@ -16,7 +16,7 @@ class VksLinkRequestController extends Controller
     public function index(Request $request)
     {
         $query = VksLinkRequest::with([
-            'meeting:id,title,date,start_time,end_time,room,link,organizer_id',
+            'meeting:id,title,date,start_time,end_time,room,link,link_provider,organizer_id',
             'requester:id,name,login',
             'assignee:id,name',
         ])->latest();
