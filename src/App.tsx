@@ -107,7 +107,7 @@ function App() {
 
   // Переход «Свободные залы» (главная) → создание ВКС: кликнули время —
   // открылась форма «Мои конференции» с предзаполненными датой/временем/залом
-  // и автоматически созданной ссылкой на ВКС salutejazz.ru.
+  // и ссылкой, если пользователь заранее её указал.
   const [meetingPrefill, setMeetingPrefill] = useState<MeetingPrefill | null>(null);
   const handleBookSlot = (roomName: string, startTime: string, endTime: string, date: string, link?: string) => {
     // autoLink=false + явная ссылка: форма открывается УЖЕ с полным адресом
