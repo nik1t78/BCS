@@ -13,13 +13,10 @@ class VksWaitlistService
         $entries = VksWaitlistEntry::query()
             ->where('room', $room)->whereDate('date', $date)->where('status', 'waiting')
             ->where('start_time', '<', $end)->where('end_time', '>', $start)
-            ->where(function ($q) { $q->whereNull('offered_at')->orWhere('offered_at', '>=', now()->subHours(24)); })
             ->orderBy('created_at')->first();
         if (!$entries) return 0;
         $entry = $entries;
-        $sent = 0;
-        {
-            $entry->update([
+        $entry->update([
                 'status' => 'offered',
                 'released_by_meeting_id' => $meetingId,
                 'offered_at' => now(),
@@ -31,8 +28,6 @@ class VksWaitlistService
                 'message' => "Освободился зал «{$room}» на {$date} с ".substr((string)$entry->start_time,0,5)." до ".substr((string)$entry->end_time,0,5).". Ваша заявка «{$entry->title}» ожидает подтверждения. Откройте лист ожидания.",
                 'type' => 'info', 'read' => false,
             ]);
-            $sent++;
-        }
-        return $sent;
+        return 1;
     }
 }

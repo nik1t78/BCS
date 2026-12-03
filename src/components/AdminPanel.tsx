@@ -1654,7 +1654,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       )}
 
       {activeTab === "vkslinks" && user.role === "admin" && <VksLinksPanel />}
-      {activeTab === "vksops" && user.role === "admin" && <VksOperationsPanel />}
+      {activeTab === "vksops" && user.role === "admin" && <VksOperationsPanel user={user} />}
 
       {activeTab === "stats" && (
         <div className="space-y-6">

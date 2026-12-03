@@ -5,7 +5,8 @@ type WaitEntry = any;
 type Proposal = any;
 type MeetingItem = any;
 
-export default function VksOperationsPanel() {
+export default function VksOperationsPanel({ user }: { user: { role: string } }) {
+  const canManageAttendance = user.role === "admin" || user.role === "moderator";
   const [waitlist, setWaitlist] = useState<WaitEntry[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [meetings, setMeetings] = useState<MeetingItem[]>([]);
@@ -17,20 +18,23 @@ export default function VksOperationsPanel() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ title: "", room: "", date: "", start_time: "10:00", end_time: "11:00" });
+  const [proposalForm, setProposalForm] = useState({ date: "", start_time: "10:00", end_time: "11:00", reason: "" });
 
   const load = useCallback(async () => {
     setLoading(true);
     setMessage("");
     try {
-      const [w, p, m, r, u] = await Promise.all([
+      const [w, m, r, u] = await Promise.all([
         apiRequest("/waitlist"),
-        apiRequest("/admin/vks/time-proposals"),
         apiRequest("/meetings?per_page=200"),
         apiRequest("/rooms"),
         apiRequest("/users"),
       ]);
       setWaitlist(Array.isArray(w?.data) ? w.data : []);
-      setProposals(Array.isArray(p?.data) ? p.data : []);
+      if (user.role === "admin") {
+        const p = await apiRequest("/admin/vks/time-proposals");
+        setProposals(Array.isArray(p?.data) ? p.data : []);
+      }
       setMeetings(Array.isArray(m?.data) ? m.data : []);
       setRooms(Array.isArray(r?.data) ? r.data : Array.isArray(r) ? r : []);
       setUsers(Array.isArray(u?.data) ? u.data : Array.isArray(u) ? u : []);
@@ -40,27 +44,38 @@ export default function VksOperationsPanel() {
     } finally {
       setLoading(false);
     }
-  }, [form.room]);
+  }, [form.room, user.role]);
 
   useEffect(() => { void load(); }, [load]);
 
   const selected = useMemo(() => meetings.find((m) => String(m.id) === selectedMeeting), [meetings, selectedMeeting]);
-  const participantIds: number[] = useMemo(() => {
-    const ids = (selected?.participants ?? []).map((v: any) => Number(v)).filter((v: number) => Number.isFinite(v));
-    return [...new Set(ids)];
+  const participantIds: number[] = useMemo<number[]>(() => {
+    const ids: number[] = ((selected?.participants ?? []) as unknown[]).map((v: unknown) => Number(v)).filter((v: number) => Number.isFinite(v));
+    return Array.from(new Set<number>(ids));
   }, [selected]);
   const participantUsers = participantIds.map((id) => users.find((u) => Number(u.id) === id)).filter(Boolean);
 
   useEffect(() => {
     if (!selectedMeeting) return;
-    apiRequest(`/meetings/${selectedMeeting}/attendance`)
-      .then((res) => {
-        const next: Record<string, string> = {};
-        (res?.data ?? []).forEach((row: any) => { next[String(row.user_id)] = row.status; });
-        setAttendance(next);
-      })
-      .catch(() => setAttendance({}));
-  }, [selectedMeeting]);
+    if (user.role === "admin") {
+      apiRequest("/admin/vks/time-proposals")
+        .then((res) => setProposals(Array.isArray(res?.data) ? res.data : []))
+        .catch(() => setProposals([]));
+    } else {
+      apiRequest(`/meetings/${selectedMeeting}/time-proposals`)
+        .then((res) => setProposals(Array.isArray(res?.data) ? res.data : []))
+        .catch(() => setProposals([]));
+    }
+    if (canManageAttendance) {
+      apiRequest(`/meetings/${selectedMeeting}/attendance`)
+        .then((res) => {
+          const next: Record<string, string> = {};
+          (res?.data ?? []).forEach((row: any) => { next[String(row.user_id)] = row.status; });
+          setAttendance(next);
+        })
+        .catch(() => setAttendance({}));
+    }
+  }, [selectedMeeting, user.role, canManageAttendance]);
 
   const decideProposal = async (id: number, decision: "accept" | "reject") => {
     try {
@@ -76,6 +91,20 @@ export default function VksOperationsPanel() {
       setMessage(response === "accept" ? "Предложение принято. Теперь можно создать ВКС на освободившийся слот." : "Предложение отклонено.");
       await load();
     } catch (e: any) { setMessage(e?.message || "Не удалось обработать заявку"); }
+  };
+
+  const createProposal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedMeeting) return;
+    try {
+      await apiRequest(`/meetings/${selectedMeeting}/time-proposals`, { method: "POST", body: JSON.stringify(proposalForm) });
+      setMessage("Предложение альтернативного времени отправлено организатору.");
+      setProposalForm((v) => ({ ...v, reason: "" }));
+      if (user.role !== "admin") {
+        const res = await apiRequest(`/meetings/${selectedMeeting}/time-proposals`);
+        setProposals(Array.isArray(res?.data) ? res.data : []);
+      }
+    } catch (e: any) { setMessage(e?.message || "Не удалось отправить предложение"); }
   };
 
   const createWaitlist = async (e: React.FormEvent) => {
@@ -126,14 +155,24 @@ export default function VksOperationsPanel() {
 
       <section className="rounded-xl bg-white dark:bg-gray-800 p-4 shadow-sm space-y-3">
         <h4 className="font-semibold">Предложения альтернативного времени</h4>
-        {proposals.length === 0 ? <p className="text-sm text-gray-500">Ожидающих предложений нет</p> : proposals.map((p) => <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-t dark:border-gray-700 pt-3"><div className="text-sm"><b>{p.meeting?.title ?? "ВКС"}</b><div className="text-gray-500">{p.proposer?.name ?? "Участник"} предлагает {String(p.proposed_date).slice(0,10)} {String(p.proposed_start_time).slice(0,5)}–{String(p.proposed_end_time).slice(0,5)}</div>{p.reason && <div className="text-gray-500">{p.reason}</div>}</div><div className="flex gap-2"><button onClick={() => void decideProposal(p.id,"accept")} className="rounded bg-green-600 px-3 py-1.5 text-white text-sm">Принять</button><button onClick={() => void decideProposal(p.id,"reject")} className="rounded bg-red-600 px-3 py-1.5 text-white text-sm">Отклонить</button></div></div>)}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <select value={selectedMeeting} onChange={(e) => setSelectedMeeting(e.target.value)} className="rounded-lg border p-2 dark:bg-gray-700 dark:border-gray-600"><option value="">Выберите свою ВКС</option>{meetings.map((m) => <option key={m.id} value={m.id}>{String(m.date).slice(0,10)} {String(m.start_time).slice(0,5)} — {m.title}</option>)}</select>
+          {selectedMeeting && <form onSubmit={createProposal} className="grid grid-cols-2 gap-2">
+            <input required type="date" value={proposalForm.date} onChange={(e) => setProposalForm({ ...proposalForm, date: e.target.value })} className="rounded-lg border p-2 dark:bg-gray-700 dark:border-gray-600" />
+            <input required type="time" value={proposalForm.start_time} onChange={(e) => setProposalForm({ ...proposalForm, start_time: e.target.value })} className="rounded-lg border p-2 dark:bg-gray-700 dark:border-gray-600" />
+            <input required type="time" value={proposalForm.end_time} onChange={(e) => setProposalForm({ ...proposalForm, end_time: e.target.value })} className="rounded-lg border p-2 dark:bg-gray-700 dark:border-gray-600" />
+            <input placeholder="Причина переноса" value={proposalForm.reason} onChange={(e) => setProposalForm({ ...proposalForm, reason: e.target.value })} className="rounded-lg border p-2 dark:bg-gray-700 dark:border-gray-600" />
+            <button className="col-span-2 rounded-lg bg-blue-600 px-4 py-2 text-white text-sm">Предложить новое время</button>
+          </form>}
+        </div>
+        {proposals.length === 0 ? <p className="text-sm text-gray-500">Предложений пока нет</p> : proposals.map((p) => <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-t dark:border-gray-700 pt-3"><div className="text-sm"><b>{p.meeting?.title ?? "ВКС"}</b><div className="text-gray-500">{p.proposer?.name ?? "Участник"} предлагает {String(p.proposed_date).slice(0,10)} {String(p.proposed_start_time).slice(0,5)}–{String(p.proposed_end_time).slice(0,5)}</div>{p.reason && <div className="text-gray-500">{p.reason}</div>}</div>{user.role === "admin" && <div className="flex gap-2"><button onClick={() => void decideProposal(p.id,"accept")} className="rounded bg-green-600 px-3 py-1.5 text-white text-sm">Принять</button><button onClick={() => void decideProposal(p.id,"reject")} className="rounded bg-red-600 px-3 py-1.5 text-white text-sm">Отклонить</button></div>}</div>)}
       </section>
 
-      <section className="rounded-xl bg-white dark:bg-gray-800 p-4 shadow-sm space-y-3">
+      {canManageAttendance && <section className="rounded-xl bg-white dark:bg-gray-800 p-4 shadow-sm space-y-3">
         <h4 className="font-semibold">Контроль явки и неявок</h4>
         <select value={selectedMeeting} onChange={(e) => setSelectedMeeting(e.target.value)} className="w-full md:max-w-xl rounded-lg border p-2 dark:bg-gray-700 dark:border-gray-600"><option value="">Выберите ВКС</option>{meetings.map((m) => <option key={m.id} value={m.id}>{String(m.date).slice(0,10)} {String(m.start_time).slice(0,5)} — {m.title}</option>)}</select>
         {selectedMeeting && <><div className="space-y-2">{participantUsers.map((u: any) => <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 border-t dark:border-gray-700 pt-2"><span className="text-sm">{u.name}</span><select value={attendance[String(u.id)] || "present"} onChange={(e) => setAttendance((v) => ({ ...v, [String(u.id)]: e.target.value }))} className="rounded-lg border p-2 text-sm dark:bg-gray-700 dark:border-gray-600"><option value="present">Присутствовал</option><option value="late">Опоздал</option><option value="no_show">Не явился</option><option value="excused">Отсутствовал по уважительной причине</option></select></div>)}</div><button onClick={() => void saveAttendance()} disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-white text-sm disabled:opacity-50">{saving ? "Сохранение…" : "Сохранить явку"}</button></>}
-      </section>
+      </section>}
     </div>
   );
 }
