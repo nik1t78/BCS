@@ -243,6 +243,8 @@ function LoadDashboard() {
   const byDay: Record<string, number> = data?.meetings_by_day ?? {};
   const byHour: Record<string, number> = data?.meetings_by_hour ?? {};
   const topRooms: Record<string, number> = data?.top_rooms ?? {};
+  const roomUtilization: any[] = data?.room_utilization ?? [];
+  const equipmentUsage: Record<string, number> = data?.equipment_usage ?? {};
   const maxHour = Math.max(1, ...Object.values(byHour));
 
   return (
@@ -273,22 +275,13 @@ function LoadDashboard() {
       ) : (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 text-center">
-            <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3">
-              <p className="text-xl font-bold text-blue-700 dark:text-blue-300">{data.active_users_7d}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Активных за 7 дней</p>
-            </div>
-            <div className="rounded-lg bg-green-50 dark:bg-green-900/20 p-3">
-              <p className="text-xl font-bold text-green-700 dark:text-green-300">{data.totals?.upcoming ?? 0}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Предстоящих встреч</p>
-            </div>
-            <div className="rounded-lg bg-yellow-50 dark:bg-yellow-900/20 p-3">
-              <p className="text-xl font-bold text-yellow-700 dark:text-yellow-300">{data.totals?.past_period ?? 0}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Прошло за период</p>
-            </div>
-            <div className="rounded-lg bg-purple-50 dark:bg-purple-900/20 p-3">
-              <p className="text-xl font-bold text-purple-700 dark:text-purple-300">{data.totals?.users_total ?? 0}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Всего пользователей</p>
-            </div>
+            <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3"><p className="text-xl font-bold text-blue-700 dark:text-blue-300">{data.active_users_7d}</p><p className="text-xs text-gray-500 dark:text-gray-400">Активных за 7 дней</p></div>
+            <div className="rounded-lg bg-green-50 dark:bg-green-900/20 p-3"><p className="text-xl font-bold text-green-700 dark:text-green-300">{data.totals?.upcoming ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Предстоящих встреч</p></div>
+            <div className="rounded-lg bg-yellow-50 dark:bg-yellow-900/20 p-3"><p className="text-xl font-bold text-yellow-700 dark:text-yellow-300">{data.totals?.completed ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Проведено</p></div>
+            <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-3"><p className="text-xl font-bold text-red-700 dark:text-red-300">{data.totals?.cancelled ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Отменено</p></div>
+            <div className="rounded-lg bg-orange-50 dark:bg-orange-900/20 p-3"><p className="text-xl font-bold text-orange-700 dark:text-orange-300">{data.totals?.no_show ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Неявки</p></div>
+            <div className="rounded-lg bg-indigo-50 dark:bg-indigo-900/20 p-3"><p className="text-xl font-bold text-indigo-700 dark:text-indigo-300">{data.totals?.past_period ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Прошло за период</p></div>
+            <div className="rounded-lg bg-purple-50 dark:bg-purple-900/20 p-3"><p className="text-xl font-bold text-purple-700 dark:text-purple-300">{data.totals?.users_total ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Всего пользователей</p></div>
           </div>
 
           <h4 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Загрузка по часам</h4>
@@ -319,6 +312,16 @@ function LoadDashboard() {
               <li className="text-sm text-gray-400">Нет встреч с указанием комнаты</li>
             )}
           </ul>
+
+          <h4 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Загрузка каждого зала</h4>
+          <div className="overflow-x-auto mb-4">
+            <table className="w-full text-sm"><thead><tr className="text-left text-gray-500"><th className="p-2">Зал</th><th className="p-2">ВКС</th><th className="p-2">Завершено</th><th className="p-2">Отменено</th><th className="p-2">Занято, ч</th></tr></thead>
+              <tbody>{roomUtilization.map((room) => <tr key={room.room} className="border-t dark:border-gray-700"><td className="p-2">{room.room}</td><td className="p-2">{room.meetings}</td><td className="p-2">{room.completed}</td><td className="p-2">{room.cancelled}</td><td className="p-2">{(Number(room.booked_minutes || 0) / 60).toFixed(1)}</td></tr>)}</tbody>
+            </table>
+            {roomUtilization.length === 0 && <p className="text-sm text-gray-400 py-2">Нет данных по залам</p>}
+          </div>
+          <h4 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Использование оборудования (по бронированиям залов)</h4>
+          <div className="flex flex-wrap gap-2 mb-4">{Object.entries(equipmentUsage).map(([name, count]) => <span key={name} className="rounded-lg bg-gray-100 dark:bg-gray-700 px-3 py-2 text-sm">{name}: <b>{count}</b> ВКС</span>)}{Object.keys(equipmentUsage).length === 0 && <span className="text-sm text-gray-400">Нет данных</span>}</div>
 
           <h4 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Встречи по дням</h4>
           <div className="flex flex-wrap gap-1">

@@ -100,7 +100,7 @@ class AnalyticsController extends Controller
 
         // Загрузка каждого зала: количество встреч, завершённые/отменённые и занятое время.
         $roomRows = DB::table('meetings')
-            ->selectRaw("room, COUNT(*) as meetings_count, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_count, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_count, SUM(GREATEST(0, TIME_TO_SEC(TIMEDIFF(end_time, start_time)) / 60)) as booked_minutes")
+            ->selectRaw("room, COUNT(*) as meetings_count, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_count, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_count, SUM(CASE WHEN status <> 'cancelled' THEN GREATEST(0, TIME_TO_SEC(TIMEDIFF(end_time, start_time)) / 60) ELSE 0 END) as booked_minutes")
             ->where('date', '>=', $since)
             ->whereNotNull('room')->where('room', '<>', '')
             ->groupBy('room')->get()->keyBy('room');
@@ -118,12 +118,13 @@ class AnalyticsController extends Controller
                 'booked_minutes' => (int) round((float) ($usage->booked_minutes ?? 0)),
             ];
 
+            $activeUsageCount = max(0, $count - (int) ($usage->cancelled_count ?? 0));
             foreach ((array) ($room->equipment ?? []) as $equipment) {
                 $name = is_array($equipment)
                     ? (string) ($equipment['name'] ?? $equipment['title'] ?? $equipment['type'] ?? 'Оборудование')
                     : (string) $equipment;
                 if ($name === '') continue;
-                $equipmentUsage[$name] = ($equipmentUsage[$name] ?? 0) + $count;
+                $equipmentUsage[$name] = ($equipmentUsage[$name] ?? 0) + $activeUsageCount;
             }
         }
         arsort($equipmentUsage);
