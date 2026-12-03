@@ -38,8 +38,8 @@ final class MeetingReadinessPolicy
         $roomName = trim((string) ($meeting['room'] ?? ''));
         $isOnline = $roomName === '' || in_array(mb_strtolower($roomName), ['онлайн', 'online', 'без зала'], true);
         $hasLink = filter_var(trim((string) ($meeting['link'] ?? '')), FILTER_VALIDATE_URL) !== false;
-        $add('conference_link', 'Ссылка SaluteJazz / ВКС', $hasLink, false,
-            'Ссылка на конференцию ещё не создана или не сохранена. Проверьте работу ВКС-бота.');
+        $add('conference_link', 'Ссылка Яндекс Телемоста', $hasLink, false,
+            'Ссылка на конференцию ещё не создана или не сохранена. Проверьте настройку OAuth-интеграции Яндекс Телемоста.');
 
         if (!$isOnline) {
             $roomExists = $room !== null;
