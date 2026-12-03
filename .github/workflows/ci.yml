@@ -20,6 +20,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: TEMP inspect Prettier output
+        run: |
+          npx prettier --write src/components/AdminPanel.tsx src/components/UserPanel.tsx src/utils/vksLink.ts
+          git diff -- src/components/AdminPanel.tsx src/components/UserPanel.tsx src/utils/vksLink.ts
+
       - name: Audit npm dependencies (block high and critical advisories)
         run: npm audit --audit-level=low
 
