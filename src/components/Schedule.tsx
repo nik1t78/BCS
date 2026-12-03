@@ -44,7 +44,7 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
   // Детальная карточка ВКС (просмотр описания/комнаты по клику) и режим редактирования
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ title: "", startTime: "", endTime: "", link: "" });
+  const [editForm, setEditForm] = useState({ title: "", startTime: "", endTime: "", link: "", linkProvider: "other" });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [linkRequestBusy, setLinkRequestBusy] = useState(false);
@@ -70,7 +70,7 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
   };
 
   const startEdit = (m: Meeting) => {
-    setEditForm({ title: m.title ?? "", startTime: m.startTime, endTime: m.endTime, link: m.link ?? "" });
+    setEditForm({ title: m.title ?? "", startTime: m.startTime, endTime: m.endTime, link: m.link ?? "", linkProvider: (m as any).link_provider || "other" });
     setEditing(true);
     setSaveError(null);
   };
@@ -85,11 +85,12 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
       startTime: editForm.startTime,
       endTime: editForm.endTime,
       link: editForm.link.trim() || null,
+      link_provider: editForm.link.trim() ? editForm.linkProvider : null,
     });
     setSaving(false);
     if (res) {
       await loadData();
-      setSelectedMeeting({ ...selectedMeeting, title: editForm.title, startTime: editForm.startTime, endTime: editForm.endTime, link: editForm.link.trim() || null });
+      setSelectedMeeting({ ...selectedMeeting, title: editForm.title, startTime: editForm.startTime, endTime: editForm.endTime, link: editForm.link.trim() || null, link_provider: editForm.link.trim() ? editForm.linkProvider : null } as any);
       setEditing(false);
     } else if (!res) {
       setSaveError("Не удалось сохранить изменения");
@@ -373,6 +374,16 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
                           onChange={(e) => setEditForm({ ...editForm, startTime: e.target.value })}
                           className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
                         />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Платформа связи</label>
+                        <select value={editForm.linkProvider} onChange={(e) => setEditForm({ ...editForm, linkProvider: e.target.value })} className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100">
+                          <option value="yandex_telemost">Яндекс Телемост</option>
+                          <option value="sberjazz">СберJazz</option>
+                          <option value="vk">VK / VK Видео</option>
+                          <option value="zoom">Zoom</option>
+                          <option value="other">Другая платформа</option>
+                        </select>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">
