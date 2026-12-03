@@ -331,15 +331,22 @@ function LoadDashboard() {
             <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
               <h4 className="text-sm font-semibold mb-2">Состояние оборудования</h4>
               <div className="flex flex-wrap gap-3 text-sm">
-                <span>Работает: <b>{data.equipment_by_status?.working ?? 0}</b></span>
-                <span>Неисправно: <b>{data.equipment_by_status?.broken ?? 0}</b></span>
-                <span>В ремонте: <b>{data.equipment_by_status?.repair ?? 0}</b></span>
+                <span>
+                  Работает: <b>{data.equipment_by_status?.working ?? 0}</b>
+                </span>
+                <span>
+                  Неисправно: <b>{data.equipment_by_status?.broken ?? 0}</b>
+                </span>
+                <span>
+                  В ремонте: <b>{data.equipment_by_status?.repair ?? 0}</b>
+                </span>
               </div>
             </div>
             <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
               <h4 className="text-sm font-semibold mb-2">Использование оборудования по загрузке залов</h4>
               <p className="text-xs text-gray-500 mb-2">
-                Количество ВКС в зале за выбранный период — оценка нагрузки установленного оборудования, не фактические часы работы устройств.
+                Количество ВКС в зале за выбранный период — оценка нагрузки установленного оборудования, не фактические
+                часы работы устройств.
               </p>
               <div className="space-y-1 text-sm">
                 {(data.equipment_room_usage ?? []).map((item: any) => (
@@ -1141,10 +1148,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     label: "Ссылки Телемост",
                     icon: "fa-link",
                     count: meetings.filter(
-                      (m) =>
-                        !m.link &&
-                        m.status === "scheduled" &&
-                        startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                      (m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                     ).length,
                   },
                 ]
@@ -1204,7 +1208,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             <div>
               <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки Яндекс Телемоста</h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Администратор может открыть карточку и вставить ссылку. Автоматическая постановка ссылки запланирована на дату за 2 дня до ВКС.
+                Администратор может открыть карточку и вставить ссылку. Автоматическая постановка ссылки запланирована
+                на дату за 2 дня до ВКС.
               </p>
             </div>
             <button
@@ -1225,14 +1230,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             <div className="space-y-2">
               {meetings
                 .filter(
-                  (m) =>
-                    !m.link &&
-                    m.status === "scheduled" &&
-                    startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                  (m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                 )
-                .sort((a, b) =>
-                  `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
-                )
+                .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`))
                 .map((m) => (
                   <div
                     key={m.id}
@@ -1727,7 +1727,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         />
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Вставьте официальную ссылку https://telemost.yandex.ru/ вручную или дождитесь автоматического создания за 2 дня до встречи.
+                        Вставьте официальную ссылку https://telemost.yandex.ru/ вручную или дождитесь автоматического
+                        создания за 2 дня до встречи.
                       </p>
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-600">
