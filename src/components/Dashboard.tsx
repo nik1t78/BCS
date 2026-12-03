@@ -205,13 +205,8 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
         if (cancelled) return; // компонент мог размонтироваться за время запроса
         setMeetings(m);
         setUsers(u);
-        // Пока сервер создаёт реальную ссылку Яндекс Телемоста, обновляем список
-        // раз в 10 секунд. В обычном режиме сохраняем редкий 5-минутный поллинг.
-        const nextDelay = m.some(
-          (meeting) => meeting.vksLinkStatus === "pending" || meeting.vksLinkStatus === "creating"
-        )
-          ? 10000
-          : 300000;
+        // Ссылки добавляются вручную; для обновления заявок достаточно редкого поллинга.
+        const nextDelay = 300000;
         if (nextDelay !== pollDelay) {
           pollDelay = nextDelay;
           if (dataTimer !== null && !document.hidden) {
