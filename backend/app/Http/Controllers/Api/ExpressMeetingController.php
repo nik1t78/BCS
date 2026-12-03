@@ -106,15 +106,9 @@ class ExpressMeetingController extends Controller
             }
         }
 
-        try {
-            $meeting->update(['vks_link_status' => 'pending']);
-            if (app(\App\Services\YandexTelemostService::class)->enabled()) {
-                \App\Jobs\CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-            }
-        } catch (\Throwable $e) {
-            report($e);
-            $meeting->update(['vks_link_status' => 'failed']);
-        }
+        // Экспресс-встреча создаётся без внешней ссылки; её вручную добавит
+        // организатор или администратор через карточку/раздел контроля ссылок.
+        $meeting->update(['vks_link_status' => 'pending']);
 
         \App\Support\MeetingCache::bump(\App\Support\MeetingCache::roomIdsFromNames([$meeting->room ?? null]));
 
