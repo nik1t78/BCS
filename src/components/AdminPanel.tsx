@@ -1144,7 +1144,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             ...(user.role === "admin"
               ? [
                   {
-                    id: "telemost",
+                    id: "vks-links",
                     label: "Ссылки ВКС",
                     icon: "fa-link",
                     count: meetings.filter(
