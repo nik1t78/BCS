@@ -691,7 +691,7 @@ class MeetingController extends Controller
         if (array_key_exists('link', $validated)) {
             if (filled($meeting->link)) {
                 $meeting->update(['vks_link_status' => 'created']);
-            } elseif (config('services.vks_bot.auto', false) && config('services.vks_bot.expected', false)) {
+            } elseif (config('services.yandex_telemost.enabled', false) && filled(config('services.yandex_telemost.token', ''))) {
                 try {
                     $meeting->update(['vks_link_status' => 'pending']);
                     CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
