@@ -472,7 +472,7 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
                           onClick={() => startEdit(selectedMeeting)}
                           className="px-4 py-2 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200"
                         >
-                          <i className="fas fa-pen mr-1"></i>Редактировать название и время
+                          <i className="fas fa-pen mr-1"></i>Редактировать встречу и ссылку
                         </button>
                       </div>
                     )}
