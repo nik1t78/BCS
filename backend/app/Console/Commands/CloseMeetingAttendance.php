@@ -15,6 +15,8 @@ class CloseMeetingAttendance extends Command
     {
         $meetings = Meeting::query()
             ->where('status', 'completed')
+            // Не пересчитываем исторические ВКС до включения контроля явки.
+            ->whereDate('date', '>=', '2026-12-03')
             ->whereNull('attendance_closed_at')
             ->whereRaw("TIMESTAMP(date, end_time) <= ?", [now()->subMinutes(30)->format('Y-m-d H:i:s')])
             ->with('rsvps')
