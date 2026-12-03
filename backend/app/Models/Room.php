@@ -116,5 +116,15 @@ class Room extends Model
      * Скрыть токен экрана по умолчанию: он попадает в ответ /rooms только
      * администраторам (см. RoomController::index) и нужен лишь для URL телевизора.
      */
+    public function equipmentItems()
+    {
+        return $this->hasMany(RoomEquipmentItem::class);
+    }
+
+    public function maintenanceRequests()
+    {
+        return $this->hasMany(RoomMaintenanceRequest::class);
+    }
+
     protected $hidden = ['tv_token'];
 }

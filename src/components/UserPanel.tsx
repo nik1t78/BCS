@@ -279,24 +279,17 @@ interface CreateMeetingFormProps {
   handleSubmit: (e: React.FormEvent) => void;
 }
 
-/** Данные приглашения участников из текущей ссылки ВКС.
- *  ВАЖНО: buildJoinUrl ждёт ПОЛНУЮ ссылку (https://salutejazz.ru/calls/<код>?psw=<пароль>). */
+/** Подготовить универсальное приглашение для реальной ссылки Яндекс Телемоста. */
 export function computeInviteData(
   link?: string | null
 ): { joinUrl: string; code: string; psw: string | null; inviteText: string } | null {
-  if (!link || !isVksLink(link)) return null;
   const clean = sanitizeVksLink(link);
-  const code = vksRoomCodeFromLink(clean);
-  if (!code) return null;
+  if (!clean) return null;
   const psw = vksPasswordFromLink(clean);
   const joinUrl = buildJoinUrl(clean, psw ?? undefined) || clean;
-  const lines = [
-    "Максимальное количество — 100 человек",
-    `Адрес видеовстречи: ${joinUrl}`,
-    `Код видеовстречи: ${code}@salutejazz.ru`,
-  ];
+  const lines = [`Ссылка для подключения к Яндекс Телемосту: ${joinUrl}`];
   if (psw) lines.push(`Пароль: ${psw}`);
-  return { joinUrl, code, psw, inviteText: lines.join("\n") };
+  return { joinUrl, code: null, psw, inviteText: lines.join("\n") };
 }
 
 /** Блок «Приглашение участников» — общий для обеих форм создания ВКС
@@ -312,7 +305,7 @@ export function VksInviteBlock({
 }) {
   const inviteData = computeInviteData(link);
   if (!inviteData) return null;
-  const { joinUrl, code, psw, inviteText } = inviteData;
+  const { joinUrl, psw, inviteText } = inviteData;
   return (
     <div className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-900/20 p-3 text-sm">
       <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
@@ -330,15 +323,10 @@ export function VksInviteBlock({
           Копировать приглашение
         </button>
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Максимальное количество — 100 человек</p>
       <div className="space-y-1.5">
         <div>
           <div className="text-xs text-gray-500 dark:text-gray-400">Адрес видеовстречи</div>
           <div className="font-mono text-xs break-all text-gray-800 dark:text-gray-100">{joinUrl}</div>
-        </div>
-        <div>
-          <div className="text-xs text-gray-500 dark:text-gray-400">Код видеовстречи</div>
-          <div className="font-mono text-xs text-gray-800 dark:text-gray-100">{code}@salutejazz.ru</div>
         </div>
         {psw && (
           <div>
@@ -510,7 +498,7 @@ function CreateMeetingForm({
               value={formData.link}
               onChange={(e) => setFormData({ ...formData, link: e.target.value })}
               onPaste={(e) => {
-                // разрешаем вставку любой ссылки (в т.ч. вручную созданной на salutejazz.ru)
+                // разрешаем вставку любой ссылки (в т.ч. вручную созданной на telemost.yandex.ru)
                 const t = e.clipboardData.getData("text");
                 if (t) {
                   e.preventDefault();
@@ -518,13 +506,11 @@ function CreateMeetingForm({
                 }
               }}
               className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-              placeholder="https://salutejazz.ru/calls/... или вставьте свою ссылку"
+              placeholder="https://telemost.yandex.ru/... или вставьте свою ссылку"
             />
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            После сохранения встречи сервер поставит создание реальной комнаты SaluteJazz в очередь. Ссылка появится
-            автоматически после завершения; при желании можно вставить свою ссылку вручную. Данные для приглашения
-            участников показаны ниже.
+            После сохранения встречи сервер поставит создание конференции Яндекс Телемоста в очередь. Если API не настроен или вернул ошибку, администратор увидит встречу без ссылки и сможет добавить её вручную. Данные приглашения появятся после создания ссылки.
           </p>
           {isVksLink(formData.link) && vksHint && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
@@ -1324,7 +1310,7 @@ export default function UserPanel({
       alert("Дата окончания повтора не может быть раньше даты встречи");
       return;
     }
-    // Реальная ссылка SaluteJazz создаётся асинхронно на сервере после
+    // Реальная ссылка Яндекс Телемост создаётся асинхронно на сервере после
     // сохранения встречи. Секрет бота никогда не попадает в браузер, а
     // несколько задач могут выполняться параллельно через Laravel queue.
     if (payload.link && isVksLink(payload.link)) {
@@ -1810,11 +1796,11 @@ export default function UserPanel({
                           }
                         }}
                         className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-                        placeholder="https://salutejazz.ru/calls/... или вставьте свою ссылку"
+                        placeholder="https://telemost.yandex.ru/... или вставьте свою ссылку"
                       />
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                      После сохранения встречи сервер поставит создание реальной комнаты SaluteJazz в очередь. Ссылка
+                      После сохранения встречи сервер поставит создание реальной комнаты Яндекс Телемост в очередь. Ссылка
                       появится автоматически после завершения; при желании можно вставить свою ссылку вручную.
                       Данные для приглашения участников показаны ниже.
                     </p>
@@ -2184,7 +2170,7 @@ export default function UserPanel({
                         type="button"
                         onClick={async () => {
                           // «Скопировать приглашение» — по шагам ручного создания:
-                          // ссылку с salutejazz.ru вставляют в это поле, а здесь её
+                          // ссылку Яндекс Телемоста вставляют в это поле, а здесь её
                           // можно скопировать целиком и разослать участникам.
                           const joinUrl = buildJoinUrl(vm.link, vm.meetingPassword, vm);
                           const psw = extractPswFromAny(joinUrl);

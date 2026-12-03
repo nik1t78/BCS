@@ -28,6 +28,7 @@ const Stats = lazy(() => import("./components/Stats"));
 const Templates = lazy(() => import("./components/Templates"));
 const TagsManager = lazy(() => import("./components/TagsManager"));
 const VksOperationsPanel = lazy(() => import("./components/VksOperationsPanel"));
+const RoomMaintenancePanel = lazy(() => import("./components/RoomMaintenancePanel"));
 
 // Очистка «наследства» старых версий приложения: раньше демо-данные и копии
 // конференций/пользователей бесконечно накапливались в localStorage одного
@@ -38,7 +39,7 @@ const VksOperationsPanel = lazy(() => import("./components/VksOperationsPanel"))
 );
 
 type Page =
-  "dashboard" | "schedule" | "meetings" | "templates" | "tags" | "stats" | "notifications" | "profile" | "admin" | "vksops";
+  "dashboard" | "schedule" | "meetings" | "templates" | "tags" | "stats" | "notifications" | "profile" | "admin" | "vksops" | "maintenance";
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -141,6 +142,7 @@ function App() {
     { id: "schedule", label: "Расписание", icon: "fa-calendar-alt", roles: ["admin", "user", "moderator"] },
     { id: "meetings", label: "Мои конференции", icon: "fa-video", roles: ["admin", "user", "moderator"] },
     { id: "vksops", label: "Лист ожидания / перенос", icon: "fa-clock", roles: ["admin", "user", "moderator"] },
+    { id: "maintenance", label: "Техобслуживание залов", icon: "fa-tools", roles: ["admin", "user", "moderator"] },
     { id: "templates", label: "Шаблоны", icon: "fa-copy", roles: ["admin", "moderator"] },
     { id: "tags", label: "Теги", icon: "fa-tags", roles: ["admin", "user", "moderator"] },
     { id: "stats", label: "Статистика", icon: "fa-chart-bar", roles: ["admin", "moderator"] },
@@ -291,6 +293,7 @@ function App() {
               <Schedule user={user} onNavigate={(page: string) => setCurrentPage(page as Page)} />
             )}
             {currentPage === "vksops" && <VksOperationsPanel user={user} />}
+            {currentPage === "maintenance" && <RoomMaintenancePanel user={user} />}
             {currentPage === "meetings" && (
               <UserPanel
                 user={user}

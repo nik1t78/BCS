@@ -256,6 +256,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // Переговорные комнаты: справочник и доступность (бронирование через поле room встречи)
     Route::get('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'index']);
     Route::get('/rooms/{room}/availability', [\App\Http\Controllers\Api\RoomController::class, 'availability']);
+    Route::get('/rooms/{room}/maintenance', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'index']);
+    Route::post('/rooms/{room}/maintenance-requests', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'storeRequest']);
 
     // Массовая загрузка участников встречи списком/CSV (id, логин или ФИО через ; , \n)
     Route::post('/meetings/{meeting}/participants/bulk', [\App\Http\Controllers\Api\MeetingBulkParticipantsController::class, 'store']);
@@ -299,6 +301,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // Admin routes (admin + moderator)
     Route::middleware('can:admin-or-moderator')->group(function () {
         Route::post('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'store']);
+        Route::post('/rooms/{room}/equipment-items', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'storeItem']);
+        Route::put('/equipment-items/{item}', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'updateItem']);
+        Route::put('/maintenance-requests/{ticket}', [\App\Http\Controllers\Api\RoomMaintenanceController::class, 'updateRequest']);
         Route::put('/rooms/{room}', [\App\Http\Controllers\Api\RoomController::class, 'update']);
         Route::delete('/rooms/{room}', [\App\Http\Controllers\Api\RoomController::class, 'destroy']);
 

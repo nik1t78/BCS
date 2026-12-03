@@ -8,10 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Автомониторинг uptime (пункт 9 плана): expansion готового bot:monitor.
- * Раз в минуту health-check'и ключевых сервисов: MySQL, Redis, nginx,
- * queue-worker (по «сердцебиению» в кэше). Бот vks-bot проверяется
- * отдельной командой bot:monitor (своё состояние/алерты).
+ * Автомониторинг uptime: health-check ключевых сервисов MySQL, Redis,
+ * nginx и queue-worker по «сердцебиению» в кэше. Видеоконференции создаются
+ * напрямую через API Яндекс Телемоста из Laravel queue.
  *
  * Алерт админу шлётся только при ПЕРЕХОДЕ сервиса в down (дедупликация),
  * восстановление — отдельное сообщение «снова ок».
