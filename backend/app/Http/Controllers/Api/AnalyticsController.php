@@ -143,13 +143,11 @@ class AnalyticsController extends Controller
             'top_rooms' => $topRooms,             // { "Переговорная 1": 8, ... }
             'room_utilization' => $roomUtilization,
             'equipment_usage' => $equipmentUsage,
+            'active_users_7d' => $logins7d,
             'totals' => [
                 'completed' => Meeting::where('date', '>=', $since)->where('status', 'completed')->count(),
                 'cancelled' => Meeting::where('date', '>=', $since)->where('status', 'cancelled')->count(),
                 'scheduled' => Meeting::where('date', '>=', $since)->where('status', 'scheduled')->count(),
-            ],
-            'active_users_7d' => $logins7d,
-            'totals' => [
                 'upcoming' => Meeting::where('date', '>=', now()->toDateString())
                     ->where('status', 'scheduled')->count(),
                 'past_period' => Meeting::where('date', '>=', $since)
