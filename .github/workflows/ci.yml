@@ -132,6 +132,9 @@ jobs:
       - name: Run single-provider VKS policy regression tests
         run: php tests/vks-provider-policy-smoke.php
 
+      - name: Run analytics and two-day Telemost admin regression tests
+        run: php tests/analytics-telemost-admin-smoke.php
+
       - name: Run notification stream ticket regression smoke tests
         run: php tests/notification-stream-ticket-smoke.php
 
