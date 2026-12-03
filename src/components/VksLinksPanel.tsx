@@ -97,10 +97,16 @@ export default function VksLinksPanel() {
 
   const openTickets = useMemo(() => tickets.filter((t) => ["pending", "in_progress"].includes(t.status)), [tickets]);
   const ticketMeetingIds = useMemo(() => new Set(openTickets.map((t) => Number(t.meeting_id ?? t.meeting?.id))), [openTickets]);
-  const missingMeetings = useMemo(() => meetings.filter((m) =>
-    !m.link && !["cancelled", "completed"].includes(String(m.status || "")) &&
-    new Date(`${m.date}T${String(m.start_time || "00:00").slice(0,5)}:00`) >= new Date(Date.now() - 24 * 60 * 60 * 1000)
-  ), [meetings]);
+  const missingMeetings = useMemo(() => meetings
+    .filter((m) =>
+      !m.link && !["cancelled", "completed"].includes(String(m.status || "")) &&
+      new Date(`${m.date}T${String(m.start_time || "00:00").slice(0,5)}:00`) >= new Date(Date.now() - 24 * 60 * 60 * 1000)
+    )
+    .sort((a, b) => {
+      const aTime = new Date(`${a.date}T${String(a.start_time || "00:00").slice(0,5)}:00`).getTime();
+      const bTime = new Date(`${b.date}T${String(b.start_time || "00:00").slice(0,5)}:00`).getTime();
+      return aTime - bTime;
+    }), [meetings]);
   const createdMeetings = useMemo(() => meetings.filter((m) => Boolean(m.link) && !["cancelled", "completed"].includes(String(m.status || ""))), [meetings]);
   const visible = tickets.filter((t) => filter === "all" || ["pending", "in_progress"].includes(t.status));
 
