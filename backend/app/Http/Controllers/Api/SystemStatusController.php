@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Console\Commands\MonitorSystem;
 use App\Http\Controllers\Controller;
-use App\Models\BotLog;
 use App\Models\TvViewLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -111,20 +110,9 @@ class SystemStatusController extends Controller
         ];
         $out['services']['queue_worker']['ok'] = $hbAge !== null && $hbAge <= $queueMax;
 
-        // ВКС-бот: сутки + последние события
-        $since = now()->subDay();
-        $total = BotLog::where('created_at', '>=', $since)->count();
-        $okCnt = BotLog::where('created_at', '>=', $since)->where('success', true)->count();
-        $out['vks_bot'] = [
-            'expected' => filter_var(env('VKSBOT_EXPECTED', false), FILTER_VALIDATE_BOOLEAN),
-            // config() — а не env(): при кэшировании конфигурации
-            // (php artisan config:cache) env() возвращает null, и админка
-            // показывала «бот выключен», хотя автопилот работал.
-            'auto' => filter_var(config('services.vks_bot.auto', env('VKSBOT_AUTO', false)), FILTER_VALIDATE_BOOLEAN),
-            'events_24h' => $total,
-            'success_rate_24h' => $total > 0 ? round($okCnt / $total * 100, 1) : null,
-            'recent' => BotLog::latest()->latest('id')->take(10)
-                ->get(['id', 'action', 'trigger', 'success', 'error', 'meeting_id', 'created_at']),
+        $out['yandex_telemost'] = [
+            'enabled' => (bool) config('services.yandex_telemost.enabled', false),
+            'configured' => filled(config('services.yandex_telemost.token', '')),
         ];
 
         // Последняя резервная копия: показываем только метаданные, без ссылок
