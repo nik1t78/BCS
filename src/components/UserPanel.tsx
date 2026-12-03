@@ -694,15 +694,7 @@ function CreateMeetingForm({
               type="text"
               inputMode="url"
               value={formData.link}
-              onChange={(e) => setFormData({ ...formData, link: e.target.value })}
-              onPaste={(e) => {
-                // разрешаем вставку любой ссылки (в т.ч. из Яндекс Телемоста)
-                const t = e.clipboardData.getData("text");
-                if (t) {
-                  e.preventDefault();
-                  setFormData({ ...formData, link: t.trim() });
-                }
-              }}
+              readOnly
               className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
               placeholder={
                 "https://telemost.yandex.ru/..."
@@ -710,8 +702,7 @@ function CreateMeetingForm({
             />
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            После сохранения встречи сервер поставит создание ссылки выбранной платформы в очередь. Для Яндекс Телемоста
-            требуется корпоративный OAuth-токен на сервере; при желании можно вставить готовую ссылку вручную.
+            После сохранения встречи сервер автоматически создаст ссылку Яндекс Телемоста. Для этого администратор должен настроить OAuth-токен на сервере.
           </p>
           {isVksLink(formData.link) && vksHint && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
@@ -1953,14 +1944,7 @@ export default function UserPanel({
                         type="text"
                         inputMode="url"
                         value={formData.link}
-                        onChange={(e) => setFormData({ ...formData, link: e.target.value })}
-                        onPaste={(e) => {
-                          const t = e.clipboardData.getData("text");
-                          if (t) {
-                            e.preventDefault();
-                            setFormData({ ...formData, link: t.trim() });
-                          }
-                        }}
+                        readOnly
                         className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
                         placeholder="https://telemost.yandex.ru/..."
                       />
