@@ -165,6 +165,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     // Meetings
     Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
+    // Организатор или участник может самостоятельно добавить ссылку на Яндекс Телемост.
+    Route::put('/meetings/{meeting}/vks-link', [\\App\\Http\\Controllers\\Api\\TelemostController::class, 'setLink']);
     Route::apiResource('meetings', MeetingController::class);
     Route::get('/meetings-stats', [MeetingController::class, 'getStats']);
 
