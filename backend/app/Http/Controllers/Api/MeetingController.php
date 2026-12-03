@@ -655,7 +655,7 @@ class MeetingController extends Controller
             } else {
                 $meeting->update(['vks_link_status' => 'requested']);
                 try {
-                    $adminIds = \\App\\Models\\User::query()
+                    $adminIds = \App\Models\User::query()
                         ->whereIn('role', ['admin', 'moderator'])
                         ->where('is_active', true)
                         ->pluck('id');
@@ -669,7 +669,7 @@ class MeetingController extends Controller
                             'read' => false,
                         ]);
                     }
-                } catch (\\Throwable $e) {
+                } catch (\Throwable $e) {
                     report($e);
                 }
             }
