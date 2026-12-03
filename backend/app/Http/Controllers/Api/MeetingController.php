@@ -484,7 +484,7 @@ class MeetingController extends Controller
                     Notification::create([
                         'user_id' => $adminId,
                         'meeting_id' => $meeting->id,
-                        'message' => "Новая ВКС \"{$meeting->title}\" создана без ссылки. Добавьте ссылку в разделе «Ссылки ВКС».",
+                        'message' => "Новая ВКС \"{$meeting->title}\" создана без ссылки. Добавьте ссылку в разделе «Создать ВКС».",
                         'type' => 'vks-link-request',
                         'read' => false,
                     ]);
@@ -680,7 +680,7 @@ class MeetingController extends Controller
                             'user_id' => $adminId,
                             'meeting_id' => $meeting->id,
                             'title' => 'Нужна ссылка на ВКС',
-                            'message' => "Для встречи «{$meeting->title}» ссылка удалена или ещё не добавлена. Добавьте готовую ссылку в разделе «Ссылки ВКС».",
+                            'message' => "Для встречи «{$meeting->title}» ссылка удалена или ещё не добавлена. Добавьте готовую ссылку в разделе «Создать ВКС».",
                             'type' => 'vks-link-request',
                             'read' => false,
                         ]);
