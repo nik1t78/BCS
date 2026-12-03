@@ -27,7 +27,7 @@
 
 > **Безопасное создание первого администратора:** см. [docs/PRODUCTION-ADMIN-BOOTSTRAP-RU.md](docs/PRODUCTION-ADMIN-BOOTSTRAP-RU.md). Команда не сбрасывает существующих администраторов; демо-аккаунты отключены в production.
 
-> **Проверка перед релизом:** см. [docs/RELEASE-VERIFICATION-CHECKLIST-RU.md](docs/RELEASE-VERIFICATION-CHECKLIST-RU.md). Включает реальные проверки SaluteJazz, резервного восстановления, автозапуска и сценариев бронирования.
+> **Проверка перед релизом:** см. [docs/RELEASE-VERIFICATION-CHECKLIST-RU.md](docs/RELEASE-VERIFICATION-CHECKLIST-RU.md). Включает реальную проверку Яндекс Телемоста, резервного восстановления, автозапуска и сценариев бронирования.
 >
 > **Текущий статус и оценка готовности:** см. [docs/PROJECT-STATUS-RU.md](docs/PROJECT-STATUS-RU.md). Процент реализации является оценкой; 100% допустимо указывать только после реальных эксплуатационных проверок.
 
@@ -43,8 +43,8 @@
 | -------------- | ---------------------------------------------------------------------------------- |
 | Frontend       | React 19 + TypeScript, Vite 8, Tailwind CSS 4, PWA, dnd-kit, Recharts, Framer Motion |
 | Backend        | PHP 8.4 / Laravel, Sanctum (Bearer-токены + refresh), MySQL 8, Redis (queue/cache) |
-| VKS-бот        | Python 3.12 + FastAPI + Playwright, persistent Chromium/SSO profile               |
-| Инфраструктура | Docker Compose: nginx, php-fpm, mysql, redis, queue-worker, scheduler, vks-bot    |
+| Видеосвязь     | Официальный REST API Яндекс Телемоста, OAuth на backend                             |
+| Инфраструктура | Docker Compose: nginx, php-fpm, mysql, redis, queue-worker, scheduler    |
 | Качество       | ESLint + Prettier, `tsc --noEmit`, GitHub Actions CI                               |
 
 ### Архитектура
@@ -84,7 +84,7 @@ Nginx слушает порт **80** на `0.0.0.0` — сайт доступе�
 - **Расписание**: день/неделя/месяц, drag-and-drop перенос с проверкой конфликтов,
   отмена встречи с уведомлением участников, компактный режим.
 - **Комнаты**: каталог переговорных, проверка занятости (availability), бронирование вместе со встречей.
-- **ВКС-автоматика**: ссылка на конференцию создаётся браузерным Playwright-ботом через корпоративную авторизацию SaluteJazz; профиль Chromium и SSO cookies сохраняются в отдельном Docker volume. Создание выполняется очередью задач, автопилот (`vks:autopilot`) проверяет доступность ссылок и ставит проблемные встречи на повторную обработку. **Вечная ссылка** `/api/m/{id}` ведёт на сохранённую актуальную ссылку встречи; QR-код кодирует именно её. Если SaluteJazz недоступен, сессия истекла или бот не настроен, приложение сообщает об ошибке и не подменяет реальную ссылку фиктивной. Флаги в `.env`: `VKSBOT_EXPECTED=true`, `VKSBOT_AUTO=true`; корпоративные секреты задаются только локально в `.env`.
+- **ВКС-автоматика**: ссылка на конференцию создаётся браузерным Playwright-ботом через корпоративную авторизацию Яндекс Телемост; профиль Chromium и SSO cookies сохраняются в отдельном Docker volume. Создание выполняется очередью задач, автопилот (`vks:autopilot`) проверяет доступность ссылок и ставит проблемные встречи на повторную обработку. **Вечная ссылка** `/api/m/{id}` ведёт на сохранённую актуальную ссылку встречи; QR-код кодирует именно её. Если Яндекс Телемост недоступен или OAuth-токен не настроен, приложение сообщает об ошибке и не подменяет реальную ссылку фиктивной. Флаги в `.env`: `YANDEX_TELEMOST_ENABLED=true`, `VKSBOT_AUTO=true`; корпоративные секреты задаются только локально в `.env`.
 - **Экран зала для ТВ** `/tv/{название зала}?token=…` — страница телевизора без логина: часы,
   список броней, за 2 минуты до старта — полноэкранное приглашение, в момент старта — автопереход
   в ВКС-комнату. Токен зала выдаётся миграцией `add_tv_token_to_rooms`; готовый URL копируется в
@@ -742,7 +742,7 @@ BCS/
 │   ├── database/migrations|seeders # схема БД, VksDatabaseSeeder
 │   └── routes/api.php              # все маршруты (throttle:api, роли, can:admin)
 ├── docker/                  # конфиги nginx, скелет laravel12, данные
-├── docker-compose.yml       # nginx, php-fpm, mysql, redis, queue, scheduler, frontend-build, vks-bot
+├── docker-compose.yml       # nginx, php-fpm, mysql, redis, queue, scheduler, frontend-build, Яндекс Телемост
 │                            # (все сервисы с лимитами RAM/CPU; см. README «Оптимизация Docker»)
 ├── docker-compose.override.example.yml  # шаблон жёстких лимитов под конкретный сервер
 ├── vks-bot/                 # Python+Playwright бот с корпоративным входом SaluteJazz
@@ -848,7 +848,7 @@ php artisan optimize / optimize:clear  # кеш config/route/view
   persistent Chromium-профилем в отдельном Docker volume. Если бот выключен, недоступен или
   авторизация не пройдена, встреча остаётся без ссылки со статусом ошибки; фиктивная ссылка
   не создаётся. Настройте `VKSBOT_EXPECTED=true`, локальные секреты и профиль бота.
-- **«Дневник ВКС-бота» пустой**: проверьте, что профиль bot запущен, `BOT_TOKENS` совпадает
+- **«Дневник ВКС-бота» пустой**: проверьте, что профиль bot запущен, `YANDEX_TELEMOST_OAUTH_TOKEN` совпадает
   в backend и vks-bot, очередь работает, а в логах нет ошибок SaluteJazz. Запись об ошибке
   создания сохраняется в `bot_logs`; фильтр «за сегодня» можно снять для просмотра истории.
 - **`/api/tv/{room}/next` отдавал 500 при наличии повторяющихся встреч**: контроллер
