@@ -273,6 +273,9 @@ jobs:
           if ($startup -match '(?m)^\s*(docker\s+compose\s+down\s+-v|php\s+artisan\s+migrate:fresh|php\s+artisan\s+db:wipe|git\s+reset\s+--hard)(?:\s|$)') {
             throw 'Unsafe destructive command found in the Windows startup script.'
           }
+          if ($startup -match 'sh\s+-lc' -or $startup -notmatch 'BACKUP_FILE=') {
+            throw 'Windows startup must parse the verified backup filename without nested shell quoting.'
+          }
           if ($startup -match 'SALUTEJAZZ|BOT_TOKENS|vks-bot|VKSBOT_') {
             throw 'Windows startup must not contain the removed SaluteJazz bot integration.'
           }
