@@ -26,6 +26,9 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
+      - name: Debug Prettier output for Telemost link utility
+        run: npx prettier src/utils/vksLink.ts
+
       - name: Format check (Prettier)
         run: npm run format:check --if-present
 
