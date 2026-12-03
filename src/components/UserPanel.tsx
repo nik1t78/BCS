@@ -395,6 +395,20 @@ function CreateMeetingForm({
           />
         </div>
 
+        <div className="md:col-span-2 rounded-lg border border-blue-200 dark:border-blue-800 p-3 space-y-3">
+          <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Подготовка ВКС</div>
+          <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <input type="checkbox" checked={!!formData.supportRequired} onChange={(e) => setFormData({ ...formData, supportRequired: e.target.checked })} />
+            Требуется техническое сопровождение
+          </label>
+          <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <input type="checkbox" checked={!!formData.equipmentConfirmed} onChange={(e) => setFormData({ ...formData, equipmentConfirmed: e.target.checked })} />
+            Оборудование проверено и готово
+          </label>
+          <input value={formData.readinessNote ?? ""} onChange={(e) => setFormData({ ...formData, readinessNote: e.target.value })} placeholder="Примечание по подготовке / какое оборудование нужно" className="w-full rounded-lg border p-2 dark:bg-gray-700 dark:border-gray-600" />
+          {!formData.equipmentConfirmed && <p className="text-xs text-amber-600">Перед началом ВКС проверьте камеру, микрофон, экран и компьютер.</p>}
+        </div>
+
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Описание</label>
           <textarea
@@ -819,6 +833,9 @@ export default function UserPanel({
     // /api/time (и localStorage), поэтому «сейчас» всегда серверное.
     createdAt: serverNowDate().toISOString(),
     isPrivate: false,
+    supportRequired: false,
+    equipmentConfirmed: false,
+    readinessNote: "",
   };
 
   const [formData, setFormData] = useState<Meeting>(() => {

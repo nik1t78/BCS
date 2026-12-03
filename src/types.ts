@@ -44,6 +44,9 @@ export interface Meeting {
   _occurrenceOf?: string;
   /** Пароль конференции (psw) — подставляется в ссылку входа, если он потерян в URL */
   meetingPassword?: string;
+  supportRequired?: boolean;
+  equipmentConfirmed?: boolean;
+  readinessNote?: string;
 }
 
 export interface MeetingTemplate {

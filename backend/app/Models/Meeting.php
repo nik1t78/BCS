@@ -31,6 +31,9 @@ class Meeting extends Model
         'rrule',
         'priority',
         'is_private',
+        'support_required',
+        'equipment_confirmed',
+        'readiness_note',
     ];
 
     protected $casts = [
@@ -41,6 +44,8 @@ class Meeting extends Model
         'participants' => 'array',
         'participant_emails' => 'array',
         'is_private' => 'boolean',
+        'support_required' => 'boolean',
+        'equipment_confirmed' => 'boolean',
         'reminder_minutes' => 'integer',
     ];
 
