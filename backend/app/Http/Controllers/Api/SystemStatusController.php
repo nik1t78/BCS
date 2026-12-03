@@ -109,13 +109,6 @@ class SystemStatusController extends Controller
         ];
         $out['services']['queue_worker']['ok'] = $hbAge !== null && $hbAge <= $queueMax;
 
-        // Статус интеграции Телемоста без раскрытия OAuth-токена.
-        $telemost = app(\App\Services\YandexTelemostService::class);
-        $out['telemost'] = [
-            'enabled' => $telemost->enabled(),
-            'configured' => (bool) config('services.yandex_telemost.enabled', false),
-        ];
-
         // Последняя резервная копия: показываем только метаданные, без ссылок
         // на скачивание и без раскрытия содержимого каталога пользователям.
         $backupDir = storage_path('app/backups');
