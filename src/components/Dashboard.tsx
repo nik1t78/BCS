@@ -114,10 +114,10 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
   const createOpen = createPrefill !== null;
 
   // Единая точка: при любом предзаполнении форма ВКС открывается сразу.
-  // Поле ссылки оставляем пустым: реальную конференцию создаёт API Яндекс Телемоста.
-  // существовали на платформе → «неправильный пароль» при входе.
+  // Ссылка не создаётся автоматически: пользователь вставляет готовую HTTPS-ссылку
+  // либо оставляет поле пустым — тогда администратор добавит ссылку вручную.
   const openCreatePanel = (p: MeetingPrefill) => {
-    setCreatePrefill({ ...p, autoLink: true, link: "" });
+    setCreatePrefill({ ...p, link: "" });
   };
 
   const handleDownloadIcs = async () => {
@@ -205,13 +205,8 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
         if (cancelled) return; // компонент мог размонтироваться за время запроса
         setMeetings(m);
         setUsers(u);
-        // Пока сервер создаёт реальную ссылку Яндекс Телемоста, обновляем список
-        // раз в 10 секунд. В обычном режиме сохраняем редкий 5-минутный поллинг.
-        const nextDelay = m.some(
-          (meeting) => meeting.vksLinkStatus === "pending" || meeting.vksLinkStatus === "creating"
-        )
-          ? 10000
-          : 300000;
+        // Ссылки добавляются вручную; для обновления заявок достаточно редкого поллинга.
+        const nextDelay = 300000;
         if (nextDelay !== pollDelay) {
           pollDelay = nextDelay;
           if (dataTimer !== null && !document.hidden) {
@@ -410,8 +405,8 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
   const handleBookingConfirm = (roomName: string, dateKey: string, startTime: string, endTime: string) => {
     setBookingOpen(false);
     // Панель создания ВКС открывается прямо на главной — без перехода в другой
-    // раздел. После сохранения backend ставит создание комнаты в очередь.
-    openCreatePanel({ date: dateKey, startTime, endTime, room: roomName, autoLink: true });
+    // раздел. Ссылка не создаётся автоматически; если её нет, будет заявка администратору.
+    openCreatePanel({ date: dateKey, startTime, endTime, room: roomName });
   };
 
   // Быстрая кнопка «Выбрать зал» — ближайшее 15-минутное время сегодня.
@@ -475,7 +470,7 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
           прямо на главной; реальная ссылка создаётся серверной очередью. */}
       <FreeRoomsWidget
         onPickSlot={(roomName, startTime, endTime, date) => {
-          openCreatePanel({ date, startTime, endTime, room: roomName, autoLink: true });
+          openCreatePanel({ date, startTime, endTime, room: roomName });
         }}
       />
 
@@ -853,26 +848,11 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
                       </button>
                     </>
                   )}
-                  {canSee &&
-                    !detailMeeting.link &&
-                    detailMeeting.vksLinkStatus === "failed" &&
-                    (Number(detailMeeting.organizerId) === Number(user.id) ||
-                      user.role === "admin" ||
-                      user.role === "moderator") && (
-                      <button
-                        onClick={async () => {
-                          try {
-                            await meetingsAPI.retryVksLink(String(detailMeeting._occurrenceOf ?? detailMeeting.id));
-                            alert("Создание ссылки ВКС повторно поставлено в очередь.");
-                          } catch (error: any) {
-                            alert(error?.message || "Не удалось поставить создание ссылки в очередь.");
-                          }
-                        }}
-                        className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-amber-700 transition-colors"
-                      >
-                        <i className="fas fa-rotate-right mr-2"></i>Повторить создание ссылки
-                      </button>
-                    )}
+                  {canSee && !detailMeeting.link && detailMeeting.vksLinkStatus === "requested" && (
+                    <p className="text-sm text-amber-700 dark:text-amber-300">
+                      Ссылка на ВКС запрошена. Администратор добавит готовую ссылку вручную.
+                    </p>
+                  )}
                   {canSee &&
                     Number(detailMeeting.organizerId) === Number(user.id) &&
                     detailMeeting.status !== "cancelled" && (

@@ -418,7 +418,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [usersRefreshing, setUsersRefreshing] = useState(false);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [activeTab, setActiveTab] = useState<
-    "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "botlog" | "status" | "telemost"
+    "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "botlog" | "status" | "vks-links"
   >("users");
   // Количество переговорных комнат — бейдж на вкладке «Комнаты» (как у
   // «Пользователи» и «Конференции»).
@@ -499,7 +499,6 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     timezone?: string;
     php?: { version?: string; uptime_s?: number | null };
     services?: Record<string, any>;
-    yandex_telemost?: { enabled?: boolean; configured?: boolean };
     backup?: {
       ok?: boolean;
       last_file?: string | null;
@@ -1144,8 +1143,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             ...(user.role === "admin"
               ? [
                   {
-                    id: "telemost",
-                    label: "Ссылки Телемост",
+                    id: "vks-links",
+                    label: "Ссылки ВКС",
                     icon: "fa-link",
                     count: meetings.filter(
                       (m) =>
@@ -1203,14 +1202,14 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       )}
 
       {/* Missing Telemost links: admin can paste a verified official URL directly into the meeting form. */}
-      {activeTab === "telemost" && user.role === "admin" && (
+      {activeTab === "vks-links" && user.role === "admin" && (
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-900/10">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки Яндекс Телемоста</h3>
+              <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки ВКС</h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Администратор может открыть карточку и вставить ссылку. Автоматическая постановка ссылки запланирована
-                на дату за 2 дня до ВКС.
+                Если ссылки нет, администратор вручную создаёт конференцию на доступной платформе и вставляет готовую
+                HTTPS-ссылку.
               </p>
             </div>
             <button
@@ -1720,13 +1719,12 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           type="text"
                           value={meetingForm.link || ""}
                           onChange={(e) => setMeetingForm({ ...meetingForm, link: e.target.value })}
-                          placeholder="https://telemost.yandex.ru/..."
+                          placeholder="Вставьте готовую HTTPS-ссылку"
                           className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
                         />
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Вставьте официальную ссылку https://telemost.yandex.ru/ вручную или дождитесь автоматического
-                        создания за 2 дня до встречи.
+                        Вставьте готовую HTTPS-ссылку на видеовстречу. Выбор платформы не требуется.
                       </p>
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-600">
@@ -2527,7 +2525,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 {botLogs.length === 0 && !botLogLoading && (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-gray-400 dark:text-gray-500">
-                      Записей пока нет. Проверьте настройку Яндекс Телемоста и работу очереди.
+                      История автоматического создания больше не ведётся. Готовые ссылки добавляются вручную в разделе
+                      «Ссылки ВКС».
                     </td>
                   </tr>
                 )}
@@ -2657,13 +2656,6 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                               : svc.scheduler?.cron_age_s == null
                                 ? "Ещё не запускался"
                                 : `Молчит ${Math.round(svc.scheduler.cron_age_s / 60)} мин`
-                        )}
-                      </div>
-                      <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
-                        <p className="text-xs text-gray-500 mb-1">Яндекс Телемост</p>
-                        {pill(
-                          true,
-                          sysStatus.yandex_telemost?.configured ? "OAuth-токен настроен" : "OAuth-токен не настроен"
                         )}
                       </div>
                       <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">

@@ -23,13 +23,5 @@ return [
         'admin_chat_id' => env('ADMIN_ALERT_CHAT_ID', ''),
     ],
 
-    // Официальный REST API Яндекс Телемоста. OAuth-токен хранится только на сервере.
-    'yandex_telemost' => [
-        'enabled' => filter_var(env('YANDEX_TELEMOST_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
-        'token' => env('YANDEX_TELEMOST_OAUTH_TOKEN', ''),
-        'api_url' => env('YANDEX_TELEMOST_API_URL', 'https://cloud-api.yandex.net/v1/telemost-api'),
-        'waiting_room_level' => env('YANDEX_TELEMOST_WAITING_ROOM_LEVEL', 'PUBLIC'),
-    ],
-
 
 ];

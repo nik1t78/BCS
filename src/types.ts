@@ -27,9 +27,9 @@ export interface Meeting {
   participants: string[]; // user IDs
   participantEmails?: string[]; // for guests
   link?: string;
-  vksLinkStatus?: "not_required" | "pending" | "creating" | "created" | "failed";
+  vksLinkStatus?: "not_required" | "requested" | "pending" | "creating" | "created" | "failed";
   /** Платформа видеосвязи для встречи. */
-  vksProvider?: "yandex_telemost";
+  vksProvider?: string;
   room?: string;
   status: "scheduled" | "in-progress" | "completed" | "cancelled";
   reminderMinutes: number;

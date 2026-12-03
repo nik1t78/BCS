@@ -194,7 +194,6 @@ export interface MeetingPrefill {
   startTime?: string; // HH:mm
   endTime?: string; // HH:mm
   room?: string; // название переговорной
-  autoLink?: boolean; // сразу сгенерировать ссылку ВКС
   /** Готовая ссылка ВКС (например, созданная на этапе выбора зала) */
   link?: string;
 }
@@ -283,7 +282,7 @@ interface CreateMeetingFormProps {
 }
 
 /** Данные приглашения участников из текущей ссылки ВКС.
- *  Ссылка Яндекс Телемоста используется целиком; старые ссылки остаются доступными. */
+ *  Приглашение строится по любой сохранённой HTTPS-ссылке ВКС. */
 export function computeInviteData(
   link?: string | null
 ): { joinUrl: string; code: string; psw: string | null; inviteText: string } | null {
@@ -329,7 +328,6 @@ export function VksInviteBlock({
           Копировать приглашение
         </button>
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Платформа: Яндекс Телемост</p>
       <div className="space-y-1.5">
         <div>
           <div className="text-xs text-gray-500 dark:text-gray-400">Адрес видеовстречи</div>
@@ -910,10 +908,8 @@ export default function UserPanel({
     organizerId: user.id,
     participants: [user.id],
     participantEmails: [],
-    // Ссылка ВКС остаётся пустой до создания реальной комнаты серверной очередью.
-    // Локальная заглушка давала несуществующий код комнаты и ошибку входа.
+    // Ссылка добавляется пользователем или администратором вручную.
     link: "",
-    vksProvider: "yandex_telemost",
     room: "",
     status: "scheduled",
     reminderMinutes: getDefaultReminder(),
@@ -1413,15 +1409,12 @@ export default function UserPanel({
       alert("Дата окончания повтора не может быть раньше даты встречи");
       return;
     }
-    // Пользователь может вставить готовую ссылку без выбора платформы.
-    // Пустое поле оставляет встречу без ссылки: её добавит администратор
-    // либо backend создаст ссылку Телемоста при настроенном OAuth.
+    // Пользователь может вставить готовую HTTPS-ссылку без выбора платформы.
+    // Пустое поле оставляет встречу без ссылки: администратор добавит её вручную.
     if (payload.link) {
       const sanitizedLink = sanitizeVksLink(payload.link);
       if (!sanitizedLink) {
-        alert(
-          "Вставьте действительную ссылку Яндекс Телемоста или оставьте поле пустым — ссылку добавит администратор."
-        );
+        alert("Вставьте действительную HTTPS-ссылку или оставьте поле пустым — ссылку добавит администратор.");
         return;
       }
       payload.link = sanitizedLink;
@@ -2233,7 +2226,7 @@ export default function UserPanel({
                       <button
                         type="button"
                         onClick={async () => {
-                          // «Скопировать приглашение» копирует ссылку на встречу Яндекс Телемоста.
+                          // «Скопировать приглашение» копирует сохранённую ссылку на видеовстречу.
                           const joinUrl = buildJoinUrl(vm.link, vm.meetingPassword, vm);
                           const psw = extractPswFromAny(joinUrl);
                           const text =

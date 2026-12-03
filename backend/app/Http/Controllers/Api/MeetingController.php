@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\CreateVksLinkJob;
 use App\Models\AuditLog;
 use App\Models\Meeting;
 use App\Models\Notification;
@@ -192,25 +191,13 @@ class MeetingController extends Controller
             if ($trimmed === '') {
                 $request->merge(['link' => null]);
             } else {
-                // Принимаем только ссылку Яндекс Телемоста.
+                // Пользователь вставляет готовую HTTPS-ссылку любой поддерживаемой
+                // видеоплатформы. Платформу отдельно выбирать не требуется.
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
-                if (preg_match('#(?:https?://)?((?:www\\.)?[a-z0-9.-]+\\.[a-z]{2,}(?:/|\\?|\\#)\\S*)#i', $candidate, $m)) {
-                    $host = strtolower(parse_url('http://' . $m[1], PHP_URL_HOST) ?: '');
-                    if ($host === 'telemost.yandex.ru') {
-                        if (preg_match('#(?:https?://)?(?:www\\.)?telemost\\.yandex\\.ru(/\\S*)#i', $candidate, $p)) {
-                            $path = rtrim($p[1], " \\t\\n\\r\\0\\x0B\\'\\\"“”<>,;");
-                            $request->merge(['link' => 'https://telemost.yandex.ru' . $path]);
-                        } else {
-                            $request->merge(['link' => 'https://telemost.yandex.ru/']);
-                        }
-                    } elseif (!preg_match('#^https?://#i', $candidate)) {
-                        $request->merge(['link' => 'https://' . $m[1]]);
-                    } else {
-                        $request->merge(['link' => $trimmed]);
-                    }
-                } else {
-                    $request->merge(['link' => $trimmed]);
+                if (!preg_match('#^https://#i', $candidate)) {
+                    $candidate = 'https://' . ltrim($candidate, '/');
                 }
+                $request->merge(['link' => $candidate]);
             }
         }
 
@@ -272,8 +259,7 @@ class MeetingController extends Controller
             // (normalizeTimeFields), поэтому здесь безопасно H:i.
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
-            'link' => ['nullable', 'url', 'max:500', 'regex:#^https://telemost\\.yandex\\.ru(?:/|$)#i'],
-            'vks_provider' => 'sometimes|in:yandex_telemost',
+            'link' => ['nullable', 'url', 'max:500', 'regex:#^https://#i'],
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly,custom',
@@ -291,7 +277,6 @@ class MeetingController extends Controller
 
         $this->validateRoomAccess($request, $validated["room"] ?? null);
 
-        $validated['vks_provider'] = 'yandex_telemost';
         // Заявки в прошедшее время создавать нельзя (как и на фронте):
         // дата не раньше сегодня, а если сегодня — начало не раньше «сейчас».
         // ВАЖНО: сервер НЕ меняет выбранную пользователем дату ни в каком
@@ -485,9 +470,7 @@ class MeetingController extends Controller
 
         MeetingCache::bump([$this->roomIdOf($meeting->room)]);
 
-        // Пустая ссылка означает заявку администратору. Автосоздание через API
-        // выполняется автопилотом за два календарных дня до встречи, если ссылка
-        // к этому моменту всё ещё не добавлена и OAuth настроен.
+        // Пустая ссылка означает заявку администратору. Автоматическое создание ВКС отключено; администратор добавляет ссылку вручную.
         if (filled($meeting->link)) {
             $meeting->update(['vks_link_status' => 'created']);
         } else {
@@ -501,7 +484,7 @@ class MeetingController extends Controller
                     Notification::create([
                         'user_id' => $adminId,
                         'meeting_id' => $meeting->id,
-                        'message' => "Новая ВКС \"{$meeting->title}\" создана без ссылки. Добавьте ссылку в разделе «Ссылки Телемост».",
+                        'message' => "Новая ВКС \"{$meeting->title}\" создана без ссылки. Добавьте ссылку в разделе «Ссылки ВКС».",
                         'type' => 'vks-link-request',
                         'read' => false,
                     ]);
@@ -527,29 +510,15 @@ class MeetingController extends Controller
     /** Повторно поставить создание ссылки Яндекс Телемоста в очередь. */
     public function retryVksLink(Request $request, Meeting $meeting)
     {
-        $user = $request->user();
-        if ((int) $meeting->organizer_id !== (int) $user->id && !$user->isAdmin() && !$user->isModerator()) {
+        if ((int) $meeting->organizer_id !== (int) $request->user()->id
+            && !$request->user()->isAdmin() && !$request->user()->isModerator()) {
             return response()->json(['message' => 'Недостаточно прав'], 403);
         }
-        if (filled($meeting->link) && $meeting->vks_link_status === 'created') {
-            return response()->json(['message' => 'Ссылка уже создана', 'vks_link_status' => 'created'], 409);
-        }
-        $providerReady = (bool) config('services.yandex_telemost.enabled', false)
-            && filled(config('services.yandex_telemost.token', ''));
-        if (!$providerReady) {
-            return response()->json(['message' => 'Автоматическое создание ссылок для выбранной платформы не настроено на сервере'], 503);
-        }
 
-        try {
-            $meeting->update(['vks_link_status' => 'pending']);
-            CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-            MeetingCache::bump(MeetingCache::roomIdsFromNames([$meeting->room]));
-        } catch (\Throwable $e) {
-            report($e);
-            $meeting->update(['vks_link_status' => 'failed']);
-            return response()->json(['message' => 'Не удалось поставить создание ссылки в очередь'], 503);
-        }
-        return response()->json(['message' => 'Создание ссылки поставлено в очередь', 'vks_link_status' => 'pending'], 202);
+        return response()->json([
+            'message' => 'Автоматическое создание ВКС отключено. Пользователь вставляет готовую ссылку или отправляет заявку администратору.',
+            'vks_link_status' => $meeting->link ? 'created' : 'requested',
+        ], 410);
     }
 
     /**
@@ -588,7 +557,7 @@ class MeetingController extends Controller
             'start_time' => ['sometimes', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'end_time' => ['sometimes', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'room' => 'nullable|string|max:255',
-            'link' => ['nullable', 'url', 'max:500', 'regex:#^https://telemost\\.yandex\\.ru(?:/|$)#i'],
+            'link' => ['nullable', 'url', 'max:500', 'regex:#^https://#i'],
             'status' => 'sometimes|in:scheduled,in-progress,completed,cancelled',
             'priority' => 'sometimes|in:low,medium,high',
             'reminder_minutes' => 'sometimes|integer|min:5|max:1440',
@@ -681,16 +650,26 @@ class MeetingController extends Controller
         if (array_key_exists('link', $validated)) {
             if (filled($meeting->link)) {
                 $meeting->update(['vks_link_status' => 'created']);
-            } elseif (config('services.yandex_telemost.enabled', false) && filled(config('services.yandex_telemost.token', ''))) {
+            } else {
+                $meeting->update(['vks_link_status' => 'requested']);
                 try {
-                    $meeting->update(['vks_link_status' => 'pending']);
-                    CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
+                    $adminIds = \App\Models\User::query()
+                        ->whereIn('role', ['admin', 'moderator'])
+                        ->where('is_active', true)
+                        ->pluck('id');
+                    foreach ($adminIds as $adminId) {
+                        Notification::create([
+                            'user_id' => $adminId,
+                            'meeting_id' => $meeting->id,
+                            'title' => 'Нужна ссылка на ВКС',
+                            'message' => "Для встречи «{$meeting->title}» ссылка удалена или ещё не добавлена. Добавьте готовую ссылку в разделе «Ссылки ВКС».",
+                            'type' => 'vks-link-request',
+                            'read' => false,
+                        ]);
+                    }
                 } catch (\Throwable $e) {
                     report($e);
-                    $meeting->update(['vks_link_status' => 'failed']);
                 }
-            } else {
-                $meeting->update(['vks_link_status' => 'not_required']);
             }
         }
 
