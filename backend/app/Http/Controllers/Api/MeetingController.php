@@ -193,7 +193,11 @@ class MeetingController extends Controller
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
                 if (!preg_match('#^https?://#i', $candidate)) $candidate = 'https://' . ltrim($candidate, '/');
                 $host = strtolower((string) parse_url($candidate, PHP_URL_HOST));
-                $request->merge(['link' => in_array($host, ['telemost.yandex.ru', 'telemost.yandex.com'], true) ? $candidate : null]);
+                $allowedHost = in_array($host, ['telemost.yandex.ru', 'telemost.yandex.com', 'meet.google.com', 'vkvideo.ru'], true)
+                    || str_ends_with($host, '.zoom.us')
+                    || str_ends_with($host, '.vk.com')
+                    || str_ends_with($host, '.vkvideo.ru');
+                $request->merge(['link' => $allowedHost ? $candidate : null]);
             }
         }
     }
