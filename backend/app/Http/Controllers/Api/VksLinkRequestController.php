@@ -82,7 +82,7 @@ class VksLinkRequestController extends Controller
             if (array_key_exists('link', $data) && filled($data['link'])) {
                 // Пользователь/администратор может использовать любую платформу связи.
                 // Формат URL уже проверен валидатором выше.
-                $meeting->forceFill(['link' => $data['link'], 'vks_link_status' => 'created', 'link_provider' => ($meeting->link_provider && $meeting->link_provider !== 'yandex_telemost') ? $meeting->link_provider : 'other'])->save();
+                $meeting->forceFill(['link' => $data['link'], 'vks_link_status' => 'created', 'link_provider' => in_array($meeting->link_provider, ['sberjazz', 'vk', 'zoom', 'other', 'manual'], true) ? $meeting->link_provider : 'other'])->save();
                 $locked->link = $data['link'];
                 $locked->status = 'completed';
                 MeetingCache::bump(MeetingCache::roomIdsFromNames([$meeting->room]));
