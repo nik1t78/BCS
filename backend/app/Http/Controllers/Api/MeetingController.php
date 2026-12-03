@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\CreateVksLinkJob;
 use App\Models\AuditLog;
 use App\Models\Meeting;
 use App\Models\Notification;
