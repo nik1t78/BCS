@@ -1173,11 +1173,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               ? [
                   {
                     id: "vks-links",
-                    label: "Ссылки ВКС",
+                    label: "Создать ВКС",
                     icon: "fa-link",
                     count: meetings.filter(
                       (m) =>
-                        !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                        !m.link && !["cancelled", "completed"].includes(m.status) && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                     ).length,
                   },
                 ]
