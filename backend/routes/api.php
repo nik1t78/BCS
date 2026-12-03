@@ -173,7 +173,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         ->middleware('throttle:10,1');
 
     // Meetings
-    Route::post('/meetings/{meeting}/retry-vks-link', [MeetingController::class, 'retryVksLink']);
     Route::apiResource('meetings', MeetingController::class);
     Route::get('/meetings/{meeting}/readiness', [\App\Http\Controllers\Api\MeetingReadinessController::class, 'show'])->whereNumber('meeting');
     Route::post('/meetings/{meeting}/transfer', [\App\Http\Controllers\Api\MeetingTransferController::class, 'transfer'])->whereNumber('meeting');
