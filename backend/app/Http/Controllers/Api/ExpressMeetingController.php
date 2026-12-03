@@ -106,20 +106,27 @@ class ExpressMeetingController extends Controller
             }
         }
 
+        $meeting->update(['vks_link_status' => 'requested']);
+
         try {
-            $meeting->update(['vks_provider' => 'yandex_telemost']);
-            if (config('services.yandex_telemost.enabled', false) && filled(config('services.yandex_telemost.token', ''))) {
-                $meeting->update(['vks_link_status' => 'pending']);
-                \App\Jobs\CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-            } else {
-                $meeting->update(['vks_link_status' => 'not_required']);
+            foreach (\App\Models\User::query()
+                ->whereIn('role', ['admin', 'moderator'])
+                ->where('is_active', true)
+                ->pluck('id') as $adminId) {
+                \App\Models\Notification::create([
+                    'user_id' => $adminId,
+                    'meeting_id' => $meeting->id,
+                    'title' => 'Нужна ссылка на ВКС',
+                    'message' => 'Для экспресс-встречи «'.$meeting->title.'» требуется вручную добавить ссылку в разделе «Ссылки ВКС».',
+                    'type' => 'vks-link-request',
+                    'read' => false,
+                ]);
             }
         } catch (\Throwable $e) {
             report($e);
-            $meeting->update(['vks_link_status' => 'failed']);
         }
 
-        \App\Support\MeetingCache::bump(\App\Support\MeetingCache::roomIdsFromNames([$meeting->room ?? null]));
+  \App\Support\MeetingCache::bump(\App\Support\MeetingCache::roomIdsFromNames([$meeting->room ?? null]));
 
         return response()->json($meeting->load(['organizer']), 201);
     }
