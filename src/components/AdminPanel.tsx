@@ -418,7 +418,6 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     timezone?: string;
     php?: { version?: string; uptime_s?: number | null };
     services?: Record<string, any>;
-    telemost?: { enabled?: boolean; configured?: boolean };
     backup?: { ok?: boolean; last_file?: string | null; last_at?: string | null; age_hours?: number | null; size_mb?: number | null; verified?: boolean; count?: number };
     tv_screens?: { room: string; screen_id?: string | null; ip?: string; last_seen?: string }[];
   }
@@ -1353,12 +1352,12 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                               setMeetingForm({ ...meetingForm, link: pasted.trim() });
                             }
                           }}
-                          placeholder="https://telemost.yandex.ru/j/… (необязательно)"
+                          placeholder="https://… ссылка на видеовстречу (необязательно)"
                           className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
                         />
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Если ссылка не указана, BCS автоматически попробует создать её через Яндекс Телемост. Если интеграция не настроена, администратор увидит ВКС без ссылки во вкладке «Ссылки ВКС».
+                        Если ссылка не указана, встреча появится в разделе «Ссылки ВКС». Администратор может создать её на выбранной платформе и вставить готовый адрес вручную.
                       </p>
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-600">
@@ -1984,10 +1983,6 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
                       <p className="text-xs text-gray-500 mb-1">Планировщик</p>
                       {pill(!!svc.scheduler?.ok, svc.scheduler?.ok ? `Активен · цикл ${svc.scheduler.cron_age_s ?? "?"} с назад` : (svc.scheduler?.emergency_heartbeat ? "Жив (аварийный heartbeat web-процесса)" : (svc.scheduler?.cron_age_s == null ? "Ещё не запускался" : `Молчит ${Math.round(svc.scheduler.cron_age_s / 60)} мин`)))}
-                    </div>
-                    <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
-                      <p className="text-xs text-gray-500 mb-1">Яндекс Телемост</p>
-                      {pill(!!sysStatus.telemost?.enabled, sysStatus.telemost?.enabled ? "Подключён" : "Не настроен")}
                     </div>
                     <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
                       <p className="text-xs text-gray-500 mb-1">Резервные копии БД</p>
