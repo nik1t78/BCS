@@ -282,7 +282,7 @@ interface CreateMeetingFormProps {
 /** Подготовить универсальное приглашение для реальной ссылки Яндекс Телемоста. */
 export function computeInviteData(
   link?: string | null
-): { joinUrl: string; code: string; psw: string | null; inviteText: string } | null {
+): { joinUrl: string; code: string | null; psw: string | null; inviteText: string } | null {
   const clean = sanitizeVksLink(link);
   if (!clean) return null;
   const psw = vksPasswordFromLink(clean);
