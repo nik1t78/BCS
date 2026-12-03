@@ -112,7 +112,7 @@ export default function VksLinksPanel() {
 
   return <section className="space-y-4">
     <div className="rounded-xl bg-white dark:bg-gray-800 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-      <div><h3 className="font-bold text-gray-800 dark:text-gray-100">Платформы связи и ссылки ВКС</h3>
+      <div><h3 className="font-bold text-gray-800 dark:text-gray-100">Ссылки ВКС</h3>
         <p className="text-sm text-gray-500 mt-1">Новые заявки приходят администратору сразу. Список автоматически обновляется; если связь с realtime временно недоступна, включается резервное обновление каждые 20 секунд.</p></div>
       <div className="flex gap-2"><select value={filter} onChange={(e) => setFilter(e.target.value as "active" | "all")} className="px-3 py-2 rounded-lg border dark:bg-gray-700"><option value="active">Открытые заявки</option><option value="all">Все заявки</option></select>
         <button onClick={() => void load()} disabled={loading} className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-700">Обновить</button></div>
