@@ -289,15 +289,11 @@ export function computeInviteData(
 ): { joinUrl: string; code: string; psw: string | null; inviteText: string } | null {
   if (!link || !isVksLink(link)) return null;
   const clean = sanitizeVksLink(link);
-  const code = vksRoomCodeFromLink(clean);
-  if (!code) return null;
+  const code = vksRoomCodeFromLink(clean) ?? "";
   const psw = vksPasswordFromLink(clean);
   const joinUrl = buildJoinUrl(clean, psw ?? undefined) || clean;
-  const lines = [
-    "Максимальное количество — 100 человек",
-    `Адрес видеовстречи: ${joinUrl}`,
-    `Ссылка для подключения: ${joinUrl}`,
-  ];
+  const lines = [`Ссылка для подключения: ${joinUrl}`];
+  if (code) lines.push(`Код старой видеовстречи: ${code}`);
   if (psw) lines.push(`Пароль: ${psw}`);
   return { joinUrl, code, psw, inviteText: lines.join("\n") };
 }
@@ -695,13 +691,12 @@ function CreateMeetingForm({
               value={formData.link}
               readOnly
               className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-              placeholder={
-                "https://telemost.yandex.ru/..."
-              }
+              placeholder="https://telemost.yandex.ru/..."
             />
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            После сохранения встречи сервер автоматически создаст ссылку Яндекс Телемоста. Для этого администратор должен настроить OAuth-токен на сервере.
+            После сохранения встречи сервер автоматически создаст ссылку Яндекс Телемоста. Для этого администратор
+            должен настроить OAuth-токен на сервере.
           </p>
           {isVksLink(formData.link) && vksHint && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
