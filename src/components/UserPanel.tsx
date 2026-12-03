@@ -279,7 +279,7 @@ interface CreateMeetingFormProps {
   handleSubmit: (e: React.FormEvent) => void;
 }
 
-/** Подготовить универсальное приглашение для реальной ссылки Яндекс Телемоста. */
+/** Подготовить универсальное приглашение для ссылки любой видеоплатформы. */
 export function computeInviteData(
   link?: string | null
 ): { joinUrl: string; code: string | null; psw: string | null; inviteText: string } | null {
@@ -287,7 +287,7 @@ export function computeInviteData(
   if (!clean) return null;
   const psw = vksPasswordFromLink(clean);
   const joinUrl = buildJoinUrl(clean, psw ?? undefined) || clean;
-  const lines = [`Ссылка для подключения к Яндекс Телемосту: ${joinUrl}`];
+  const lines = [`Ссылка для подключения к видеовстрече: ${joinUrl}`];
   if (psw) lines.push(`Пароль: ${psw}`);
   return { joinUrl, code: null, psw, inviteText: lines.join("\n") };
 }
@@ -508,11 +508,10 @@ function CreateMeetingForm({
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа</label>
             <select
-              value={formData.linkProvider || "yandex_telemost"}
+              value={formData.linkProvider === "yandex_telemost" ? "other" : (formData.linkProvider || "other")}
               onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })}
               className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg"
             >
-              <option value="yandex_telemost">Яндекс Телемост</option>
               <option value="sberjazz">СберJazz</option>
               <option value="vk">VK / VK Видео</option>
               <option value="zoom">Zoom</option>
@@ -549,42 +548,6 @@ function CreateMeetingForm({
           )}
           <VksInviteBlock link={formData.link} copyToClipboard={copyToClipboard} />
         </div>
-          <div className="flex gap-2 flex-wrap">
-            <input
-              type="text"
-              inputMode="url"
-              value={formData.link}
-              onChange={(e) => setFormData({ ...formData, link: e.target.value })}
-              onPaste={(e) => {
-                // разрешаем вставку любой ссылки (в т.ч. вручную созданной на telemost.yandex.ru)
-                const t = e.clipboardData.getData("text");
-                if (t) {
-                  e.preventDefault();
-                  setFormData({ ...formData, link: t.trim() });
-                }
-              }}
-              className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-              placeholder="https://telemost.yandex.ru/... или вставьте свою ссылку"
-            />
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            После сохранения встречи сервер поставит создание конференции Яндекс Телемоста в очередь. Если API не настроен или вернул ошибку, администратор увидит встречу без ссылки и сможет добавить её вручную. Данные приглашения появятся после создания ссылки.
-          </p>
-          {isVksLink(formData.link) && vksHint && (
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
-              <i className="fas fa-check mr-1"></i>
-              {vksHint}
-            </p>
-          )}
-          {isVksLink(formData.link) && (
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
-              <i className="fas fa-check-circle mr-1" aria-hidden="true"></i>
-              Ссылка на корпоративную ВКС
-            </p>
-          )}
-          <VksInviteBlock link={formData.link} copyToClipboard={copyToClipboard} />
-        </div>
-
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Приоритет</label>
           <select
@@ -866,7 +829,7 @@ export default function UserPanel({
     // Ссылка ВКС остаётся пустой до создания реальной комнаты серверной очередью.
     // Локальная заглушка давала несуществующий код комнаты и ошибку входа.
     link: "",
-    linkProvider: "yandex_telemost",
+    linkProvider: "other",
     linkCreationMode: "admin",
     room: "",
     status: "scheduled",
@@ -1361,7 +1324,7 @@ export default function UserPanel({
     // (422 валидация, истёкший токен и т.п.) — без проверки форма
     // «тихо» закрывалась, и казалось, что создание конференции не работает.
     const payload: Meeting = { ...formData };
-    (payload as any).link_provider = payload.linkProvider || "yandex_telemost";
+    (payload as any).link_provider = payload.linkProvider || "other";
     (payload as any).link_creation_mode = payload.linkCreationMode || "admin";
     // Страховки от «сервер отклонил заявку»: значения полей приводим к тем
     // форматам, которые принимает бэкенд (HH:mm, reminder_minutes 5..1440).
@@ -1379,9 +1342,8 @@ export default function UserPanel({
       alert("Дата окончания повтора не может быть раньше даты встречи");
       return;
     }
-    // Реальная ссылка Яндекс Телемост создаётся асинхронно на сервере после
-    // сохранения встречи. Секрет бота никогда не попадает в браузер, а
-    // несколько задач могут выполняться параллельно через Laravel queue.
+    // Ссылка создаётся вручную на выбранной платформе и вставляется пользователем
+    // либо администратором. Фоновой генерации ссылок нет.
     if (payload.link && isVksLink(payload.link)) {
       payload.link = sanitizeVksLink(payload.link);
     } else if (payload.link && /^https?:\/\//i.test(String(payload.link).trim())) {
@@ -1406,7 +1368,7 @@ export default function UserPanel({
       try {
         await apiRequest(`/meetings/${(saved as any).id}/vks-link-requests`, {
           method: "POST",
-          body: JSON.stringify({ comment: `Прошу администратора создать ссылку на платформе: ${payload.linkProvider || "yandex_telemost"}.` }),
+          body: JSON.stringify({ comment: `Прошу администратора создать ссылку на платформе: ${payload.linkProvider || "other"}.` }),
         });
       } catch (requestError: any) {
         alert("Конференция создана, но заявку на ссылку автоматически отправить не удалось. Администратор увидит встречу в списке «Ссылки ВКС». " + (requestError?.message || ""));
@@ -1450,7 +1412,7 @@ export default function UserPanel({
     // а reminderMinutes из устаревшего кэша мог быть пустым.
     setFormData({
       ...meeting,
-      linkProvider: (meeting as any).link_provider || meeting.linkProvider || "yandex_telemost",
+      linkProvider: ((meeting as any).link_provider === "yandex_telemost" ? "other" : ((meeting as any).link_provider || meeting.linkProvider || "other")),
       linkCreationMode: meeting.link ? "self" : "admin",
       startTime: normHm(meeting.startTime),
       endTime: normHm(meeting.endTime),
@@ -1863,9 +1825,8 @@ export default function UserPanel({
                     <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Платформа видеосвязи и создание ссылки</div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа</label>
-                      <select value={formData.linkProvider || "yandex_telemost"} onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })} className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg">
-                        <option value="yandex_telemost">Яндекс Телемост</option>
-                        <option value="sberjazz">СберJazz</option>
+                      <select value={formData.linkProvider === "yandex_telemost" ? "other" : (formData.linkProvider || "other")} onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })} className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg">
+                                  <option value="sberjazz">СберJazz</option>
                         <option value="vk">VK / VK Видео</option>
                         <option value="zoom">Zoom</option>
                         <option value="other">Другая платформа</option>
@@ -2242,9 +2203,8 @@ export default function UserPanel({
                       <button
                         type="button"
                         onClick={async () => {
-                          // «Скопировать приглашение» — по шагам ручного создания:
-                          // ссылку Яндекс Телемоста вставляют в это поле, а здесь её
-                          // можно скопировать целиком и разослать участникам.
+                          // «Скопировать приглашение» — ссылку выбранной видеоплатформы можно
+                          // скопировать целиком и разослать участникам.
                           const joinUrl = buildJoinUrl(vm.link, vm.meetingPassword, vm);
                           const psw = extractPswFromAny(joinUrl);
                           const text =
