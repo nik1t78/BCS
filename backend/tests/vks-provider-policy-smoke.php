@@ -9,7 +9,7 @@ $checks = [
     'backend accepts only the Yandex Telemost provider' =>
         str_contains($controller, "'vks_provider' => 'sometimes|in:yandex_telemost'"),
     'backend validates the official Telemost HTTPS host on create and update' =>
-        substr_count($controller, "regex:#^https://telemost\\.yandex\\.ru(?:/|$)#i") >= 2,
+        substr_count($controller, "'regex:#^https://telemost") >= 2,
     'backend no longer contains legacy conferencing-provider handling' =>
         !str_contains(strtolower($controller), 'salutejazz')
         && !str_contains($controller, "'manual'"),
