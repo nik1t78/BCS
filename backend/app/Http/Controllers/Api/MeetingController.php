@@ -200,7 +200,7 @@ class MeetingController extends Controller
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
                 if (preg_match('#(?:https?://)?((?:www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:/|\?|\#)\S*)#i', $candidate, $m)) {
                     $host = strtolower(parse_url('http://' . $m[1], PHP_URL_HOST) ?: '');
-                    if ($host === 'telemost.yandex.ru' || str_ends_with($host, '.telemost.yandex.ru')) { // only supported provider
+                    if ($host === 'telemost.yandex.ru') { // only supported provider
                         // наш ВКС: берём только путь+запрос комнаты, отбрасывая
                         // мусор после ссылки (текст приглашения) и дописывая схему
                         if (preg_match('#(?:https?://)?(?:www\.)?salutejazz\.ru(/calls/\S*)#i', $candidate, $p)) {
@@ -279,7 +279,7 @@ class MeetingController extends Controller
             // (normalizeTimeFields), поэтому здесь безопасно H:i.
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
-            'link' => 'nullable|url|max:500',
+            'link' => ['nullable', 'url', 'max:500', function ($attribute, $value, $fail) { if ($value !== null && strtolower((string) parse_url($value, PHP_URL_HOST)) !== 'telemost.yandex.ru') { $fail('Разрешены только ссылки Яндекс Телемоста.'); } }],
             'vks_provider' => 'sometimes|in:yandex_telemost',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
@@ -585,7 +585,7 @@ class MeetingController extends Controller
             'start_time' => ['sometimes', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'end_time' => ['sometimes', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'room' => 'nullable|string|max:255',
-            'link' => 'nullable|url|max:500',
+            'link' => ['nullable', 'url', 'max:500', function ($attribute, $value, $fail) { if ($value !== null && strtolower((string) parse_url($value, PHP_URL_HOST)) !== 'telemost.yandex.ru') { $fail('Разрешены только ссылки Яндекс Телемоста.'); } }],
             'status' => 'sometimes|in:scheduled,in-progress,completed,cancelled',
             'priority' => 'sometimes|in:low,medium,high',
             'reminder_minutes' => 'sometimes|integer|min:5|max:1440',
