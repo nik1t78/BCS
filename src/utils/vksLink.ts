@@ -58,10 +58,7 @@ export function isVksLink(link?: string | null): boolean {
 
   try {
     const url = new URL(sanitizeVksLink(link));
-    return (
-      url.protocol === "https:" &&
-      url.hostname.toLowerCase() === "telemost.yandex.ru"
-    );
+    return url.protocol === "https:" && url.hostname.toLowerCase() === "telemost.yandex.ru";
   } catch {
     return false;
   }
