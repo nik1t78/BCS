@@ -64,7 +64,7 @@ class TelemostController extends Controller
     public function setLink(Request $request, Meeting $meeting)
     {
         $user = $request->user();
-        if (!$user || (!$user->isAdmin() && (int) $meeting->organizer_id !== (int) $user->id && !$meeting->isParticipant($user->id))) {
+        if (!$user || (!$user->isAdmin() && !$user->isModerator() && (int) $meeting->organizer_id !== (int) $user->id && !$meeting->isParticipant($user->id))) {
             return response()->json(['message' => 'Добавить ссылку может организатор встречи, её участник или администратор'], 403);
         }
 
