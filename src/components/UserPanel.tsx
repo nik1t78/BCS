@@ -1283,6 +1283,10 @@ export default function UserPanel({
       alert("Заполните все обязательные поля");
       return;
     }
+    if (formData.linkCreationMode === "self" && !String(formData.link || "").trim()) {
+      alert("Вы выбрали «У меня уже есть ссылка». Вставьте ссылку на видеовстречу или выберите создание ссылки администратором.");
+      return;
+    }
     if (formData.endTime <= formData.startTime) {
       alert("Время окончания должно быть позже времени начала");
       return;
@@ -1855,44 +1859,36 @@ export default function UserPanel({
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Ссылка ВКС
-                    </label>
-                    <div className="flex gap-2 flex-wrap">
-                      <input
-                        type="text"
-                        inputMode="url"
-                        value={formData.link}
-                        onChange={(e) => setFormData({ ...formData, link: e.target.value })}
-                        onPaste={(e) => {
-                          const t = e.clipboardData.getData("text");
-                          if (t) {
-                            e.preventDefault();
-                            setFormData({ ...formData, link: t.trim() });
-                          }
-                        }}
-                        className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-                        placeholder="https://telemost.yandex.ru/... или вставьте свою ссылку"
-                      />
+                  <div className="md:col-span-2 rounded-lg border border-blue-200 dark:border-blue-800 p-3 space-y-3">
+                    <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Платформа видеосвязи и создание ссылки</div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа</label>
+                      <select value={formData.linkProvider || "yandex_telemost"} onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })} className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg">
+                        <option value="yandex_telemost">Яндекс Телемост</option>
+                        <option value="sberjazz">СберJazz</option>
+                        <option value="vk">VK / VK Видео</option>
+                        <option value="zoom">Zoom</option>
+                        <option value="other">Другая платформа</option>
+                      </select>
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                      После сохранения встречи сервер поставит создание реальной комнаты Яндекс Телемост в очередь. Ссылка
-                      появится автоматически после завершения; при желании можно вставить свою ссылку вручную.
-                      Данные для приглашения участников показаны ниже.
-                    </p>
-                    {isVksLink(formData.link) && vksHint && (
-                      <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
-                        <i className="fas fa-check mr-1"></i>
-                        {vksHint}
-                      </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${(formData.linkCreationMode || "admin") === "admin" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
+                        <input type="radio" name="linkCreationMode" checked={(formData.linkCreationMode || "admin") === "admin"} onChange={() => setFormData({ ...formData, linkCreationMode: "admin", link: "" })} />
+                        <span><strong className="block text-sm">Создать ссылку администратору</strong><span className="text-xs text-gray-500">Администратор получит уведомление и добавит ссылку выбранной платформы.</span></span>
+                      </label>
+                      <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${formData.linkCreationMode === "self" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
+                        <input type="radio" name="linkCreationMode" checked={formData.linkCreationMode === "self"} onChange={() => setFormData({ ...formData, linkCreationMode: "self" })} />
+                        <span><strong className="block text-sm">У меня уже есть ссылка</strong><span className="text-xs text-gray-500">Вставьте готовую ссылку самостоятельно.</span></span>
+                      </label>
+                    </div>
+                    {formData.linkCreationMode === "self" && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Готовая ссылка ВКС</label>
+                        <input type="url" inputMode="url" value={formData.link || ""} onChange={(e) => setFormData({ ...formData, link: e.target.value })} placeholder="Вставьте ссылку на видеовстречу" className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg" />
+                      </div>
                     )}
-                    {isVksLink(formData.link) && (
-                      <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
-                        <i className="fas fa-check-circle mr-1" aria-hidden="true"></i>
-                        Ссылка на корпоративную ВКС
-                      </p>
-                    )}
+                    {(formData.linkCreationMode || "admin") === "admin" && <p className="text-xs text-amber-700 dark:text-amber-300">После создания ВКС заявка автоматически поступит администратору. В админке встреча будет отмечена как «Ссылка не создана», пока администратор не добавит ссылку.</p>}
+                    <VksInviteBlock link={formData.link} copyToClipboard={copyToClipboard} />
                   </div>
 
                   <div>
