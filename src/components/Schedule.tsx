@@ -101,7 +101,7 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
       await loadData();
       setSelectedMeeting({ ...selectedMeeting, ...editForm, link: editForm.link.trim() || selectedMeeting.link });
       setEditing(false);
-    } else {
+    } else if (!res) {
       setSaveError("Не удалось сохранить изменения");
     }
   };
