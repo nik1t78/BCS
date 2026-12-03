@@ -71,11 +71,6 @@ x-backend-env: &backend-env
   CACHE_STORE: "file"
   QUEUE_CONNECTION: "${QUEUE_CONNECTION:-database}"
   DB_QUEUE_RETRY_AFTER: "${DB_QUEUE_RETRY_AFTER:-300}"
-  # Флаги автопилота ВКС-ссылок (см. php artisan vks:autopilot):
-  VKSBOT_EXPECTED: "${VKSBOT_EXPECTED:-false}"
-  VKSBOT_AUTO: "${VKSBOT_AUTO:-true}"
-  VKSBOT_CHECK_MINUTES: "${VKSBOT_CHECK_MINUTES:-60}"
-  BOT_TOKENS: "${BOT_TOKENS:-}"
   # Yandex Telemost credentials are passed only to PHP containers (backend/queue/scheduler).
   YANDEX_TELEMOST_ENABLED: "${YANDEX_TELEMOST_ENABLED:-false}"
   YANDEX_TELEMOST_OAUTH_TOKEN: "${YANDEX_TELEMOST_OAUTH_TOKEN:-}"
@@ -298,55 +293,6 @@ services:
       start_period: 60s
     stop_grace_period: 30s
     init: true
-    networks: [vks-network]
-
-  # Опциональный Selenium-бот ВКС (по умолчанию НЕ запускается):
-  #   docker compose --profile bot up -d vks-bot
-  vks-bot:
-    profiles: ["bot"]
-    build:
-      context: ./vks-bot
-      dockerfile: Dockerfile
-    container_name: vks-bot
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 2048M
-          cpus: "2.0"
-    shm_size: 512mb
-    init: true
-    stop_grace_period: 45s
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    environment:
-      BOT_HEADLESS: "1"
-      BOT_PORT: "8090"
-      BOT_TOKENS: "${BOT_TOKENS:-}"
-      VKSBOT_CONCURRENCY: "${VKSBOT_CONCURRENCY:-2}"
-      VKSBOT_QUEUE_LIMIT: "${VKSBOT_QUEUE_LIMIT:-20}"
-      VKSBOT_ENGINE: "${VKSBOT_ENGINE:-playwright}"
-      SALUTEJAZZ_PROVIDER: "${SALUTEJAZZ_PROVIDER:-browser}"
-      SALUTEJAZZ_API_URL: "${SALUTEJAZZ_API_URL:-https://api.salutejazz.ru}"
-      SALUTEJAZZ_SDK_KEY: "${SALUTEJAZZ_SDK_KEY:-}"
-      SALUTEJAZZ_SUBJECT_ID: "${SALUTEJAZZ_SUBJECT_ID:-}"
-      # Оптимизированный Playwright: повторное использование Chromium,
-      # ожидание DOM вместо полной загрузки всех ресурсов.
-      VKSBOT_TIMEOUT: "${VKSBOT_TIMEOUT:-90}"
-      VKSBOT_GOTO_TIMEOUT_MS: "${VKSBOT_GOTO_TIMEOUT_MS:-45000}"
-      VKSBOT_GOTO_ATTEMPTS: "${VKSBOT_GOTO_ATTEMPTS:-2}"
-      TZ: "${TZ:-Europe/Moscow}"
-    # Healthcheck: мониторинг доступности бота (используется и bot:monitor,
-    # и `docker compose ps` — статус unhealthy виден сразу).
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=4); sys.exit(0 if r.status==200 else 1)\" || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
     networks: [vks-network]
 
 networks:

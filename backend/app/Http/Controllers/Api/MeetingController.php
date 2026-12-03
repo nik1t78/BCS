@@ -190,59 +190,10 @@ class MeetingController extends Controller
             if ($trimmed === '') {
                 $request->merge(['link' => null]);
             } else {
-                // Ссылка могла прийти «грязной» после вставки из приглашения:
-                // без протокола («salutejazz.ru/calls/abc?psw=123»), с хвостом
-                // текста («... Пароль: 123 Войти») или с кавычками. Правило `url`
-                // такое отклоняет → фронт показывал «ссылка — корректный URL».
-                // Чистим до чистого адреса и дописываем https:// при отсутствии схемы.
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
-                if (preg_match('#(?:https?://)?((?:www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:/|\?|\#)\S*)#i', $candidate, $m)) {
-                    $host = strtolower(parse_url('http://' . $m[1], PHP_URL_HOST) ?: '');
-                    if ($host === 'salutejazz.ru' || str_ends_with($host, '.salutejazz.ru')) {
-                        // наш ВКС: берём только путь+запрос комнаты, отбрасывая
-                        // мусор после ссылки (текст приглашения) и дописывая схему
-                        if (preg_match('#(?:https?://)?(?:www\.)?salutejazz\.ru(/calls/\S*)#i', $candidate, $p)) {
-                            $path = rtrim($p[1], " \t\n\r\0\x0B\'\"“”<>,;");
-                            $request->merge(['link' => 'https://salutejazz.ru' . $path]);
-                        } else {
-                            $request->merge(['link' => 'https://' . $m[1]]);
-                        }
-                    } elseif (!preg_match('#^https?://#i', $candidate)) {
-                        // посторонний домен без схемы — дописываем https://
-                        $request->merge(['link' => 'https://' . $m[1]]);
-                    } else {
-                        $request->merge(['link' => $trimmed]);
-                    }
-                } else {
-                    $request->merge(['link' => $trimmed]);
-                }
-            }
-        }
-
-        $reminder = $request->input('reminder_minutes');
-        if ($reminder !== null) {
-            $n = is_string($reminder) ? (int) trim($reminder) : (int) $reminder;
-            if ($n < 5) {
-                $n = 15; // адекватный дефолт вместо отклонения всей заявки
-            } elseif ($n > 1440) {
-                $n = 1440;
-            }
-            $request->merge(['reminder_minutes' => $n]);
-        }
-
-        // date и repeat_until — календарные даты SQL DATE, не timestamps.
-        // Берём календарные компоненты из строки без Carbon/UTC-конвертации.
-        foreach (['date', 'repeat_until'] as $dateField) {
-            $value = $request->input($dateField);
-            if (!is_string($value) || trim($value) === '') {
-                continue;
-            }
-
-            $trimmed = trim($value);
-            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/', $trimmed, $m)) {
-                $request->merge([$dateField => sprintf('%04d-%02d-%02d', $m[1], $m[2], $m[3])]);
-            } elseif (preg_match('/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})(?:[T ].*)?$/', $trimmed, $m)) {
-                $request->merge([$dateField => sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1])]);
+                if (!preg_match('#^https?://#i', $candidate)) $candidate = 'https://' . ltrim($candidate, '/');
+                $host = strtolower((string) parse_url($candidate, PHP_URL_HOST));
+                $request->merge(['link' => in_array($host, ['telemost.yandex.ru', 'telemost.yandex.com'], true) ? $candidate : null]);
             }
         }
     }
@@ -487,26 +438,20 @@ class MeetingController extends Controller
 
         MeetingCache::bump([$this->roomIdOf($meeting->room)]);
 
-        // Пункт 1 плана (очередь + автопилот): если ссылка ВКС не задана и
-        // автосоздание через бота включено на сервере (VKSBOT_AUTO=true),
-        // встреча сохраняется БЕЗ ссылки, а живую комнату бот создаёт
-        // асинхронно в очереди (ретраи 30/60 с). Фронт при этом мгновенно
-        // получает ответ и показывает локальную ссылку-заглушку.
-        // По умолчанию используется database queue: запрос создания ВКС
-        // завершается быстро, а браузерная сессия запускается worker-ом отдельно.
+        // Новые ссылки создаются только официальным API Яндекс Телемоста.
+        // Если интеграция не настроена, встреча остаётся без ссылки в админском списке.
         try {
-            if (empty($validated['link'])
-                && config('services.vks_bot.auto', false)
-                && config('services.vks_bot.expected', false)) {
+            if (empty($validated['link'])) {
                 $meeting->update(['vks_link_status' => 'pending']);
-                CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-                $meeting->refresh();
+                if (app(\App\Services\YandexTelemostService::class)->enabled()) {
+                    CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
+                }
             } else {
-                $meeting->update(['vks_link_status' => filled($meeting->link) ? 'created' : 'not_required']);
-                $meeting->refresh();
+                $meeting->update(['vks_link_status' => 'created']);
             }
+            $meeting->refresh();
         } catch (\Throwable $e) {
-            report($e); // очередь недоступна — встреча всё равно создана
+            report($e);
             $meeting->update(['vks_link_status' => 'failed']);
         }
 
@@ -522,7 +467,7 @@ class MeetingController extends Controller
         return response()->json($payload, 201);
     }
 
-    /** Повторно поставить создание реальной ссылки SaluteJazz в очередь. */
+    /** Повторно поставить создание ссылки Яндекс Телемоста в очередь. */
     public function retryVksLink(Request $request, Meeting $meeting)
     {
         $user = $request->user();
@@ -532,8 +477,8 @@ class MeetingController extends Controller
         if (filled($meeting->link) && $meeting->vks_link_status === 'created') {
             return response()->json(['message' => 'Ссылка уже создана', 'vks_link_status' => 'created'], 409);
         }
-        if (!config('services.vks_bot.auto', false) || !config('services.vks_bot.expected', false)) {
-            return response()->json(['message' => 'Автоматическое создание ВКС не включено на сервере'], 503);
+        if (!app(\App\Services\YandexTelemostService::class)->enabled()) {
+            return response()->json(['message' => 'Яндекс Телемост не настроен. Администратор должен добавить OAuth-токен.'], 503);
         }
 
         try {
@@ -628,16 +573,16 @@ class MeetingController extends Controller
         if (array_key_exists('link', $validated)) {
             if (filled($meeting->link)) {
                 $meeting->update(['vks_link_status' => 'created']);
-            } elseif (config('services.vks_bot.auto', false) && config('services.vks_bot.expected', false)) {
-                try {
-                    $meeting->update(['vks_link_status' => 'pending']);
-                    CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-                } catch (\Throwable $e) {
-                    report($e);
-                    $meeting->update(['vks_link_status' => 'failed']);
-                }
             } else {
-                $meeting->update(['vks_link_status' => 'not_required']);
+                $meeting->update(['vks_link_status' => 'pending']);
+                if (app(\App\Services\YandexTelemostService::class)->enabled()) {
+                    try {
+                        CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
+                    } catch (\Throwable $e) {
+                        report($e);
+                        $meeting->update(['vks_link_status' => 'failed']);
+                    }
+                }
             }
         }
 

@@ -44,8 +44,9 @@ class YandexTelemostService
 
             $data = $response->json();
             $url = $data['join_url'] ?? null;
+            $host = strtolower((string) parse_url(is_string($url) ? $url : '', PHP_URL_HOST));
             if (!is_string($url) || !filter_var($url, FILTER_VALIDATE_URL)
-                || !str_contains((string) parse_url($url, PHP_URL_HOST), 'telemost.yandex')) {
+                || !in_array($host, ['telemost.yandex.ru', 'telemost.yandex.com'], true)) {
                 return ['ok' => false, 'error' => 'Yandex Telemost returned no valid join_url'];
             }
 

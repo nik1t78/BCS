@@ -107,11 +107,9 @@ class ExpressMeetingController extends Controller
         }
 
         try {
-            if (config('services.vks_bot.auto', false) && config('services.vks_bot.expected', false)) {
-                $meeting->update(['vks_link_status' => 'pending']);
+            $meeting->update(['vks_link_status' => 'pending']);
+            if (app(\App\Services\YandexTelemostService::class)->enabled()) {
                 \App\Jobs\CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-            } else {
-                $meeting->update(['vks_link_status' => 'not_required']);
             }
         } catch (\Throwable $e) {
             report($e);

@@ -312,8 +312,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::put('/admin/vks/{meeting}/link', [\App\Http\Controllers\Api\TelemostController::class, 'setLink']);
 
         // Дневник работы ВКС-бота + SLA-метрики (пункты 6–7 плана)
-        Route::get('/admin/bot-log', [\App\Http\Controllers\Api\BotLogController::class, 'index']);
-        Route::get('/admin/bot-log/stats', [\App\Http\Controllers\Api\BotLogController::class, 'stats']);
 
         // Статус системы: uptime/MySQL/Redis/очереди/бот/экраны ТВ + журнал посещаемости ТВ
         Route::get('/admin/system-status', [\App\Http\Controllers\Api\SystemStatusController::class, 'show']);

@@ -95,14 +95,6 @@ return Application::configure(basePath: dirname(__DIR__))
                  ->dailyAt('02:30')
                  ->withoutOverlapping();
 
-        // Мониторинг ВКС-бота (профиль "bot"): каждые 5 минут проверяем /health,
-        // при сбое/восстановлении — алерт админу в MAX (ADMIN_ALERT_CHAT_ID).
-        // Без VKSBOT_EXPECTED=true команда молча пропускает проверку.
-        $schedule->command('bot:monitor')
-                 ->everyFiveMinutes()
-                 ->withoutOverlapping()
-                 ->runInBackground();
-
         // Автопилот ссылок ВКС: контроль ближайших конференций и постановка
         // отсутствующих/нерабочих ссылок в очередь. Дедупликация выполняется
         // внутри команды через cache locks.
@@ -121,12 +113,6 @@ return Application::configure(basePath: dirname(__DIR__))
                  ->everyFiveMinutes()
                  ->withoutOverlapping()
                  ->runInBackground();
-
-        // Очистка старых журналов, чтобы служебные таблицы не росли бесконечно.
-        $schedule->call(function () {
-            \App\Models\BotLog::where('created_at', '<', now()->subDays(90))
-                ->chunkById(1000, fn ($rows) => $rows->each->delete());
-        })->dailyAt('03:30')->name('bot-logs-prune');
 
         $schedule->call(function () {
             \App\Models\TvViewLog::where('last_seen_at', '<', now()->subDays(30))
