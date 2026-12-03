@@ -47,6 +47,8 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
   const [editForm, setEditForm] = useState({ title: "", startTime: "", endTime: "", link: "" });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [linkRequestBusy, setLinkRequestBusy] = useState(false);
+  const [linkRequestMessage, setLinkRequestMessage] = useState("");
 
   useEffect(() => {
     loadData();
@@ -68,7 +70,7 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
   };
 
   const startEdit = (m: Meeting) => {
-    setEditForm({ title: m.title ?? "", startTime: m.startTime, endTime: m.endTime, link: m.link ?? "" });
+    setEditForm({ title: m.title ?? "", startTime: m.startTime, endTime: m.endTime, link: "" });
     setEditing(true);
     setSaveError(null);
   };
@@ -83,26 +85,30 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
       startTime: editForm.startTime,
       endTime: editForm.endTime,
     });
-    let linkSaved = true;
-    if (editForm.link.trim() !== (selectedMeeting.link ?? "")) {
-      try {
-        if (editForm.link.trim()) {
-          await apiRequest(`/meetings/${selectedMeeting.id}/vks-link`, { method: "PUT", body: JSON.stringify({ link: editForm.link.trim() }) });
-        } else {
-          throw new Error("Чтобы убрать ссылку, обратитесь к администратору.");
-        }
-      } catch (e: any) {
-        linkSaved = false;
-        setSaveError(e?.message || "Не удалось сохранить ссылку ВКС");
-      }
-    }
     setSaving(false);
-    if (res && linkSaved) {
+    if (res) {
       await loadData();
-      setSelectedMeeting({ ...selectedMeeting, ...editForm, link: editForm.link.trim() || selectedMeeting.link });
+      setSelectedMeeting({ ...selectedMeeting, title: editForm.title, startTime: editForm.startTime, endTime: editForm.endTime });
       setEditing(false);
     } else if (!res) {
       setSaveError("Не удалось сохранить изменения");
+    }
+  };
+
+  const requestVksLink = async () => {
+    if (!selectedMeeting) return;
+    setLinkRequestBusy(true);
+    setLinkRequestMessage("");
+    try {
+      const result = await apiRequest(`/meetings/${selectedMeeting.id}/vks-link-requests`, {
+        method: "POST",
+        body: JSON.stringify({ comment: "Прошу администратора создать и добавить ссылку для этой ВКС." }),
+      });
+      setLinkRequestMessage(result?.message || "Заявка отправлена администратору.");
+    } catch (e: any) {
+      setLinkRequestMessage(e?.message || "Не удалось отправить заявку.");
+    } finally {
+      setLinkRequestBusy(false);
     }
   };
 
@@ -430,6 +436,15 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
                         <p className="text-gray-600 dark:text-gray-400 whitespace-pre-line">
                           {selectedMeeting.description}
                         </p>
+                      </div>
+                    )}
+                    {canSee && !selectedMeeting.link && hasAccessTo(selectedMeeting) && selectedMeeting.status !== "cancelled" && selectedMeeting.status !== "completed" && (
+                      <div className="mt-3 rounded-lg border border-amber-200 dark:border-amber-800 p-3 space-y-2">
+                        <p className="text-sm text-gray-600 dark:text-gray-300">Ссылки пока нет? Отправьте заявку администратору — он создаст ссылку и добавит её в карточку ВКС.</p>
+                        <button onClick={() => void requestVksLink()} disabled={linkRequestBusy} className="px-4 py-2 rounded-lg bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50">
+                          {linkRequestBusy ? "Отправка…" : "Запросить создание ссылки"}
+                        </button>
+                        {linkRequestMessage && <p role="status" className="text-sm text-green-700 dark:text-green-300">{linkRequestMessage}</p>}
                       </div>
                     )}
                     {canSee && selectedMeeting.link && (
