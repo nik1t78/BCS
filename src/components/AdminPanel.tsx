@@ -301,22 +301,30 @@ function LoadDashboard() {
         <p className="text-sm text-gray-400 py-6 text-center">Нет данных или ошибка загрузки</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 text-center">
-            <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3">
-              <p className="text-xl font-bold text-blue-700 dark:text-blue-300">{data.active_users_7d}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Активных за 7 дней</p>
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-4 text-center">
+            <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3"><p className="text-xl font-bold text-blue-700 dark:text-blue-300">{data.active_users_7d}</p><p className="text-xs text-gray-500 dark:text-gray-400">Активных за 7 дней</p></div>
+            <div className="rounded-lg bg-green-50 dark:bg-green-900/20 p-3"><p className="text-xl font-bold text-green-700 dark:text-green-300">{data.totals?.upcoming ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Предстоящих ВКС</p></div>
+            <div className="rounded-lg bg-yellow-50 dark:bg-yellow-900/20 p-3"><p className="text-xl font-bold text-yellow-700 dark:text-yellow-300">{data.totals?.past_period ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Проведено</p></div>
+            <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-3"><p className="text-xl font-bold text-red-700 dark:text-red-300">{data.totals?.cancelled ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Отменено</p></div>
+            <div className="rounded-lg bg-orange-50 dark:bg-orange-900/20 p-3"><p className="text-xl font-bold text-orange-700 dark:text-orange-300">{data.totals?.no_show ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Неявки участников</p></div>
+            <div className="rounded-lg bg-purple-50 dark:bg-purple-900/20 p-3"><p className="text-xl font-bold text-purple-700 dark:text-purple-300">{data.totals?.users_total ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Пользователей</p></div>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 mb-4">
+            <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+              <h4 className="text-sm font-semibold mb-2">Состояние оборудования</h4>
+              <div className="flex flex-wrap gap-3 text-sm">
+                <span>Работает: <b>{data.equipment_by_status?.working ?? 0}</b></span>
+                <span>Неисправно: <b>{data.equipment_by_status?.broken ?? 0}</b></span>
+                <span>В ремонте: <b>{data.equipment_by_status?.repair ?? 0}</b></span>
+              </div>
             </div>
-            <div className="rounded-lg bg-green-50 dark:bg-green-900/20 p-3">
-              <p className="text-xl font-bold text-green-700 dark:text-green-300">{data.totals?.upcoming ?? 0}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Предстоящих встреч</p>
-            </div>
-            <div className="rounded-lg bg-yellow-50 dark:bg-yellow-900/20 p-3">
-              <p className="text-xl font-bold text-yellow-700 dark:text-yellow-300">{data.totals?.past_period ?? 0}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Прошло за период</p>
-            </div>
-            <div className="rounded-lg bg-purple-50 dark:bg-purple-900/20 p-3">
-              <p className="text-xl font-bold text-purple-700 dark:text-purple-300">{data.totals?.users_total ?? 0}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Всего пользователей</p>
+            <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+              <h4 className="text-sm font-semibold mb-2">Использование оборудования по загрузке залов</h4>
+              <p className="text-xs text-gray-500 mb-2">Количество ВКС в зале за выбранный период — оценка нагрузки установленного оборудования, не фактические часы работы устройств.</p>
+              <div className="space-y-1 text-sm">
+                {(data.equipment_room_usage ?? []).map((item: any) => <div key={item.room_id} className="flex justify-between gap-2"><span>{item.room} · устройств: {item.equipment_count}</span><b>{item.meetings_count} ВКС</b></div>)}
+                {(data.equipment_room_usage ?? []).length === 0 && <span className="text-gray-400">Нет данных об оборудовании</span>}
+              </div>
             </div>
           </div>
 
