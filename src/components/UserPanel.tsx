@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { User, Meeting, Tag, ScheduleConflict } from "../types";
-import { roomsAPI, meetingsAPI, clientTodayKey, clientNowHm } from "../api/client";
+import { roomsAPI, meetingsAPI, apiRequest, clientTodayKey, clientNowHm } from "../api/client";
 import {
   syncServerTime,
   isTimeSynced,
@@ -503,8 +503,52 @@ function CreateMeetingForm({
           />
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ссылка ВКС</label>
+        <div className="md:col-span-2 rounded-lg border border-blue-200 dark:border-blue-800 p-3 space-y-3">
+          <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Платформа видеосвязи и создание ссылки</div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа</label>
+            <select
+              value={formData.linkProvider || "yandex_telemost"}
+              onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })}
+              className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg"
+            >
+              <option value="yandex_telemost">Яндекс Телемост</option>
+              <option value="sberjazz">СберJazz</option>
+              <option value="vk">VK / VK Видео</option>
+              <option value="zoom">Zoom</option>
+              <option value="other">Другая платформа</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${(formData.linkCreationMode || "admin") === "admin" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
+              <input type="radio" name="linkCreationMode" checked={(formData.linkCreationMode || "admin") === "admin"} onChange={() => setFormData({ ...formData, linkCreationMode: "admin", link: "" })} />
+              <span><strong className="block text-sm">Создать ссылку администратору</strong><span className="text-xs text-gray-500">Администратор получит уведомление и добавит ссылку выбранной платформы.</span></span>
+            </label>
+            <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${formData.linkCreationMode === "self" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
+              <input type="radio" name="linkCreationMode" checked={formData.linkCreationMode === "self"} onChange={() => setFormData({ ...formData, linkCreationMode: "self" })} />
+              <span><strong className="block text-sm">У меня уже есть ссылка</strong><span className="text-xs text-gray-500">Вставьте готовую ссылку самостоятельно.</span></span>
+            </label>
+          </div>
+          {formData.linkCreationMode === "self" && <>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Готовая ссылка ВКС</label>
+            <input
+              type="text"
+              inputMode="url"
+              value={formData.link || ""}
+              onChange={(e) => setFormData({ ...formData, link: e.target.value })}
+              onPaste={(e) => {
+                const t = e.clipboardData.getData("text");
+                if (t) { e.preventDefault(); setFormData({ ...formData, link: t.trim() }); }
+              }}
+              className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg"
+              placeholder="Вставьте ссылку на видеовстречу"
+            />
+          </>}
+          {(formData.linkCreationMode || "admin") === "admin" && (
+            <p className="text-xs text-amber-700 dark:text-amber-300">После создания ВКС заявка автоматически поступит администратору. В админке встреча будет отмечена как «Ссылка не создана», пока администратор не добавит ссылку.</p>
+          )}
+          <VksInviteBlock link={formData.link} copyToClipboard={copyToClipboard} />
+        </div>
           <div className="flex gap-2 flex-wrap">
             <input
               type="text"
@@ -822,6 +866,8 @@ export default function UserPanel({
     // Ссылка ВКС остаётся пустой до создания реальной комнаты серверной очередью.
     // Локальная заглушка давала несуществующий код комнаты и ошибку входа.
     link: "",
+    linkProvider: "yandex_telemost",
+    linkCreationMode: "admin",
     room: "",
     status: "scheduled",
     reminderMinutes: getDefaultReminder(),
@@ -1311,6 +1357,8 @@ export default function UserPanel({
     // (422 валидация, истёкший токен и т.п.) — без проверки форма
     // «тихо» закрывалась, и казалось, что создание конференции не работает.
     const payload: Meeting = { ...formData };
+    (payload as any).link_provider = payload.linkProvider || "yandex_telemost";
+    (payload as any).link_creation_mode = payload.linkCreationMode || "admin";
     // Страховки от «сервер отклонил заявку»: значения полей приводим к тем
     // форматам, которые принимает бэкенд (HH:mm, reminder_minutes 5..1440).
     payload.startTime = normHm(payload.startTime);
@@ -1350,6 +1398,16 @@ export default function UserPanel({
       (payload as any).echo_client_now = clientNowHm();
     }
     const saved = editingMeeting ? await updateMeeting(editingMeeting.id, payload) : await createMeeting(payload);
+    if (saved && !editingMeeting && (payload.linkCreationMode || "admin") === "admin") {
+      try {
+        await apiRequest(`/meetings/${(saved as any).id}/vks-link-requests`, {
+          method: "POST",
+          body: JSON.stringify({ comment: `Прошу администратора создать ссылку на платформе: ${payload.linkProvider || "yandex_telemost"}.` }),
+        });
+      } catch (requestError: any) {
+        alert("Конференция создана, но заявку на ссылку автоматически отправить не удалось. Администратор увидит встречу в списке «Ссылки ВКС». " + (requestError?.message || ""));
+      }
+    }
 
     if (!saved) {
       // Показываем КОНКРЕТНУЮ причину с сервера (например, «Нельзя создать
@@ -1388,6 +1446,8 @@ export default function UserPanel({
     // а reminderMinutes из устаревшего кэша мог быть пустым.
     setFormData({
       ...meeting,
+      linkProvider: (meeting as any).link_provider || meeting.linkProvider || "yandex_telemost",
+      linkCreationMode: meeting.link ? "self" : "admin",
       startTime: normHm(meeting.startTime),
       endTime: normHm(meeting.endTime),
       reminderMinutes: normalizeReminderMinutes(meeting.reminderMinutes),
