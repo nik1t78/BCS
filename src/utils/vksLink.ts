@@ -42,7 +42,7 @@ export function isVksLink(link?: string | null): boolean {
   }
 }
 
-export function buildJoinUrl(link?: string | null): string {
+export function buildJoinUrl(\n  link?: string | null,\n  _meetingPassword?: string | null,\n  _extra?: { description?: string | null; note?: string | null } | null\n): string {
   return link ? sanitizeVksLink(link) || link : "";
 }
 
