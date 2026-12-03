@@ -253,31 +253,7 @@ docker compose exec backend php artisan db:backup:verify backup-YYYY-MM-DD_HH-mm
 
 Проверку восстановления выполняйте только в отдельную тестовую БД. Никогда не восстанавливайте архив поверх production-базы для проверки.
 
-## 10. Необязательный VKS-бот Яндекс Телемост
-
-Бот использует Playwright и корпоративную авторизацию SaluteJazz; Chromium-профиль и SSO cookies сохраняются в отдельном Docker volume. Старый Selenium-движок удалён. Реальное создание конференции требует действующей корпоративной учётной записи.
-
-В корневом .env задайте локально:
-
-```dotenv
-VKSBOT_EXPECTED=true
-VKSBOT_AUTO=true
-BOT_TOKENS=уникальный_длинный_секрет
-SALUTEJAZZ_EMAIL=корпоративная_почта
-SALUTEJAZZ_PASSWORD=пароль_учётной_записи
-```
-
-Не передавайте секреты в чат, GitHub, скриншоты или логи. Затем запустите контейнер:
-
-```powershell
-docker compose --profile bot up -d --build Яндекс Телемост
-docker compose ps vks-bot
-docker compose logs --tail=100 vks-bot
-```
-
-Проверяйте /health и журнал бота в админке. Если SaluteJazz запросит MFA/CAPTCHA, подтвердите её штатным способом вручную; обходить дополнительные проверки нельзя. Если корпоративные данные не настроены, бот не создаёт фиктивную ссылку: встреча остаётся без реальной ссылки и получает ошибку.
-
-## 11. Яндекс Телемост
+## 10. Яндекс Телемост
 
 Интеграция создаёт ссылку через официальный REST API. Для OAuth-приложения требуется право `telemost-api:conferences.create`; токен передаётся серверу через корневой `.env` и не должен попадать в браузер или Git. По документации Яндекса обычную публичную встречу может создавать и пользователь с личным Яндекс ID; доступ только для домена организации, трансляции и другие корпоративные возможности зависят от прав аккаунта и тарифа Яндекс 360 для бизнеса.
 
@@ -293,7 +269,7 @@ YANDEX_TELEMOST_WAITING_ROOM_LEVEL=PUBLIC
 В интерфейсе создания ВКС выберите «Яндекс Телемост». После изменения конфигурации пересоздайте backend и фоновые службы, затем очистите кеш конфигурации:
 
 ```powershell
-docker compose up -d --build backend queue scheduler
+docker compose up -d --force-recreate backend queue scheduler
 docker compose exec backend php artisan config:clear
 ```
 
