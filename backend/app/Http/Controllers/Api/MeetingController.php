@@ -542,6 +542,7 @@ class MeetingController extends Controller
             'end_time' => ['sometimes', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
+            'link_provider' => 'sometimes|nullable|in:yandex_telemost,sberjazz,vk,zoom,other,manual',
             'status' => 'sometimes|in:scheduled,in-progress,completed,cancelled',
             'priority' => 'sometimes|in:low,medium,high',
             'reminder_minutes' => 'sometimes|integer|min:5|max:1440',
