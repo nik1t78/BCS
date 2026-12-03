@@ -44,9 +44,11 @@ class NotificationStreamController extends Controller
             if ($rawToken === '' || substr_count($rawToken, '|') !== 1) {
                 return $this->unavailableResponse('invalid_token');
             }
-            [$id, $tokenPart] = explode('|', $rawToken, 2);
             try {
-                $pat = PersonalAccessToken::findToken($tokenPart, $id);
+                // Sanctum ожидает полный формат токена "id|secret".
+                // Передача только secret (или двух аргументов) не находит токен,
+                // поэтому EventSource сразу переключался на резервный поллинг.
+                $pat = PersonalAccessToken::findToken($rawToken);
                 $user = $pat?->tokenable;
             } catch (\Throwable $e) {
                 report($e);
