@@ -95,14 +95,6 @@ return Application::configure(basePath: dirname(__DIR__))
                  ->dailyAt('02:30')
                  ->withoutOverlapping();
 
-        // Автопилот ссылок ВКС: контроль ближайших конференций и постановка
-        // отсутствующих/нерабочих ссылок в очередь. Дедупликация выполняется
-        // внутри команды через cache locks.
-        $schedule->command('vks:autopilot')
-                 ->everyMinute()
-                 ->withoutOverlapping()
-                 ->runInBackground();
-
         // Общий мониторинг MySQL/Redis/nginx/queue-worker.
         $schedule->command('system:monitor')
                  ->everyFiveMinutes()
