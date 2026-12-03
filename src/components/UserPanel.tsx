@@ -683,7 +683,7 @@ function CreateMeetingForm({
             value={formData.link}
             onChange={(e) => setFormData((f) => ({ ...f, link: e.target.value }))}
             className="w-full min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-            placeholder="Вставьте готовую ссылку ВКС"
+            placeholder="Вставьте ссылку или оставьте пустым"
           />
           {isVksLink(formData.link) && vksHint && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
@@ -1928,7 +1928,7 @@ export default function UserPanel({
                       value={formData.link}
                       onChange={(e) => setFormData((f) => ({ ...f, link: e.target.value }))}
                       className="w-full min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-                      placeholder="Вставьте готовую ссылку ВКС"
+                      placeholder="Вставьте ссылку или оставьте пустым"
                     />
                     {isVksLink(formData.link) && vksHint && (
                       <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
