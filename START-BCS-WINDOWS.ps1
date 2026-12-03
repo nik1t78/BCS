@@ -55,7 +55,7 @@ docker compose run --rm --no-deps backend-assets
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось скопировать backend public assets.' }
 
 Write-Host 'Создаю резервную копию БД перед миграциями...' -ForegroundColor Cyan
-# Имя архива берём из stdout Artisan. Не вызываем sh -lc с вложенным $():
+# Имя архива берём из stdout Artisan. Не запускаем дополнительную POSIX-оболочку с вложенным $():
 # Windows PowerShell 5.1 может испортить кавычки при передаче native-команде.
 $backupOutput = docker compose exec -T backend php artisan db:backup --keep=14 2>&1
 $backupExitCode = $LASTEXITCODE
