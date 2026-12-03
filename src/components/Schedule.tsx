@@ -377,8 +377,7 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Платформа связи</label>
-                        <select value={editForm.linkProvider} onChange={(e) => setEditForm({ ...editForm, linkProvider: e.target.value })} className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100">
-                          <option value="yandex_telemost">Яндекс Телемост</option>
+                        <select value={editForm.linkProvider === "yandex_telemost" ? "other" : (editForm.linkProvider || "other")} onChange={(e) => setEditForm({ ...editForm, linkProvider: e.target.value })} className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100">
                           <option value="sberjazz">СберJazz</option>
                           <option value="vk">VK / VK Видео</option>
                           <option value="zoom">Zoom</option>
