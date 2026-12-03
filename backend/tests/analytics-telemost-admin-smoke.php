@@ -6,6 +6,7 @@ $root = dirname(__DIR__);
 $autopilot = file_get_contents($root . '/app/Console/Commands/VksAutopilot.php');
 $analytics = file_get_contents($root . '/app/Http/Controllers/Api/AnalyticsController.php');
 $admin = file_get_contents($root . '/../src/components/AdminPanel.tsx');
+$user = file_get_contents($root . '/../src/components/UserPanel.tsx');
 $exports = file_get_contents($root . '/../src/components/ReportsExport.tsx');
 $docs = file_get_contents($root . '/../docs/YANDEX-TELEMOST-INTEGRATION.md');
 
@@ -20,6 +21,13 @@ $checks = [
     'admin can manually enter a Telemost URL in the meeting form' =>
         str_contains($admin, 'link: e.target.value')
         && str_contains($admin, 'https://telemost.yandex.ru/...'),
+    'users can paste a ready link without selecting a platform' =>
+        str_contains($user, 'link: e.target.value')
+        && !str_contains($user, 'Платформа видеосвязи')
+        && str_contains($user, 'sanitizeVksLink(payload.link)'),
+    'new meeting form shows the dated H drive reminder' =>
+        str_contains($user, 'Необходимо положить ссылку на ВКС на сетевой диск H:\\ВКС от')
+        && str_contains($user, 'formatRuDate(serverTodayKey())'),
     'analytics include cancelled meetings and no-show attendance' =>
         str_contains($analytics, "'cancelled' => $cancelled")
         && str_contains($analytics, "'no_show' => $noShows")
