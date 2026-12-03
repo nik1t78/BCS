@@ -37,7 +37,7 @@ export function sanitizeVksLink(link?: string | null): string {
   try {
     const url = new URL(candidate);
     if (url.protocol !== "https:" || url.username || url.password) return value;
-    if (!["telemost.yandex.ru", "salutejazz.ru"].includes(url.hostname.toLowerCase())) return value;
+    if (!["telemost.yandex.ru"].includes(url.hostname.toLowerCase())) return value;
     return url.toString();
   } catch {
     return value;
@@ -54,7 +54,7 @@ export function isVksLink(link?: string | null): boolean {
 
   try {
     const url = new URL(sanitizeVksLink(link));
-    return url.protocol === "https:" && ["telemost.yandex.ru", "salutejazz.ru"].includes(url.hostname.toLowerCase());
+    return url.protocol === "https:" && ["telemost.yandex.ru"].includes(url.hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -79,7 +79,7 @@ export function vksRoomCodeFromLink(link?: string | null): string | null {
 
   try {
     const url = new URL(sanitizeVksLink(link));
-    return url.hostname === "salutejazz.ru" ? url.pathname.split("/").filter(Boolean).pop() || null : null;
+    return null;
   } catch {
     return null;
   }
