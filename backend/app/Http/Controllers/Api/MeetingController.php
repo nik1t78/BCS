@@ -858,7 +858,7 @@ class MeetingController extends Controller
                         'type' => 'info',
                         'read' => false,
                     ]);
-                } catch (\\Throwable $e) {
+                } catch (\Throwable $e) {
                     report($e); // перенос уже сохранён — сбой уведомления не должен возвращать ложный 500
                 }
             }

@@ -994,7 +994,7 @@ export async function getNotifications(params?: {
   }
 }
 
-export async function markNotificationRead(id: string, params?: { all?: boolean }): Promise<boolean> {
+export async function markNotificationRead(id: string): Promise<boolean> {
   try {
     await notificationsAPI.markAsRead(id, params);
     return true;
