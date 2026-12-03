@@ -147,6 +147,7 @@ class AnalyticsController extends Controller
             'totals' => [
                 'completed' => Meeting::where('date', '>=', $since)->where('status', 'completed')->count(),
                 'cancelled' => Meeting::where('date', '>=', $since)->where('status', 'cancelled')->count(),
+                'no_show' => DB::table('meeting_attendances')->where('status', 'no_show')->where('created_at', '>=', now()->subWeeks($weeks))->count(),
                 'scheduled' => Meeting::where('date', '>=', $since)->where('status', 'scheduled')->count(),
                 'upcoming' => Meeting::where('date', '>=', now()->toDateString())
                     ->where('status', 'scheduled')->count(),

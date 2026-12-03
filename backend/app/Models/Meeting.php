@@ -143,6 +143,16 @@ class Meeting extends Model
         return $this->hasMany(MeetingRsvp::class);
     }
 
+    public function timeProposals()
+    {
+        return $this->hasMany(MeetingTimeProposal::class);
+    }
+
+    public function attendances()
+    {
+        return $this->hasMany(MeetingAttendance::class);
+    }
+
     /**
      * Scope: корзина (только мягко удалённые), виден админу/модератору целиком,
      * обычному пользователю — только его встречи

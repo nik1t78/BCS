@@ -72,6 +72,12 @@ return Application::configure(basePath: dirname(__DIR__))
                  ->withoutOverlapping()
                  ->runInBackground();
 
+        // Подтверждённые участники, которых не отметили после завершения ВКС,
+        // автоматически попадают в отчёт как неявившиеся.
+        $schedule->command('meetings:close-attendance')
+                 ->everyFiveMinutes()
+                 ->withoutOverlapping();
+
         $schedule->command('meetings:send-notifications')
                  ->everyFifteenMinutes()
                  ->withoutOverlapping();

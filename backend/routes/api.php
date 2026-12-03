@@ -242,6 +242,17 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'index']);
     Route::post('/meetings/{meeting}/rsvp', [\App\Http\Controllers\Api\MeetingRsvpController::class, 'store']);
 
+    // Лист ожидания, предложения альтернативного времени и фактическая явка.
+    Route::get('/waitlist', [\App\Http\Controllers\Api\VksOperationsController::class, 'waitlistIndex']);
+    Route::post('/waitlist', [\App\Http\Controllers\Api\VksOperationsController::class, 'waitlistStore']);
+    Route::post('/waitlist/{entry}/respond', [\App\Http\Controllers\Api\VksOperationsController::class, 'waitlistRespond']);
+    Route::delete('/waitlist/{entry}', [\App\Http\Controllers\Api\VksOperationsController::class, 'waitlistDestroy']);
+    Route::get('/meetings/{meeting}/time-proposals', [\App\Http\Controllers\Api\VksOperationsController::class, 'proposalsIndex']);
+    Route::post('/meetings/{meeting}/time-proposals', [\App\Http\Controllers\Api\VksOperationsController::class, 'proposalsStore']);
+    Route::post('/time-proposals/{proposal}/decision', [\App\Http\Controllers\Api\VksOperationsController::class, 'proposalDecision']);
+    Route::get('/meetings/{meeting}/attendance', [\App\Http\Controllers\Api\VksOperationsController::class, 'attendanceIndex']);
+    Route::put('/meetings/{meeting}/attendance', [\App\Http\Controllers\Api\VksOperationsController::class, 'attendanceStore']);
+
     // Переговорные комнаты: справочник и доступность (бронирование через поле room встречи)
     Route::get('/rooms', [\App\Http\Controllers\Api\RoomController::class, 'index']);
     Route::get('/rooms/{room}/availability', [\App\Http\Controllers\Api\RoomController::class, 'availability']);
@@ -306,6 +317,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/admin/heatmap', [\App\Http\Controllers\Api\AnalyticsController::class, 'heatmap']);
         // Дашборд нагрузки системы (встречи по дням/часам, топ комнат, активность)
         Route::get('/admin/load', [\App\Http\Controllers\Api\AnalyticsController::class, 'load']);
+        Route::get('/admin/vks/time-proposals', [\App\Http\Controllers\Api\VksOperationsController::class, 'proposalsAdminIndex']);
         // Контроль отсутствующих ссылок и управление Яндекс Телемостом.
         Route::get('/admin/vks/missing-links', [\App\Http\Controllers\Api\TelemostController::class, 'missing']);
         Route::post('/admin/vks/{meeting}/telemost', [\App\Http\Controllers\Api\TelemostController::class, 'create']);

@@ -8,6 +8,7 @@ import { SortMode, SORT_OPTIONS, sortMeetings } from "../utils/meetingSort";
 import { rescheduleMeeting, checkRescheduleConflicts } from "../store-api";
 import RoomsManager from "./RoomsManager";
 import VksLinksPanel from "./VksLinksPanel";
+import VksOperationsPanel from "./VksOperationsPanel";
 import TvScreenPreview from "./TvScreenPreview";
 import OutlookCalendar, { OutlookView } from "./OutlookCalendar";
 import { buildJoinUrl, extractPswFromAny } from "../utils/vksLink";
@@ -342,7 +343,7 @@ function LoadDashboard() {
 export default function AdminPanel({ user }: AdminPanelProps) {
   const [users, setUsers] = useState<User[]>([]);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
-  const [activeTab, setActiveTab] = useState<"users" | "meetings" | "rooms" | "stats" | "trash" | "audit" | "status" | "vkslinks">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "meetings" | "rooms" | "stats" | "trash" | "audit" | "status" | "vkslinks" | "vksops">("users");
   // Количество переговорных комнат — бейдж на вкладке «Комнаты» (как у
   // «Пользователи» и «Конференции»).
   const [roomsCount, setRoomsCount] = useState<number | undefined>(undefined);
@@ -881,6 +882,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             ...(user.role === "admin" ? [{ id: "trash", label: "Корзина", icon: "fa-trash-restore" }] : []),
             ...(user.role === "admin" ? [{ id: "audit", label: "Аудит", icon: "fa-shield-alt" }] : []),
             ...(user.role === "admin" ? [{ id: "vkslinks", label: "Ссылки ВКС", icon: "fa-link" }] : []),
+            ...(user.role === "admin" ? [{ id: "vksops", label: "Операции ВКС", icon: "fa-tasks" }] : []),
             ...(user.role === "admin" ? [{ id: "status", label: "Статус системы", icon: "fa-heartbeat" }] : []),
           ].map((tab) => (
             <button
@@ -1652,6 +1654,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       )}
 
       {activeTab === "vkslinks" && user.role === "admin" && <VksLinksPanel />}
+      {activeTab === "vksops" && user.role === "admin" && <VksOperationsPanel />}
 
       {activeTab === "stats" && (
         <div className="space-y-6">
