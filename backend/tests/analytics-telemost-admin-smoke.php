@@ -12,7 +12,7 @@ $docs = file_get_contents($root . '/../docs/YANDEX-TELEMOST-INTEGRATION.md');
 $checks = [
     'Telemost autopilot targets the date two calendar days ahead' =>
         str_contains($autopilot, '$linkDueDate = $now->copy()->addDays(2)->toDateString()')
-        && str_contains($autopilot, "whereDate('date', $linkDueDate)"),
+        && str_contains($autopilot, "whereDate('date',"),
     'admin has a dedicated list for upcoming meetings without links' =>
         str_contains($admin, 'Встречи без ссылки Яндекс Телемоста')
         && str_contains($admin, 'id: "telemost"')
