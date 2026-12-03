@@ -493,7 +493,7 @@ class MeetingController extends Controller
         } else {
             $meeting->update(['vks_link_status' => 'requested']);
             try {
-                $adminIds = \\App\\Models\\User::query()
+                $adminIds = \App\Models\User::query()
                     ->where('role', 'admin')
                     ->where('is_active', true)
                     ->pluck('id');
@@ -506,7 +506,7 @@ class MeetingController extends Controller
                         'read' => false,
                     ]);
                 }
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 report($e); // уведомление не должно отменять уже сохранённую встречу
             }
         }
