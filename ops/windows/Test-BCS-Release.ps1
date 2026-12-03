@@ -100,7 +100,7 @@ Write-Host "`nПроверка завершена. Отчёт: $report" -Foregro
 Write-Host "Скрипт не меняет и не удаляет базу данных или Docker volumes."
 
 $hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
-Write-Result -Name 'SaluteJazz token configured' -Ok $hasBotToken -Details 'Значение секрета не выводится'
+Write-Result -Name 'Yandex Telemost OAuth token configured' -Ok $hasTelemostToken -Details 'Значение секрета не выводится'
 Write-Result -Name 'MAX token configured' -Ok $hasMaxToken -Details 'Значение секрета не выводится'
 
 
