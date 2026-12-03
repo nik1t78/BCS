@@ -62,6 +62,12 @@ return Application::configure(basePath: dirname(__DIR__))
                  ->withoutOverlapping()
                  ->runInBackground();
 
+        // За два дня до встречи напомнить администраторам о ВКС без ссылки.
+        // Команда идемпотентна в пределах календарного дня и не создаёт конференции.
+        $schedule->command('vks:remind-missing-links')
+                 ->everyFifteenMinutes()
+                 ->withoutOverlapping();
+
         // Фикс «Свободные залы показывают прошедшие брони»: встречи, у которых
         // закончилось время, оставались в статусе scheduled/in-progress до
         // ручного запуска meetings:auto-complete — их слоты продолжали красить
