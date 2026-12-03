@@ -114,9 +114,7 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
   const createOpen = createPrefill !== null;
 
   // Единая точка: при любом предзаполнении форма ВКС открывается сразу.
-  // Поле ссылки оставляем ПУСТЫМ (autoLink=true) — живая комната на
-  // salutejazz.ru создаётся Playwright-ботом через серверную очередь.
-  // Раньше ссылка генерировалась локально сразу, но такой коды комнаты НЕ
+  // Поле ссылки оставляем пустым: реальную конференцию создаёт API Яндекс Телемоста.
   // существовали на платформе → «неправильный пароль» при входе.
   const openCreatePanel = (p: MeetingPrefill) => {
     setCreatePrefill({ ...p, autoLink: true, link: "" });
