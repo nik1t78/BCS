@@ -1,45 +1,25 @@
 # Подключение интеграций BCS/VKS
 
-Новые конференции BCS создаёт только через **Яндекс Телемост**. Браузерного бота SaluteJazz/Сбер Джаз в проекте больше нет. MAX остаётся отдельной интеграцией для исходящих уведомлений и не является платформой видеоконференций.
+## Ссылки на ВКС
 
-## 1. Яндекс Телемост
+Автоматическое создание конференций через Яндекс Телемост отключено. Не нужно регистрировать OAuth-приложение, получать OAuth-токен или настраивать API Яндекса.
 
-Подробная инструкция: [YANDEX-TELEMOST-INTEGRATION.md](YANDEX-TELEMOST-INTEGRATION.md).
+Пользователь создаёт встречу с готовой HTTPS-ссылкой либо оставляет поле пустым. В последнем случае встреча сохраняется как заявка, администратор получает уведомление, вручную создаёт конференцию на доступной платформе и вставляет ссылку в админ-панели → «Ссылки ВКС».
 
-Краткая настройка в корневом `.env`:
+Платформа отдельно не выбирается. Принимаются готовые HTTPS-ссылки используемых в организации сервисов (Яндекс Телемост, SaluteJazz/Сбер Джаз, Google Meet, Zoom, VK и другие HTTPS-сервисы). Приложение не вызывает API платформ и не создаёт комнаты автоматически.
+
+Подробности: [Ручное создание ссылок ВКС](YANDEX-TELEMOST-INTEGRATION.md).
+
+## MAX
+
+MAX остаётся отдельным каналом уведомлений и не является платформой видеоконференций. Для исходящих сообщений настройте серверный `.env`:
 
 ```dotenv
-YANDEX_TELEMOST_ENABLED=true
-YANDEX_TELEMOST_OAUTH_TOKEN=ВАШ_OAUTH_ТОКЕН
-YANDEX_TELEMOST_API_URL=https://cloud-api.yandex.net/v1/telemost-api
-YANDEX_TELEMOST_WAITING_ROOM_LEVEL=PUBLIC
-YANDEX_TELEMOST_AUTOPILOT_BATCH=50
+MESSENGER=max
+MAX_ENABLED=true
+MAX_API_URL=https://platform-api2.max.ru
+MAX_BOT_TOKEN=ВАШ_ТОКЕН_БОТА
+MAX_BOT_LINK=ССЫЛКА_НА_БОТА
 ```
 
-Нужен OAuth-доступ с правом `telemost-api:conferences.create`. Секрет хранится только на сервере.
-
-После изменения:
-
-```powershell
-docker compose config --quiet
-docker compose up -d --force-recreate backend queue scheduler
-docker compose exec backend php artisan config:clear
-docker compose exec backend php artisan config:cache
-```
-
-## 2. MAX — уведомления
-
-MAX используется отдельно от видеосвязи для исходящих уведомлений о встречах и событиях. Для него нужны токен MAX Bot API, идентификатор чата и настройки `MESSENGER`, `MAX_ENABLED`, `MAX_BOT_TOKEN`, `MAX_BOT_LINK`, `ADMIN_ALERT_CHAT_ID`. Приём команд из MAX в BCS не включён.
-
-## 3. Проверка
-
-```powershell
-docker compose ps
-docker compose logs --since=15m --tail=150 backend queue scheduler
-docker compose exec backend php artisan queue:failed
-docker compose exec backend php artisan vks:autopilot
-```
-
-HTTP 401 от Яндекса — неверный, истёкший или отозванный OAuth-токен. HTTP 403 — проверьте scope, лицензию и права аккаунта. Не отправляйте токены, пароли и содержимое `.env` в чат или GitHub.
-
-Существующие встречи и ссылки не удаляются при переходе на Яндекс Телемост. Новые конференции через прежнюю платформу не создаются.
+Не передавайте токен в frontend, GitHub, скриншоты или чат. После обновления конфигурации пересоздайте backend и queue, очистите config cache и проверьте доставку тестового уведомления.
