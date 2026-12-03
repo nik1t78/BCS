@@ -193,23 +193,14 @@ class MeetingController extends Controller
                 $request->merge(['link' => null]);
             } else {
                 // Ссылка могла прийти «грязной» после вставки из приглашения:
-                // без протокола (например, ссылку из старого приглашения), с хвостом
+                // без протокола, с хвостом
                 // текста («... Пароль: 123 Войти») или с кавычками. Правило `url`
                 // такое отклоняет → фронт показывал «ссылка — корректный URL».
                 // Чистим до чистого адреса и дописываем https:// при отсутствии схемы.
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
                 if (preg_match('#(?:https?://)?((?:www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:/|\?|\#)\S*)#i', $candidate, $m)) {
                     $host = strtolower(parse_url('http://' . $m[1], PHP_URL_HOST) ?: '');
-                    if ($host === 'telemost.yandex.ru') { // only supported provider
-                        // наш ВКС: берём только путь+запрос комнаты, отбрасывая
-                        // мусор после ссылки (текст приглашения) и дописывая схему
-                        if (preg_match('#(?:https?://)?(?:www\.)?salutejazz\.ru(/calls/\S*)#i', $candidate, $p)) {
-                            $path = rtrim($p[1], " \t\n\r\0\x0B\'\"“”<>,;");
-                            $request->merge(['link' => 'https://telemost.yandex.ru' . $path]);
-                        } else {
-                            $request->merge(['link' => 'https://' . $m[1]]);
-                        }
-                    } elseif (!preg_match('#^https?://#i', $candidate)) {
+                    if (!preg_match('#^https?://#i', $candidate)) {
                         // посторонний домен без схемы — дописываем https://
                         $request->merge(['link' => 'https://' . $m[1]]);
                     } else {
