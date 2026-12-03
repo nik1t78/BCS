@@ -125,15 +125,14 @@ Nginx слушает порт **80** на `0.0.0.0` — сайт доступе�
 
 ### Вариант 0 — скачал архив без git (Windows, самый быстрый путь)
 
-Распакуйте архив в `D:\server\BCS` и выполните ОДИН раз подготовку — она восстановит
-каркас Laravel (`backend/config`, `backend/storage`, `backend/bootstrap/cache`), создаст
-`.env`-файлы и сгенерирует `APP_KEY`:
+Распакуйте архив в `D:\server\BCS`. Для Windows используйте единый безопасный сценарий запуска:
 
 ```powershell
 cd D:\server\BCS
-cp .env.example .env; copy backend\.env.example backend\.env  # затем key:generate см. ниже
-docker compose up -d --build
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\START-BCS-WINDOWS.ps1
 ```
+
+Скрипт создаёт `.env` только при его отсутствии, не перезаписывает существующие настройки, делает и проверяет резервную копию перед миграциями. Не копируйте `.env.example` поверх действующего `.env`.
 
 Linux/macOS/WSL — те же команды в bash.
 
@@ -154,41 +153,19 @@ Linux/macOS/WSL — те же команды в bash.
 > `composer install` в образе идёт на packagist за «latest» и при плохой сети
 > падает с `curl error 28 ... Connection timed out`.
 
-```bash
-# 1. Клонировать репозиторий
-git clone https://github.com/nik1t78/BCS.git && cd BCS
+```powershell
+# Windows 10/11 — единый сценарий, включая безопасную подготовку .env,
+# резервную копию и проверку архива перед применением миграций.
+git clone --branch main --single-branch https://github.com/nik1t78/BCS.git D:\server\BCS
+cd D:\server\BCS
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\START-BCS-WINDOWS.ps1
 
-# 2. Создать файл секретов .env (НИКОГДА не коммитить!)
-cp .env.example .env
-# сгенерировать пароли:
-openssl rand -hex 16   # → DB_PASSWORD
-openssl rand -hex 16   # → DB_ROOT_PASSWORD
-openssl rand -hex 16   # → REDIS_PASSWORD
-# вписать их в .env, включая APP_KEY. Пустое значение APP_KEY= docker compose
-# считает отсутствующим и прерывается со строкой
-# "required variable APP_KEY is missing a value":
-docker compose run --rm backend php artisan key:generate --show
-# → скопировать вывод (base64:...) в APP_KEY=... в .env И в backend/.env
-# Windows PowerShell: Copy-Item .env.example .env; Get-Content .env
-# Проще: выполнить команды выше вручную — они тривиальны.
-
-# 3. Собрать и запустить всё (frontend, backend, nginx, mysql, redis, queue, scheduler)
-docker compose up -d --build
-
-# 4. Инициализация базы (только при ПЕРВОМ запуске)
-docker compose exec backend php artisan migrate --force
-# вложения отдаются nginx напрямую из storage/app/public (storage:link не обязателен)
-# Только для чистой development/test базы:
-# docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --force
-# В production демо-сидер пропускается; создайте первого admin через vks:admin-bootstrap.
-docker compose exec backend php artisan config:cache
-docker compose exec backend php artisan route:cache
-
-# 5. Открыть в браузере
-#    http://localhost                  — с этой машины
-#    http://<IP этой машины>/          — для пользователей локальной сети
-#    (например http://10.48.4.235/)
+# Проверить контейнеры и API
+docker compose ps
+Invoke-RestMethod http://localhost/api/health
 ```
+
+Для Linux используйте разделы 3–9 инструкции [START-AND-OPERATIONS-RU.md](docs/START-AND-OPERATIONS-RU.md). Не генерируйте новые пароли MySQL для уже существующей БД и не удаляйте `docker/mysql/data`.
 
 Если по IP не открывается — разрешите TCP-порт 80 в брандмауэре:
 
