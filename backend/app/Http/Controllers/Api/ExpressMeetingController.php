@@ -107,7 +107,8 @@ class ExpressMeetingController extends Controller
         }
 
         try {
-            if (config('services.vks_bot.auto', false) && config('services.vks_bot.expected', false)) {
+            $meeting->update(['vks_provider' => 'yandex_telemost']);
+            if (config('services.yandex_telemost.enabled', false) && filled(config('services.yandex_telemost.token', ''))) {
                 $meeting->update(['vks_link_status' => 'pending']);
                 \App\Jobs\CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
             } else {
