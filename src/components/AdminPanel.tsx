@@ -1145,7 +1145,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               ? [
                   {
                     id: "telemost",
-                    label: "Ссылки Телемост",
+                    label: "Ссылки ВКС",
                     icon: "fa-link",
                     count: meetings.filter(
                       (m) =>
@@ -1207,7 +1207,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-900/10">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки Яндекс Телемоста</h3>
+              <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки ВКС</h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
                 Администратор может открыть карточку и вставить ссылку. Автоматическая постановка ссылки запланирована
                 на дату за 2 дня до ВКС.
@@ -1720,7 +1720,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           type="text"
                           value={meetingForm.link || ""}
                           onChange={(e) => setMeetingForm({ ...meetingForm, link: e.target.value })}
-                          placeholder="https://telemost.yandex.ru/..."
+                          placeholder="Вставьте готовую HTTPS-ссылку"
                           className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
                         />
                       </div>
