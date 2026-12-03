@@ -475,7 +475,7 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
           прямо на главной; реальная ссылка создаётся серверной очередью. */}
       <FreeRoomsWidget
         onPickSlot={(roomName, startTime, endTime, date) => {
-          openCreatePanel({ date, startTime, endTime, room: roomName, autoLink: true });
+          openCreatePanel({ date, startTime, endTime, room: roomName });
         }}
       />
 
