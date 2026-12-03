@@ -696,7 +696,7 @@ function CreateMeetingForm({
               value={formData.link}
               onChange={(e) => setFormData({ ...formData, link: e.target.value })}
               onPaste={(e) => {
-                // разрешаем вставку любой ссылки (в т.ч. вручную созданной на salutejazz.ru)
+                // разрешаем вставку любой ссылки (в т.ч. из Яндекс Телемоста)
                 const t = e.clipboardData.getData("text");
                 if (t) {
                   e.preventDefault();
@@ -705,11 +705,7 @@ function CreateMeetingForm({
               }}
               className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
               placeholder={
-                formData.vksProvider === "yandex_telemost"
-                  ? "https://telemost.yandex.ru/... или вставьте ссылку"
-                  : false
-                    ? "Вставьте ссылку на видеовстречу"
-                    : "https://telemost.yandex.ru/..."
+                "https://telemost.yandex.ru/..."
               }
             />
           </div>
