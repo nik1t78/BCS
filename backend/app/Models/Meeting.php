@@ -22,6 +22,7 @@ class Meeting extends Model
         'participants',
         'participant_emails',
         'link',
+        'link_provider',
         'vks_link_status',
         'room',
         'status',
