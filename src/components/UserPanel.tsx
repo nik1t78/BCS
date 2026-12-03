@@ -670,34 +670,21 @@ function CreateMeetingForm({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Платформа видеосвязи
-          </label>
-          <div className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 text-sm text-blue-800 dark:text-blue-200">
-            Яндекс Телемост — создание конференции автоматически
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Для автоматического создания встречи в Телемосте администратор должен настроить OAuth-токен Яндекс 360 на
-            сервере.
-          </p>
-        </div>
-
-        <div>
+          {!editing && (
+            <p className="mb-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
+              Необходимо положить ссылку на ВКС на сетевой диск H:\ВКС от {formatRuDate(serverTodayKey())}
+            </p>
+          )}
+          {/* Вставка готовой ссылки без выбора платформы. */}
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ссылка ВКС</label>
-          <div className="flex gap-2 flex-wrap">
-            <input
-              type="text"
-              inputMode="url"
-              value={formData.link}
-              readOnly
-              className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-              placeholder="https://telemost.yandex.ru/..."
-            />
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            После сохранения встречи сервер автоматически создаст ссылку Яндекс Телемоста. Для этого администратор
-            должен настроить OAuth-токен на сервере.
-          </p>
+          <input
+            type="text"
+            inputMode="url"
+            value={formData.link}
+            onChange={(e) => setFormData((f) => ({ ...f, link: e.target.value }))}
+            className="w-full min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
+            placeholder="Вставьте ссылку или оставьте пустым"
+          />
           {isVksLink(formData.link) && vksHint && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
               <i className="fas fa-check mr-1"></i>
@@ -1426,14 +1413,20 @@ export default function UserPanel({
       alert("Дата окончания повтора не может быть раньше даты встречи");
       return;
     }
-    // Реальная ссылка Яндекс Телемоста создаётся сервером после сохранения.
-    // OAuth-токен остаётся на backend; создание выполняется через Laravel queue.
-    if (payload.link && isVksLink(payload.link)) {
-      payload.link = sanitizeVksLink(payload.link);
-    } else if (payload.link && /^https?:\/\//i.test(String(payload.link).trim())) {
-      payload.link = payload.link.trim();
+    // Пользователь может вставить готовую ссылку без выбора платформы.
+    // Пустое поле оставляет встречу без ссылки: её добавит администратор
+    // либо backend создаст ссылку Телемоста при настроенном OAuth.
+    if (payload.link) {
+      const sanitizedLink = sanitizeVksLink(payload.link);
+      if (!sanitizedLink) {
+        alert(
+          "Вставьте действительную ссылку Яндекс Телемоста или оставьте поле пустым — ссылку добавит администратор."
+        );
+        return;
+      }
+      payload.link = sanitizedLink;
     } else {
-      delete payload.link;
+      payload.link = "";
     }
 
     clearLastMeetingSaveError();
@@ -1921,32 +1914,22 @@ export default function UserPanel({
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Платформа видеосвязи
-                    </label>
-                    <div className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 text-sm text-blue-800 dark:text-blue-200">
-                      Яндекс Телемост — создание конференции автоматически
-                    </div>
-                  </div>
-
-                  <div>
+                    {!editingMeeting && (
+                      <p className="mb-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
+                        Необходимо положить ссылку на ВКС на сетевой диск H:\ВКС от {formatRuDate(serverTodayKey())}
+                      </p>
+                    )}
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Ссылка ВКС
                     </label>
-                    <div className="flex gap-2 flex-wrap">
-                      <input
-                        type="text"
-                        inputMode="url"
-                        value={formData.link}
-                        readOnly
-                        className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-                        placeholder="https://telemost.yandex.ru/..."
-                      />
-                    </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                      После сохранения встречи сервер поставит создание конференции Яндекс Телемоста в очередь. Ссылка
-                      появится автоматически после ответа API Яндекса. Данные для приглашения участников показаны ниже.
-                    </p>
+                    <input
+                      type="text"
+                      inputMode="url"
+                      value={formData.link}
+                      onChange={(e) => setFormData((f) => ({ ...f, link: e.target.value }))}
+                      className="w-full min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
+                      placeholder="Вставьте ссылку или оставьте пустым"
+                    />
                     {isVksLink(formData.link) && vksHint && (
                       <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
                         <i className="fas fa-check mr-1"></i>

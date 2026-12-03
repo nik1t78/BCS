@@ -14,7 +14,7 @@ class VksAutopilot extends Command
 {
     protected $signature = 'vks:autopilot';
 
-    protected $description = 'Поставить будущие встречи без ссылки Яндекс Телемоста в очередь';
+    protected $description = 'Создать ссылки Яндекс Телемоста за два календарных дня до встречи';
 
     public function handle(): int
     {
@@ -25,20 +25,19 @@ class VksAutopilot extends Command
         }
 
         $now = now();
+        // Ссылку создаём за 2 календарных дня до ВКС, а не сразу после бронирования.
+        // Если планировщик пропустил запуск, встречи сегодняшнего/вчерашнего дня
+        // не обрабатываются этим правилом: администратор видит их в списке без ссылки
+        // и может вставить официальную ссылку вручную.
+        $linkDueDate = $now->copy()->addDays(2)->toDateString();
         $batch = max(1, min(200, (int) env('YANDEX_TELEMOST_AUTOPILOT_BATCH', 50)));
         $queued = 0;
 
         Meeting::query()
             ->where('status', 'scheduled')
+            ->whereDate('date', $linkDueDate)
             ->where(function ($query) {
                 $query->whereNull('link')->orWhere('link', '');
-            })
-            ->where(function ($query) use ($now) {
-                $query->whereDate('date', '>', $now->toDateString())
-                    ->orWhere(function ($today) use ($now) {
-                        $today->whereDate('date', $now->toDateString())
-                            ->whereTime('start_time', '>=', $now->format('H:i:s'));
-                    });
             })
             ->orderBy('date')
             ->orderBy('start_time')
