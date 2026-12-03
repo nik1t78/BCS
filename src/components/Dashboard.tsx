@@ -205,7 +205,7 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
         if (cancelled) return; // компонент мог размонтироваться за время запроса
         setMeetings(m);
         setUsers(u);
-        // Пока сервер создаёт реальную ссылку SaluteJazz, обновляем список
+        // Пока сервер создаёт реальную ссылку Яндекс Телемоста, обновляем список
         // раз в 10 секунд. В обычном режиме сохраняем редкий 5-минутный поллинг.
         const nextDelay = m.some(
           (meeting) => meeting.vksLinkStatus === "pending" || meeting.vksLinkStatus === "creating"
