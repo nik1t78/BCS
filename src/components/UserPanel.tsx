@@ -1810,12 +1810,17 @@ export default function UserPanel({
                   </div>
 
                   <div className="md:col-span-2 rounded-lg border border-blue-200 dark:border-blue-800 p-3 space-y-3">
+                    {!editingMeeting && (
+                      <p className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-3 text-sm font-medium text-amber-900 dark:text-amber-200">
+                        Необходимо положить ссылку на ВКС на сетевой диск H:\ВКС от {formatRuDate(serverTodayKey())}.
+                      </p>
+                    )}
                     <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Ссылка на ВКС</div>
                     <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Как получить ссылку на ВКС?</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${(formData.linkCreationMode || "admin") === "admin" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
                         <input type="radio" name="linkCreationMode" checked={(formData.linkCreationMode || "admin") === "admin"} onChange={() => setFormData({ ...formData, linkCreationMode: "admin", link: "" })} />
-                        <span><strong className="block text-sm">Создать ссылку администратору</strong><span className="text-xs text-gray-500">Администратор получит уведомление и добавит ссылку выбранной платформы.</span></span>
+                        <span><strong className="block text-sm">Создать ссылку администратору</strong><span className="text-xs text-gray-500">Администратор получит уведомление и добавит готовую ссылку.</span></span>
                       </label>
                       <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${formData.linkCreationMode === "self" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
                         <input type="radio" name="linkCreationMode" checked={formData.linkCreationMode === "self"} onChange={() => setFormData({ ...formData, linkCreationMode: "self" })} />
