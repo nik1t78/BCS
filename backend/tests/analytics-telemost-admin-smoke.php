@@ -18,7 +18,7 @@ $checks = [
         str_contains($autopilot, 'Автоматическое создание ВКС отключено')
         && !str_contains($autopilot, 'CreateVksLinkJob::dispatch'),
     'admin has a dedicated list for upcoming meetings without links' =>
-        str_contains($admin, 'Встречи без ссылки ВКС')
+        str_contains($admin, 'Заявки на создание ВКС и готовые ссылки')
         && str_contains($admin, 'id: "vks-links"')
         && str_contains($admin, '!m.link'),
     'admin has an inline VKS request collection with direct link saving' =>
@@ -48,8 +48,8 @@ $checks = [
         && str_contains($startup, 'BACKUP_FILE=')
         && str_contains($backupCommand, "BACKUP_FILE=' . basename($target)"),
     'analytics include cancelled meetings and no-show attendance' =>
-        str_contains($analytics, "'cancelled' => $cancelled")
-        && str_contains($analytics, "'no_show' => $noShows")
+        str_contains($analytics, "'cancelled' => " . '$cancelled')
+        && str_contains($analytics, "'no_show' => " . '$noShows')
         && str_contains($analytics, "'no_show'"),
     'analytics include equipment status and room usage' =>
         str_contains($analytics, 'equipment_by_status')
