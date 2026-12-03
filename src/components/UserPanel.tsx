@@ -504,25 +504,12 @@ function CreateMeetingForm({
         </div>
 
         <div className="md:col-span-2 rounded-lg border border-blue-200 dark:border-blue-800 p-3 space-y-3">
-          <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Платформа видеосвязи и создание ссылки</div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа</label>
-            <select
-              value={formData.linkProvider || "other"}
-              onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })}
-              className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg"
-            >
-              <option value="sberjazz">СберJazz</option>
-              <option value="vk">VK / VK Видео</option>
-              <option value="zoom">Zoom</option>
-              <option value="other">Другая платформа</option>
-            </select>
-          </div>
+          <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Ссылка на ВКС</div>
           <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Как получить ссылку на ВКС?</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${(formData.linkCreationMode || "admin") === "admin" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
               <input type="radio" name="linkCreationMode" checked={(formData.linkCreationMode || "admin") === "admin"} onChange={() => setFormData({ ...formData, linkCreationMode: "admin", link: "" })} />
-              <span><strong className="block text-sm">Создать ссылку администратору</strong><span className="text-xs text-gray-500">Администратор получит уведомление и добавит ссылку выбранной платформы.</span></span>
+              <span><strong className="block text-sm">Создать ссылку администратору</strong><span className="text-xs text-gray-500">Администратор получит уведомление и добавит готовую ссылку.</span></span>
             </label>
             <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${formData.linkCreationMode === "self" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
               <input type="radio" name="linkCreationMode" checked={formData.linkCreationMode === "self"} onChange={() => setFormData({ ...formData, linkCreationMode: "self" })} />
@@ -1369,7 +1356,7 @@ export default function UserPanel({
       try {
         await apiRequest(`/meetings/${(saved as any).id}/vks-link-requests`, {
           method: "POST",
-          body: JSON.stringify({ comment: `Прошу администратора создать ссылку на платформе: ${payload.linkProvider || "other"}.` }),
+          body: JSON.stringify({ comment: "Прошу администратора добавить готовую ссылку на ВКС." }),
         });
       } catch (requestError: any) {
         alert("Конференция создана, но заявку на ссылку автоматически отправить не удалось. Администратор увидит встречу в списке «Ссылки ВКС». " + (requestError?.message || ""));
@@ -1823,16 +1810,7 @@ export default function UserPanel({
                   </div>
 
                   <div className="md:col-span-2 rounded-lg border border-blue-200 dark:border-blue-800 p-3 space-y-3">
-                    <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Платформа видеосвязи и создание ссылки</div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа</label>
-                      <select value={formData.linkProvider || "other"} onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })} className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg">
-                                  <option value="sberjazz">СберJazz</option>
-                        <option value="vk">VK / VK Видео</option>
-                        <option value="zoom">Zoom</option>
-                        <option value="other">Другая платформа</option>
-                      </select>
-                    </div>
+                    <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Ссылка на ВКС</div>
                     <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Как получить ссылку на ВКС?</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${(formData.linkCreationMode || "admin") === "admin" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
