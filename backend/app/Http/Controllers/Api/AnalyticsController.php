@@ -96,19 +96,50 @@ class AnalyticsController extends Controller
             ->distinct('user_id')
             ->count('user_id');
 
+        $cancelled = Meeting::where('date', '>=', $since)
+            ->where('date', '<=', now()->toDateString())
+            ->where('status', 'cancelled')->count();
+        $noShows = DB::table('meeting_attendance')
+            ->join('meetings', 'meetings.id', '=', 'meeting_attendance.meeting_id')
+            ->where('meetings.date', '>=', $since)
+            ->where('meetings.date', '<=', now()->toDateString())
+            ->where('meeting_attendance.status', 'no_show')->count();
+        $equipmentByStatus = DB::table('room_equipment')
+            ->selectRaw('status, COUNT(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
+        // Фактический runtime устройств не измеряется: число ВКС в зале —
+        // прозрачный показатель нагрузки установленного там оборудования.
+        $equipmentRoomUsage = DB::table('room_equipment')
+            ->join('rooms', 'rooms.id', '=', 'room_equipment.room_id')
+            ->leftJoin('meetings', function ($join) use ($since) {
+                $join->on('meetings.room', '=', 'rooms.name')
+                    ->where('meetings.date', '>=', $since)
+                    ->where('meetings.date', '<=', now()->toDateString())
+                    ->whereNotIn('meetings.status', ['cancelled']);
+            })
+            ->selectRaw('rooms.id as room_id, rooms.name as room, COUNT(DISTINCT room_equipment.id) as equipment_count, COUNT(DISTINCT meetings.id) as meetings_count')
+            ->groupBy('rooms.id', 'rooms.name')
+            ->orderByDesc('meetings_count')
+            ->get();
+
         return response()->json([
             'weeks' => $weeks,
             'since' => $since,
-            'meetings_by_day' => $byDay,          // { "2026-10-05": 3, ... }
-            'meetings_by_hour' => $byHour,        // { "10": 12, ... }
-            'top_rooms' => $topRooms,             // { "Переговорная 1": 8, ... }
+            'meetings_by_day' => $byDay,
+            'meetings_by_hour' => $byHour,
+            'top_rooms' => $topRooms,
             'active_users_7d' => $logins7d,
+            'equipment_by_status' => $equipmentByStatus,
+            'equipment_room_usage' => $equipmentRoomUsage,
             'totals' => [
                 'upcoming' => Meeting::where('date', '>=', now()->toDateString())
                     ->where('status', 'scheduled')->count(),
                 'past_period' => Meeting::where('date', '>=', $since)
-                    ->where('date', '<', now()->toDateString())->count(),
-                'users_total' => \App\Models\User::where('is_active', true)->count(),
+                    ->where('date', '<', now()->toDateString())->where('status', 'completed')->count(),
+                'cancelled' => $cancelled,
+                'no_show' => $noShows,
+                'users_total' => \\App\\Models\\User::where('is_active', true)->count(),
             ],
         ]);
     }
