@@ -72,12 +72,6 @@ class Kernel extends ConsoleKernel
                  ->sundayAt('04:00')
                  ->withoutOverlapping();
 
-        // Автопилот: ставит отсутствующие ссылки Яндекс Телемоста в очередь.
-        $schedule->command('vks:autopilot')
-                 ->everyMinute()
-                 ->withoutOverlapping()
-                 ->runInBackground();
-
         // NOTE: heartbeat воркера очереди пишет отдельный процесс
         // `php artisan queue:heartbeat` внутри контейнера queue
         // (см. docker-compose.yml). Планировщик ниже отмечает СВОЙ цикл —
