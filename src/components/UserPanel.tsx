@@ -33,7 +33,6 @@ import { SortMode, SORT_OPTIONS, sortMeetings, getMeetingGroup } from "../utils/
 import { exportMeetingToIcs } from "../utils/ics";
 import { getFavoriteIds, toggleFavorite, addFavorites } from "../utils/favorites";
 import {
-  normalizeVksLink,
   isVksLink,
   buildJoinUrl,
   extractPswFromAny,
