@@ -139,7 +139,7 @@ class AnalyticsController extends Controller
                     ->where('date', '<', now()->toDateString())->where('status', 'completed')->count(),
                 'cancelled' => $cancelled,
                 'no_show' => $noShows,
-                'users_total' => \\App\\Models\\User::where('is_active', true)->count(),
+                'users_total' => \App\Models\User::where('is_active', true)->count(),
             ],
         ]);
     }
