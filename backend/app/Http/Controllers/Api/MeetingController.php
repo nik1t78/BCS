@@ -280,7 +280,7 @@ class MeetingController extends Controller
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
-            'vks_provider' => 'sometimes|in:yandex_telemost',
+            'vks_provider' => 'sometimes|in:yandex_telemost,salutejazz,manual',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly,custom',
