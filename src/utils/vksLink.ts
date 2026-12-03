@@ -28,8 +28,8 @@ export function sanitizeVksLink(link?: string | null): string {
     })
     .join("");
 
-  const candidate = /^(?:https?:\\/\\/)?(?:telemost\\.yandex\\.ru|salutejazz\\.ru)\\//i.test(value)
-    ? /^https?:\\/\\//i.test(value)
+  const candidate = /^(?:https?:\/\/)?(?:telemost\.yandex\.ru|salutejazz\.ru)\//i.test(value)
+    ? /^https?:\/\//i.test(value)
       ? value
       : "https://" + value
     : value;
@@ -73,7 +73,7 @@ export function buildJoinUrl(
 
 export function extractPswFromAny(value?: string | null): string | null {
   if (!value) return null;
-  const match = /[?&]psw=([^&\\s]+)/.exec(value);
+  const match = /[?&]psw=([^&\s]+)/.exec(value);
   return match ? decodeURIComponent(match[1]) : null;
 }
 
