@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { authAPI } from "../api/client";
+import { authAPI, adminLoadAPI } from "../api/client";
 import { mapMeeting } from "../store-api";
 import { expandOccurrences } from "../utils/recurrence";
 
@@ -76,7 +76,7 @@ async function loadMeetings(from: string, to: string, status: string): Promise<E
     })) as ExportMeeting[];
 }
 
-function printSchedule(rows: ExportMeeting[], from: string, to: string, popup: Window) {
+function printSchedule(rows: ExportMeeting[], from: string, to: string, popup: Window, analytics: any) {
   const entities: Record<string, string> = {
     "&": "&amp;",
     "<": "&lt;",
@@ -97,6 +97,13 @@ function printSchedule(rows: ExportMeeting[], from: string, to: string, popup: W
       </tr>`
     )
     .join("");
+  const reportSummary = `<div class="summary">
+    Проведено: <b>${analytics?.totals?.past_period ?? "—"}</b> · Отменено: <b>${analytics?.totals?.cancelled ?? "—"}</b> · Неявки: <b>${analytics?.totals?.no_show ?? "—"}</b><br>
+    Оборудование: работает <b>${analytics?.equipment_by_status?.working ?? 0}</b>, неисправно <b>${analytics?.equipment_by_status?.broken ?? 0}</b>, в ремонте <b>${analytics?.equipment_by_status?.repair ?? 0}</b>
+  </div>`;
+  const equipmentRows = (analytics?.equipment_room_usage ?? []).map((item: any) =>
+    `<tr><td>${esc(item.room)}</td><td>${esc(item.equipment_count)}</td><td>${esc(item.meetings_count)}</td></tr>`
+  ).join("");
 
   popup.document.open();
   popup.document.write(`<!doctype html>
@@ -118,7 +125,7 @@ function printSchedule(rows: ExportMeeting[], from: string, to: string, popup: W
 <body>
   <h1>Расписание видеоконференций</h1>
   <p>Период: ${esc(from)} — ${esc(to)} · Сформировано: ${esc(new Date().toLocaleString("ru-RU"))}</p>
-  <div class="summary">Всего записей: <b>${rows.length}</b></div>
+  <div class="summary">Всего записей: <b>${rows.length}</b></div>${reportSummary}<h2>Загрузка залов и оборудования</h2><table><thead><tr><th>Зал</th><th>Единиц оборудования</th><th>ВКС за период аналитики</th></tr></thead><tbody>${equipmentRows || '<tr><td colspan="3">Нет данных</td></tr>'}</tbody></table><h2>Расписание</h2>
   <table>
     <thead>
       <tr>
@@ -154,6 +161,7 @@ export default function ReportsExport() {
 
     try {
       const rows = await getRows();
+      const analytics = await adminLoadAPI.get(26);
       const ExcelJS = (await import("exceljs")).default;
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "BCS · ВКС";
@@ -214,7 +222,10 @@ export default function ReportsExport() {
         { header: "Количество", key: "count", width: 18 },
       ];
       summary.addRow({ label: "Период", count: `${from} — ${to}` });
-      summary.addRow({ label: "Всего встреч", count: rows.length });
+      summary.addRow({ label: "Всего встреч в выбранном периоде", count: rows.length });
+      summary.addRow({ label: "Проведено за период аналитики", count: analytics?.totals?.past_period ?? 0 });
+      summary.addRow({ label: "Отменено за период аналитики", count: analytics?.totals?.cancelled ?? 0 });
+      summary.addRow({ label: "Неявки участников за период аналитики", count: analytics?.totals?.no_show ?? 0 });
       Object.entries(statusLabels).forEach(([key, label]) => {
         summary.addRow({ label, count: rows.filter((meeting) => meeting.status === key).length });
       });
@@ -232,6 +243,23 @@ export default function ReportsExport() {
         pattern: "solid",
         fgColor: { argb: "FF1D4ED8" },
       };
+      const equipmentSheet = workbook.addWorksheet("Оборудование");
+      equipmentSheet.columns = [
+        { header: "Зал", key: "room", width: 30 },
+        { header: "Единиц оборудования", key: "equipment", width: 22 },
+        { header: "ВКС за период аналитики", key: "meetings", width: 24 },
+      ];
+      (analytics?.equipment_room_usage ?? []).forEach((item: any) => equipmentSheet.addRow({
+        room: item.room, equipment: item.equipment_count, meetings: item.meetings_count,
+      }));
+      equipmentSheet.addRow({});
+      equipmentSheet.addRow({ room: "Статус оборудования", equipment: "Количество" });
+      Object.entries(analytics?.equipment_by_status ?? {}).forEach(([status, count]) => equipmentSheet.addRow({
+        room: status === "working" ? "Работает" : status === "broken" ? "Неисправно" : status === "repair" ? "В ремонте" : status,
+        equipment: Number(count),
+      }));
+      equipmentSheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+      equipmentSheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1D4ED8" } };
 
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], {
@@ -263,7 +291,8 @@ export default function ReportsExport() {
         throw new Error("Браузер заблокировал окно печати. Разрешите всплывающие окна для сайта.");
       }
       const rows = await getRows();
-      printSchedule(rows, from, to, popup);
+      const analytics = await adminLoadAPI.get(26);
+      printSchedule(rows, from, to, popup, analytics);
       setLastCount(rows.length);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Не удалось открыть печатную форму.");
