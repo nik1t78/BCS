@@ -1,6 +1,6 @@
 /**
  * Совместимый набор утилит для ссылок ВКС.
- * BCS использует только реальные ссылки Яндекс Телемоста.
+ * Принимает реальные HTTPS-ссылки любых видеоплатформ.
  * Никакие локальные/случайные ссылки или пароли не генерируются.
  */
 export const VKS_LINK_BASE = "";
@@ -22,8 +22,7 @@ export function sanitizeVksLink(link?: string | null): string {
   const candidate = String(link).trim().split(/\s+/)[0].replace(/^<|>$/g, "");
   try {
     const url = new URL(/^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`);
-    if (!["telemost.yandex.ru", "telemost.yandex.com"].includes(url.hostname.toLowerCase())) return "";
-    url.protocol = "https:";
+    if (url.protocol !== "https:" || !url.hostname || url.hostname.includes(" ")) return "";
     return url.toString();
   } catch {
     return "";
