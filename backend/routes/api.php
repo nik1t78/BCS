@@ -168,7 +168,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/meetings/{meeting}/vks-link-requests', [\App\Http\Controllers\Api\VksLinkRequestController::class, 'store']);
     Route::put('/admin/vks-link-requests/{ticket}', [\App\Http\Controllers\Api\VksLinkRequestController::class, 'update']);
     // Организатор, участник или администратор может добавить готовую HTTPS-ссылку на любую платформу.
-    Route::put('/meetings/{meeting}/vks-link', [\App\Http\Controllers\Api\TelemostController::class, 'setLink']);
+    Route::put('/meetings/{meeting}/vks-link', [\App\Http\Controllers\Api\VksLinkController::class, 'setLink']);
     Route::apiResource('meetings', MeetingController::class);
     Route::get('/meetings-stats', [MeetingController::class, 'getStats']);
 
@@ -329,8 +329,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/admin/load', [\App\Http\Controllers\Api\AnalyticsController::class, 'load']);
         Route::get('/admin/vks/time-proposals', [\App\Http\Controllers\Api\VksOperationsController::class, 'proposalsAdminIndex']);
         // Контроль отсутствующих ссылок и ручное добавление администратором.
-        Route::get('/admin/vks/missing-links', [\App\Http\Controllers\Api\TelemostController::class, 'missing']);
-        Route::put('/admin/vks/{meeting}/link', [\App\Http\Controllers\Api\TelemostController::class, 'setLink']);
+        Route::get('/admin/vks/missing-links', [\App\Http\Controllers\Api\VksLinkController::class, 'missing']);
+        Route::put('/admin/vks/{meeting}/link', [\App\Http\Controllers\Api\VksLinkController::class, 'setLink']);
 
         // Статус системы: uptime/MySQL/Redis/очереди/экраны ТВ + журнал посещаемости ТВ
         Route::get('/admin/system-status', [\App\Http\Controllers\Api\SystemStatusController::class, 'show']);
