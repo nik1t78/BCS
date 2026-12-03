@@ -59,7 +59,7 @@ class VksLinkRequestController extends Controller
                 'meeting_id' => $meeting->id,
                 'title' => 'Новая заявка на ссылку ВКС',
                 'message' => 'Пользователь '.$user->name.' просит создать ссылку для «'.$meeting->title.'». Откройте раздел «Ссылки ВКС» в админке.',
-                'type' => 'info',
+                'type' => 'warning',
                 'read' => false,
             ]);
         }
