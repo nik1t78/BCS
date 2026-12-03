@@ -55,7 +55,20 @@ export default function VksLinksPanel() {
     if (!link) return;
     setBusy(meeting.id); setError(""); setMessage("");
     try {
-      await apiRequest(`/meetings/${meeting.id}`, { method: "PUT", body: JSON.stringify({ link }) });
+      const openTicket = tickets.find((ticket) =>
+        Number(ticket.meeting_id ?? ticket.meeting?.id) === Number(meeting.id) &&
+        ["pending", "in_progress"].includes(ticket.status)
+      );
+      if (openTicket) {
+        // Если пользователь уже отправил заявку, закрываем её одновременно
+        // с добавлением ссылки, чтобы админка не продолжала показывать её как открытую.
+        await apiRequest(`/admin/vks-link-requests/${openTicket.id}`, {
+          method: "PUT",
+          body: JSON.stringify({ link }),
+        });
+      } else {
+        await apiRequest(`/meetings/${meeting.id}`, { method: "PUT", body: JSON.stringify({ link }) });
+      }
       setMessage(`Ссылка сохранена для встречи «${meeting.title}».`);
       setLinks((p) => ({ ...p, [meeting.id]: "" }));
       await load();
