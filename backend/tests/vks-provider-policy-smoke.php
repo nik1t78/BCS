@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 $controller = file_get_contents(__DIR__ . '/../app/Http/Controllers/Api/MeetingController.php');
 $frontend = file_get_contents(__DIR__ . '/../../src/utils/vksLink.ts');
+$store = file_get_contents(__DIR__ . '/../../src/store-api.ts');
 
 $checks = [
     'backend accepts only the Yandex Telemost provider' =>
@@ -19,6 +20,8 @@ $checks = [
     'frontend rejects unsupported conferencing URLs instead of passing them through' =>
         str_contains($frontend, 'return "";')
         && str_contains($frontend, 'return sanitizeVksLink(link);'),
+    'meeting data mapper hides unsupported provider links' =>
+        str_contains($store, 'if (typeof out.link === "string") out.link = sanitizeVksLink(out.link);'),
 ];
 
 foreach ($checks as $label => $passed) {
