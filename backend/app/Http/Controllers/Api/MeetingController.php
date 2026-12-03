@@ -485,22 +485,32 @@ class MeetingController extends Controller
 
         MeetingCache::bump([$this->roomIdOf($meeting->room)]);
 
-        // Новая конференция создаётся только через API Яндекс Телемоста в фоновой очереди.
-        try {
-            $canAutoCreate = (bool) config('services.yandex_telemost.enabled', false)
-                && filled(config('services.yandex_telemost.token', ''));
-            if (empty($validated['link']) && $canAutoCreate) {
-                $meeting->update(['vks_link_status' => 'pending']);
-                CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-                $meeting->refresh();
-            } else {
-                $meeting->update(['vks_link_status' => filled($meeting->link) ? 'created' : 'not_required']);
-                $meeting->refresh();
+        // Пустая ссылка означает заявку администратору. Автосоздание через API
+        // выполняется автопилотом за два календарных дня до встречи, если ссылка
+        // к этому моменту всё ещё не добавлена и OAuth настроен.
+        if (filled($meeting->link)) {
+            $meeting->update(['vks_link_status' => 'created']);
+        } else {
+            $meeting->update(['vks_link_status' => 'requested']);
+            try {
+                $adminIds = \\App\\Models\\User::query()
+                    ->where('role', 'admin')
+                    ->where('is_active', true)
+                    ->pluck('id');
+                foreach ($adminIds as $adminId) {
+                    Notification::create([
+                        'user_id' => $adminId,
+                        'meeting_id' => $meeting->id,
+                        'message' => "Новая ВКС \"{$meeting->title}\" создана без ссылки. Добавьте ссылку в разделе «Ссылки Телемост».",
+                        'type' => 'vks-link-request',
+                        'read' => false,
+                    ]);
+                }
+            } catch (\\Throwable $e) {
+                report($e); // уведомление не должно отменять уже сохранённую встречу
             }
-        } catch (\Throwable $e) {
-            report($e); // очередь недоступна — встреча всё равно создана
-            $meeting->update(['vks_link_status' => 'failed']);
         }
+        $meeting->refresh();
 
         // WebSocket-уведомление экранам ТВ зала о появлении новой встречи.
         MeetingCache::bump([$this->roomIdOf($meeting->room)]);
