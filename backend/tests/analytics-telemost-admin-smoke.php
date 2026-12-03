@@ -46,7 +46,7 @@ $checks = [
         && str_contains($exports, 'printSchedule(rows, from, to, popup, analytics)')
         && str_contains($exports, 'equipmentRows'),
     'VKS documentation describes manual link requests and disabled automatic creation' =>
-        str_contains($docs, 'Автоматическое создание ВКС отключено')
+        str_contains($docs, 'отключено автоматическое создание конференций')
         && str_contains($docs, 'Ссылки ВКС'),
 ];
 
