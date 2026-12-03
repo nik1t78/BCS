@@ -134,7 +134,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\START-BCS-WINDOWS.ps1
 
 Скрипт создаёт `.env` только при его отсутствии, не перезаписывает существующие настройки, делает и проверяет резервную копию перед миграциями. Не копируйте `.env.example` поверх действующего `.env`.
 
-Linux/macOS/WSL — те же команды в bash.
+Для Linux используйте разделы 3–9 инструкции [START-AND-OPERATIONS-RU.md](docs/START-AND-OPERATIONS-RU.md); не запускайте PowerShell-команды из примера.
 
 Проверьте, что в `backend/` есть `composer.json`, `composer.lock`, `artisan`,
 `bootstrap/app.php`, а также файлы `docker/skeleton/laravel12/**` — без них скрипт
