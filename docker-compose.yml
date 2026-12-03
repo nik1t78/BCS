@@ -312,3 +312,7 @@ volumes:
   db_backups:
   backend_bootstrap_cache:
   backend_public:
+
+networks:
+  vks-network:
+    driver: bridge
