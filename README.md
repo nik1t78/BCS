@@ -365,7 +365,7 @@ Docker Compose автоматически применит его поверх `
     Без настроек дублирование уведомлений просто пропускается (in-app работает всегда).
 - `SANCTUM_TOKEN_EXPIRATION` / срок refresh-токенов — настройка жизни сессий.
 
-Подробная пошаговая настройка SaluteJazz, MAX и Яндекс Телемоста, команды PowerShell и диагностика: [docs/BOTS-CONNECTION-RU.md](docs/BOTS-CONNECTION-RU.md).
+Подробная пошаговая настройка Яндекс Телемоста и MAX, команды PowerShell и диагностика: [docs/BOTS-CONNECTION-RU.md](docs/BOTS-CONNECTION-RU.md).
 
 ## CI
 
