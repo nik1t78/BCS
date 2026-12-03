@@ -55,13 +55,45 @@ docker compose run --rm --no-deps backend-assets
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось скопировать backend public assets.' }
 
 Write-Host 'Создаю резервную копию БД перед миграциями...' -ForegroundColor Cyan
-docker compose exec -T backend php artisan db:backup --keep=14
-if ($LASTEXITCODE -ne 0) { throw 'Резервная копия не создана. Миграции остановлены, существующая БД не изменена.' }
+# Получаем имя архива непосредственно из вывода Artisan. Не запускаем sh -lc
+# с вложенными кавычками/$() через Windows PowerShell: native argument quoting
+# в Windows PowerShell 5.1 может повредить командную строку.
+$backupOutput = docker compose exec -T backend php artisan db:backup --keep=14 2>&1
+$backupExitCode = $LASTEXITCODE
+$backupOutputText = ($backupOutput | Out-String)
+if ($backupExitCode -ne 0) {
+    $backupOutputText | Write-Host
+    throw 'Резервная копия не создана. Миграции остановлены, существующая БД не изменена.'
+}
 
-$backupNameOutput = docker compose exec -T backend sh -lc 'backup="$(ls -1t storage/app/backups/backup-*.sql.gz 2>/dev/null | head -n 1)"; test -n "$backup"; basename "$backup"'
-if ($LASTEXITCODE -ne 0) { throw 'Не удалось определить созданную резервную копию. Миграции остановлены.' }
-$backupName = ([string]($backupNameOutput | Out-String)).Trim()
-if ($backupName -notmatch '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]sql[.]gz$') { throw 'Имя резервной копии не прошло проверку. Миграции остановлены.' }
+$backupMatch = [regex]::Match($backupOutputText, '(?m)^BACKUP_FILE=(backup-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]sql[.]gz)\s*
+docker compose exec -T backend php artisan db:backup:verify $backupName
+if ($LASTEXITCODE -ne 0) { throw 'Проверка резервной копии не пройдена. Миграции остановлены.' }
+
+Write-Host "Резервная копия $backupName проверена. Перехожу к миграциям..." -ForegroundColor Green
+
+Write-Host 'Применяю миграции и создаю storage-ссылку...' -ForegroundColor Cyan
+docker compose exec -T backend php artisan migrate --force
+if ($LASTEXITCODE -ne 0) { throw 'Миграции не выполнены. Данные БД не удалялись; проверьте логи backend/mysql.' }
+docker compose exec -T backend php artisan storage:link --force
+if ($LASTEXITCODE -ne 0) { Write-Warning 'Не удалось создать storage:link. Проверьте права/логи backend.' }
+
+$envLines = Get-Content $EnvPath
+
+Write-Host ''
+Write-Host 'Сервисы BCS запущены. Состояние:' -ForegroundColor Green
+docker compose ps
+$siteLine = $envLines | Where-Object { $_ -match '^SITE_IP=' } | Select-Object -First 1
+$siteIp = if ($siteLine) { ($siteLine -split '=', 2)[1].Trim() } else { 'localhost' }
+Write-Host "Откройте в браузере: http://$siteIp/" -ForegroundColor Green
+Write-Host 'Если адрес SITE_IP отличается от адреса сервера, измените SITE_IP в .env и повторите запуск.' -ForegroundColor Yellow
+Write-Host 'Не выполняйте docker compose down -v: это может удалить данные.' -ForegroundColor Yellow
+)
+if (-not $backupMatch.Success) {
+    $backupOutputText | Write-Host
+    throw 'Резервная копия создана, но Artisan не вернул проверяемое имя архива. Миграции остановлены.'
+}
+$backupName = $backupMatch.Groups[1].Value
 
 docker compose exec -T backend php artisan db:backup:verify $backupName
 if ($LASTEXITCODE -ne 0) { throw 'Проверка резервной копии не пройдена. Миграции остановлены.' }
