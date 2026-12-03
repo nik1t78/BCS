@@ -21,9 +21,9 @@
 | -------------- | ---------------------------------------------------------------------------------- |
 | Frontend       | React 18 + TypeScript, Vite 6, Tailwind CSS 4 (PWA; ExcelJS — ленивая загрузка)    |
 | Backend        | PHP 8.4 / Laravel, Sanctum (Bearer-токены + refresh), MySQL 8, Redis (queue/cache) |
-| VKS-бот        | Python 3.12 + FastAPI — официальный SaluteJazz REST API (или Playwright fallback) |
-| Инфраструктура | Docker Compose: nginx, php-fpm, mysql, redis, queue-worker, scheduler, vks-bot      |
-| Языки проекта  | **TypeScript** (фронт), **PHP** (бэк), **Python** (vks-bot), YAML/shell (конфиги). Других языков нет. |
+| ВКС-интеграция | Laravel queue + официальный REST API Яндекс Телемоста |
+| Инфраструктура | Docker Compose: nginx, php-fpm, mysql, redis, queue-worker, scheduler |
+| Языки проекта | **TypeScript** (фронт), **PHP** (бэк), YAML/shell (конфиги) |
 | Качество       | ESLint + Prettier, `tsc --noEmit`, GitHub Actions CI                               |
 
 ## Архитектура
@@ -79,10 +79,8 @@
   отмена встречи с уведомлением участников, компактный режим.
 - **Подписка на календарь**: персональная секретная iCalendar-ссылка для Outlook / Google Calendar; ссылку можно перевыпустить или отозвать, в БД хранится только её хеш. Подробности — `docs/CALENDAR-SUBSCRIPTION.md`.
 - **Комнаты**: каталог переговорных, проверка занятости (availability), бронирование вместе со встречей.
-- **ВКС-автоматика**: ссылка на встречу готовится очередью задач; поддерживается официальный SaluteJazz REST API (SDK-ключ хранится только в контейнере бота) и совместимый Playwright-режим;
-  автопилот (`vks:autopilot`, раз в минуту) проверяет «живость» комнат и пересоздаёт битые;
-  **вечная ссылка** `/api/m/{id}` всегда ведёт в актуальную комнату встречи — даже после её пересоздания;
-  QR-код встречи кодирует именно вечную ссылку; дневник попыток бота + SLA-метрики в админке.
+- **ВКС-автоматика**: ссылки создаются официальным API Яндекс Телемоста через очередь Laravel; если создание не удалось, администратор получает уведомление и видит встречу во вкладке «Ссылки ВКС»; автопилот повторно ставит отсутствующие ссылки в очередь; администратор получает отдельное напоминание за 48 часов.
+  **Вечная ссылка** `/api/m/{id}` всегда ведёт в актуальную комнату встречи; QR-код использует эту ссылку.
 - **Экран ожидания в зале** `/tv/{room}?token=…` — страница для телевизора без логина: часы и список
   броней, за 2 минуты до старта полноэкранное приглашение, в момент старта — автопереход в ВКС-комнату.
   Токен зала выдаётся автоматически (миграция `add_tv_token_to_rooms`) и показывается администратору
@@ -201,10 +199,10 @@ php artisan migrate                    # применить миграции (в
 На будущее — не используйте `>>` и `Add-Content` для `.env`. Безопасные способы:
 
 ```powershell
-Add-Content -Path .env -Value 'VKSBOT_EXPECTED=true' -Encoding UTF8   # PS 7+
+Add-Content -Path .env -Value 'YANDEX_TELEMOST_ENABLED=true' -Encoding UTF8   # PS 7+
 # либо через редактор (notepad++ / VS Code: сохранить как UTF-8 без BOM, LF)
 # либо одной командой:
-"VKSBOT_EXPECTED=true" | Out-File .env -Append -Encoding ascii        # только ASCII-значения!
+"YANDEX_TELEMOST_ENABLED=true" | Out-File .env -Append -Encoding ascii        # только ASCII-значения!
 ```
 
 **2. `Лексема "&&" не является допустимым разделителем операторов` (PowerShell 5.1)**
@@ -298,29 +296,22 @@ docker compose up -d backend   # пересоздаст laravel.log от име�
 
 ## Оптимизация Docker: память и диск
 
-Контейнеры ограничены по RAM/CPU прямо в `docker-compose.yml` (`deploy.resources.limits`, лимит логов json-file 3×10 МБ и `no-new-privileges`). При включённом боте резервируйте около 2 ГБ дополнительной RAM для двух headless Chromium workers. Дополнительно:
+Контейнеры ограничены по RAM/CPU прямо в `docker-compose.yml`; логи контейнеров ротируются. Дополнительно:
 
-- **MySQL** ужат: `innodb-buffer-pool-size=64M`, `performance-schema=OFF`,
-  `max-connections=80`, tmp/heap-таблицы 8–16 МБ, `shm_size: 64mb`;
-- **Redis**: ограничен `--maxmemory 96mb --maxmemory-policy allkeys-lru`,
-  RDB/AOF отключены; очередь Laravel использует надёжный database-драйвер MySQL,
-  Redis остаётся необязательным сервисом;
-- **PHP-FPM**: динамический пул `pm.max_children=6`, memory_limit 128M —
-  backend физически не разрастётся выше своего лимита;
-- **frontend-builder** одноразовый: собрал `dist` → смонтировал в volume → завершился,
-  оперативку после сборки не держит;
-- **vks-bot** (Chromium) — отдельный сервис с двумя независимыми worker-потоками
-  и двумя браузерными сессиями по умолчанию; ресурсы ограничены 2 ГБ RAM и 2 CPU.
-  Запускается профилем `bot`; браузерный JS не содержит BOT_TOKENS.
+- **MySQL** использует ограниченные буферы и лимит соединений;
+- **Redis** ограничен по памяти и остаётся необязательным для database queue;
+- **PHP-FPM** использует ограниченный пул процессов;
+- **frontend-builder** одноразовый: собирает `dist` и завершает работу;
+- **Яндекс Телемост** вызывается непосредственно из Laravel backend; отдельный браузерный контейнер не нужен.
 
-#### Автоматическое создание реальных комнат ВКС
+#### Автоматическое создание ссылок ВКС
 
-1. В `.env` задайте `BOT_TOKENS` длинным случайным секретом, `VKSBOT_EXPECTED=true`, `VKSBOT_AUTO=true`, `QUEUE_CONNECTION=database`, `QUEUE_WORKERS=2`, `VKSBOT_CONCURRENCY=2`.
-2. Запустите сервисы: `docker compose --profile bot up -d --build vks-bot backend queue scheduler`.
-3. После изменения PHP-кода: `docker compose exec backend php artisan optimize:clear`.
-4. Проверяйте: `docker compose logs --tail=100 vks-bot queue`.
+1. Создайте OAuth-приложение Яндекса с правом `telemost-api:conferences.create`.
+2. В корневом `.env` задайте `YANDEX_TELEMOST_ENABLED=true` и `YANDEX_TELEMOST_OAUTH_TOKEN`.
+3. Запустите `docker compose up -d --build backend queue scheduler`.
+4. Проверяйте `docker compose logs --tail=100 backend queue`.
 
-Секрет `BOT_TOKENS` передаётся только между Laravel и сервисом бота. Он не включается в JS-бандл. Создание выполняется асинхронно; несколько разных конференций могут обрабатываться одновременно независимыми экземплярами Chromium. Повторная задача для одной встречи блокируется по уникальному ключу. При ошибке фиктивная ссылка не сохраняется: статус становится `failed`, а организатор может повторить создание из карточки встречи.
+Секрет хранится только на backend и не попадает в JS-бандл. Если API не создаёт ссылку, встреча остаётся без фиктивной ссылки и отображается администратору.
 
 ### Автоматическая чистка места на диске
 
@@ -334,8 +325,7 @@ docker system prune -a --volumes   # полная «похуделка»: все
 ```
 
 После `docker-lean.sh` потребление диска обычно падает с десятков гигабайт до 2–4 ГБ — остаются только
-рабочие образы nginx/php-fpm/mysql/redis. Значения «Disk: 24 GB» в панели — это накопленные слои старых
-пересборок и образ Chromium; скрипт убирает их за один запуск.
+рабочие образы nginx/php-fpm/mysql/redis. Docker volumes с данными не удаляются.
 
 Пример cron (Linux): `0 4 * * 0 cd /opt/BCS-main && docker system prune -f >> /var/log/vks-prune.log 2>&1`
 Windows (планировщик задач): действие `powershell -Command "docker system prune -f"` раз в неделю.

@@ -1,7 +1,6 @@
 [CmdletBinding()]
 param(
     [string]$BaseUrl = 'http://localhost',
-    [switch]$IncludeBot
 )
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -45,16 +44,9 @@ try {
     Write-Result 'API health' ($api.StatusCode -eq 200) "HTTP $($api.StatusCode)"
 } catch { Write-Result 'API health' $false $_.Exception.Message }
 $envText = if (Test-Path '.env') { Get-Content '.env' -Raw } else { '' }
-$hasBotToken = $envText -match '(?m)^BOT_TOKENS=.+$'
+$hasTelemost = ($envText -match '(?m)^YANDEX_TELEMOST_ENABLED=true\s*$') -and ($envText -match '(?m)^YANDEX_TELEMOST_OAUTH_TOKEN=.+$')
 $hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
-Write-Result 'SaluteJazz token configured' $hasBotToken 'Значение секрета не выводится'
+Write-Result 'Yandex Telemost OAuth configured' $hasTelemost 'Значение OAuth-токена не выводится'
 Write-Result 'MAX token configured' $hasMaxToken 'Значение секрета не выводится'
-if ($IncludeBot) {
-    docker compose --profile bot up -d vks-bot
-    $bot = docker compose exec -T vks-bot python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=5).read().decode())" 2>&1
-    Write-Result 'VKS bot health' ($LASTEXITCODE -eq 0) (($bot -join ' ').Trim())
-} else {
-    Add-Content $report '[SKIP] VKS bot health :: запустите скрипт с -IncludeBot для включения профиля bot'
-}
 Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
 Write-Host 'Скрипт не меняет и не удаляет базу данных или Docker volumes.'

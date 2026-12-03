@@ -11,7 +11,7 @@
    chmod +x ops/linux/*.sh
    ./ops/linux/install-autostart.sh
    ```
-Установщик копирует `bcs.service`, `bcs-watchdog.*` и `bcs-backup.*` в `/etc/systemd/system` (до этого systemd не видел бы unit-файлы), включает Docker и регистрирует службы/таймеры. Если в `.env` указаны `VKSBOT_EXPECTED=true` и `BOT_TOKENS`, отдельный профиль `bot` также запускается автоматически при старте и восстанавливается watchdog-проверкой.
+Установщик копирует `bcs.service`, `bcs-watchdog.*` и `bcs-backup.*` в `/etc/systemd/system` (до этого systemd не видел бы unit-файлы), включает Docker и регистрирует службы/таймеры.
 
 5. Проверка:
    ```bash
