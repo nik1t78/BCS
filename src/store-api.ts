@@ -204,7 +204,7 @@ export function meetingToApi(data: any): any {
     // историческая ссылка сохраняется КАК ЕСТЬ (только чистка/https), иначе —
     // канонизируется. ВАЖНО: normalizeVksLink дописывает СЛУЧАЙНЫЙ psw к
     // ссылкам без пароля — это ломает живые комнаты (ссылка перестаёт
-    // совпадать с созданной на salutejazz.ru).
+    // совпадать с созданной в Яндекс Телемосте).
     out.link = isVksLink(out.link) ? sanitizeVksLink(out.link) : normalizeVksLink(out.link);
     // Посторонняя ссылка без схемы («zoom.us/j/123») не проходит серверное
     // правило `url` → 422 «ссылка — корректный URL». Дописываем https://.
