@@ -499,7 +499,6 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     timezone?: string;
     php?: { version?: string; uptime_s?: number | null };
     services?: Record<string, any>;
-    yandex_telemost?: { enabled?: boolean; configured?: boolean };
     backup?: {
       ok?: boolean;
       last_file?: string | null;
@@ -1209,8 +1208,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             <div>
               <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки ВКС</h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Администратор может открыть карточку и вставить ссылку. Автоматическая постановка ссылки запланирована
-                на дату за 2 дня до ВКС.
+                Если ссылки нет, администратор вручную создаёт конференцию на доступной платформе и вставляет готовую HTTPS-ссылку.
               </p>
             </div>
             <button
@@ -1725,8 +1723,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         />
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Вставьте официальную ссылку https://telemost.yandex.ru/ вручную или дождитесь автоматического
-                        создания за 2 дня до встречи.
+                        Вставьте готовую HTTPS-ссылку на видеовстречу. Выбор платформы не требуется.
                       </p>
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-600">
