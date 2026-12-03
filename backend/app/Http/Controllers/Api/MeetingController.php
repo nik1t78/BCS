@@ -193,14 +193,14 @@ class MeetingController extends Controller
                 $request->merge(['link' => null]);
             } else {
                 // Ссылка могла прийти «грязной» после вставки из приглашения:
-                // без протокола («salutejazz.ru/calls/abc?psw=123»), с хвостом
+                // без протокола (например, ссылку из старого приглашения), с хвостом
                 // текста («... Пароль: 123 Войти») или с кавычками. Правило `url`
                 // такое отклоняет → фронт показывал «ссылка — корректный URL».
                 // Чистим до чистого адреса и дописываем https:// при отсутствии схемы.
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
                 if (preg_match('#(?:https?://)?((?:www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:/|\?|\#)\S*)#i', $candidate, $m)) {
                     $host = strtolower(parse_url('http://' . $m[1], PHP_URL_HOST) ?: '');
-                    if ($host === 'salutejazz.ru' || str_ends_with($host, '.salutejazz.ru')) {
+                    if ($host === 'salutejazz.ru' || str_ends_with($host, '.salutejazz.ru')) { // legacy URL: preserve previously issued links
                         // наш ВКС: берём только путь+запрос комнаты, отбрасывая
                         // мусор после ссылки (текст приглашения) и дописывая схему
                         if (preg_match('#(?:https?://)?(?:www\.)?salutejazz\.ru(/calls/\S*)#i', $candidate, $p)) {
@@ -499,13 +499,7 @@ class MeetingController extends Controller
 
         MeetingCache::bump([$this->roomIdOf($meeting->room)]);
 
-        // Пункт 1 плана (очередь + автопилот): если ссылка ВКС не задана и
-        // автосоздание через бота включено на сервере (VKSBOT_AUTO=true),
-        // встреча сохраняется БЕЗ ссылки, а живую комнату бот создаёт
-        // асинхронно в очереди (ретраи 30/60 с). Фронт при этом мгновенно
-        // получает ответ и показывает локальную ссылку-заглушку.
-        // По умолчанию используется database queue: запрос создания ВКС
-        // завершается быстро, а браузерная сессия запускается worker-ом отдельно.
+        // Новая конференция создаётся только через API Яндекс Телемоста в фоновой очереди.
         try {
             $canAutoCreate = (bool) config('services.yandex_telemost.enabled', false)
                 && filled(config('services.yandex_telemost.token', ''));
