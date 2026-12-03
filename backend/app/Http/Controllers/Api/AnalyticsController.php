@@ -97,6 +97,36 @@ class AnalyticsController extends Controller
             ->limit(5)
             ->pluck('cnt', 'room');
 
+        // Загрузка каждого зала: количество встреч, завершённые/отменённые и занятое время.
+        $roomRows = DB::table('meetings')
+            ->selectRaw("room, COUNT(*) as meetings_count, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_count, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_count, SUM(GREATEST(0, TIME_TO_SEC(TIMEDIFF(end_time, start_time)) / 60)) as booked_minutes")
+            ->where('date', '>=', $since)
+            ->whereNotNull('room')->where('room', '<>', '')
+            ->groupBy('room')->get()->keyBy('room');
+
+        $roomUtilization = [];
+        $equipmentUsage = [];
+        foreach (Room::query()->get(['name', 'equipment']) as $room) {
+            $usage = $roomRows->get($room->name);
+            $count = (int) ($usage->meetings_count ?? 0);
+            $roomUtilization[] = [
+                'room' => $room->name,
+                'meetings' => $count,
+                'completed' => (int) ($usage->completed_count ?? 0),
+                'cancelled' => (int) ($usage->cancelled_count ?? 0),
+                'booked_minutes' => (int) round((float) ($usage->booked_minutes ?? 0)),
+            ];
+
+            foreach ((array) ($room->equipment ?? []) as $equipment) {
+                $name = is_array($equipment)
+                    ? (string) ($equipment['name'] ?? $equipment['title'] ?? $equipment['type'] ?? 'Оборудование')
+                    : (string) $equipment;
+                if ($name === '') continue;
+                $equipmentUsage[$name] = ($equipmentUsage[$name] ?? 0) + $count;
+            }
+        }
+        arsort($equipmentUsage);
+
         // Активность пользователей: сколько входов в аудит-логе за 7 дней
         $logins7d = DB::table('audit_logs')
             ->where('action', 'login')
@@ -110,6 +140,13 @@ class AnalyticsController extends Controller
             'meetings_by_day' => $byDay,          // { "2026-10-05": 3, ... }
             'meetings_by_hour' => $byHour,        // { "10": 12, ... }
             'top_rooms' => $topRooms,             // { "Переговорная 1": 8, ... }
+            'room_utilization' => $roomUtilization,
+            'equipment_usage' => $equipmentUsage,
+            'totals' => [
+                'completed' => Meeting::where('date', '>=', $since)->where('status', 'completed')->count(),
+                'cancelled' => Meeting::where('date', '>=', $since)->where('status', 'cancelled')->count(),
+                'scheduled' => Meeting::where('date', '>=', $since)->where('status', 'scheduled')->count(),
+            ],
             'active_users_7d' => $logins7d,
             'totals' => [
                 'upcoming' => Meeting::where('date', '>=', now()->toDateString())

@@ -1548,6 +1548,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 selectedDate={calDate}
                 onSelectedDateChange={setCalDate}
                 onSelectMeeting={(m) => setViewMeeting(m)}
+                blockSubtitle={(m) => !m.link ? `${m.room ? m.room + " · " : ""}⚠ Требуется ссылка ВКС` : m.room || undefined}
                 canDragMeeting={(m) => m.status !== "cancelled" && m.status !== "completed"}
                 onRequestMove={handleAdminMoveMeeting}
                 onCreateAt={(dateKey, startTime) => {
@@ -1765,6 +1766,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             ))}
           </div>
 
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <button onClick={() => exportToExcel(meetings, user.login || user.name)} className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm"><i className="fas fa-file-excel mr-2"></i>Отчёт Excel</button>
+            <button onClick={() => window.print()} className="px-3 py-2 rounded-lg bg-gray-700 text-white text-sm"><i className="fas fa-file-pdf mr-2"></i>Печать / PDF</button>
+          </div>
+          <LoadDashboard />
           {/* Тепловая карта загрузки: дни недели × часы, за N недель */}
           <LoadHeatmap />
         </div>
