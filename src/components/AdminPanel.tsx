@@ -1250,7 +1250,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             </button>
           </div>
           {meetings.filter(
-            (m) => !m.link && !["cancelled", "completed"].includes(m.status) &&
+            (m) =>
+              !m.link &&
+              !["cancelled", "completed"].includes(m.status) &&
               startOfDayLocal(m.date) >= startOfDayLocal(new Date())
           ).length === 0 ? (
             <p className="text-sm text-green-700 dark:text-green-300">Нет ожидающих заявок. Все будущие ВКС имеют ссылку.</p>
@@ -1258,7 +1260,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             <div className="space-y-3">
               {meetings
                 .filter(
-                  (m) => !m.link && !["cancelled", "completed"].includes(m.status) &&
+                  (m) =>
+                    !m.link &&
+                    !["cancelled", "completed"].includes(m.status) &&
                     startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                 )
                 .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`))
@@ -1270,7 +1274,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         <p className="text-sm text-gray-500">
                           {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
                         </p>
-                        <p className="text-xs text-gray-500 mt-1">Организатор: {getUserName(String(m.organizerId))}</p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Организатор: {getUserName(String(m.organizerId))}
+                        </p>
                       </div>
                       <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
                         Нужна ссылка
@@ -1281,7 +1287,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         type="url"
                         inputMode="url"
                         value={vksLinkDrafts[String(m.id)] ?? ""}
-                        onChange={(e) => setVksLinkDrafts((drafts) => ({ ...drafts, [String(m.id)]: e.target.value }))}
+                        onChange={(e) =>
+                          setVksLinkDrafts((drafts) => ({ ...drafts, [String(m.id)]: e.target.value }))
+                        }
                         placeholder="Вставьте готовую HTTPS-ссылку"
                         className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                       />
