@@ -231,6 +231,7 @@ class MeetingController extends Controller
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
             'link_provider' => 'nullable|in:yandex_telemost,sberjazz,vk,zoom,other,manual',
+            'link_creation_mode' => 'sometimes|in:admin,automatic,self',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly,custom',
@@ -247,6 +248,9 @@ class MeetingController extends Controller
             'tags' => 'nullable|array',
             'tags.*' => 'integer|exists:tags,id',
         ]);
+
+        $linkCreationMode = $validated["link_creation_mode"] ?? "automatic";
+        unset($validated["link_creation_mode"]);
 
         $this->validateRoomAccess($request, $validated["room"] ?? null);
 
@@ -448,7 +452,7 @@ class MeetingController extends Controller
         try {
             if (empty($validated['link'])) {
                 $meeting->update(['vks_link_status' => 'pending']);
-                if (app(\App\Services\YandexTelemostService::class)->enabled()) {
+                if ($linkCreationMode !== 'admin' && app(\App\Services\YandexTelemostService::class)->enabled()) {
                     CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
                 }
             } else {
