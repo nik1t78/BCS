@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, master, laravel, 'vks/**', 'feature/**']
+    branches: [main, master, laravel, 'vks/**']
   pull_request:
 
 jobs:
@@ -25,13 +25,6 @@ jobs:
 
       - name: Lint (ESLint)
         run: npm run lint
-
-      - name: Temporary formatting diagnostics
-        run: |
-          npx prettier src/components/AdminPanel.tsx > /tmp/AdminPanel.pretty.tsx
-          diff -u src/components/AdminPanel.tsx /tmp/AdminPanel.pretty.tsx || true
-          npx prettier src/components/UserPanel.tsx > /tmp/UserPanel.pretty.tsx
-          diff -u src/components/UserPanel.tsx /tmp/UserPanel.pretty.tsx || true
 
       - name: Format check (Prettier)
         run: npm run format:check --if-present
