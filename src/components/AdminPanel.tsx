@@ -1355,6 +1355,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                         Если ссылка не указана, BCS автоматически попробует создать её через Яндекс Телемост. Если интеграция не настроена, администратор увидит ВКС без ссылки во вкладке «Ссылки ВКС».
                       </p>
+                    </div>
                     <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-600">
                       <button
                         type="button"
