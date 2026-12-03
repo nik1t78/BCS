@@ -13,7 +13,12 @@ export function generateVksLink(): string { return ""; }
 
 export function sanitizeVksLink(link?: string | null): string {
   if (!link) return "";
-  const value = String(link).trim().replace(/[\u0000-\u001F\u007F\u200B\uFEFF]/g, "");
+  const value = Array.from(String(link).trim())
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return code > 31 && code !== 127 && code !== 0x200b && code !== 0xfeff;
+    })
+    .join("");
   const candidate = /^(?:https?:\/\/)?(?:telemost\.yandex\.ru|salutejazz\.ru)\//i.test(value)
     ? (/^https?:\/\//i.test(value) ? value : "https://" + value)
     : value;
