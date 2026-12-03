@@ -518,6 +518,7 @@ function CreateMeetingForm({
               <option value="other">Другая платформа</option>
             </select>
           </div>
+          <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Как получить ссылку на ВКС?</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${(formData.linkCreationMode || "admin") === "admin" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
               <input type="radio" name="linkCreationMode" checked={(formData.linkCreationMode || "admin") === "admin"} onChange={() => setFormData({ ...formData, linkCreationMode: "admin", link: "" })} />
@@ -1832,6 +1833,7 @@ export default function UserPanel({
                         <option value="other">Другая платформа</option>
                       </select>
                     </div>
+                    <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Как получить ссылку на ВКС?</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${(formData.linkCreationMode || "admin") === "admin" ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" : "border-gray-200 dark:border-gray-600"}`}>
                         <input type="radio" name="linkCreationMode" checked={(formData.linkCreationMode || "admin") === "admin"} onChange={() => setFormData({ ...formData, linkCreationMode: "admin", link: "" })} />
