@@ -374,7 +374,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [usersRefreshing, setUsersRefreshing] = useState(false);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [activeTab, setActiveTab] = useState<
-    "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "botlog" | "status"
+    "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "botlog" | "status" | "telemost"
   >("users");
   // Количество переговорных комнат — бейдж на вкладке «Комнаты» (как у
   // «Пользователи» и «Конференции»).
@@ -1097,6 +1097,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           {[
             { id: "users", label: "Пользователи", icon: "fa-users", count: users.length },
             { id: "meetings", label: "Конференции", icon: "fa-video", count: meetings.length },
+            ...(user.role === "admin" ? [{ id: "telemost", label: "Ссылки Телемост", icon: "fa-link", count: meetings.filter((m) => !m.link && m.status === "scheduled").length }] : []),
             { id: "rooms", label: "Комнаты", icon: "fa-door-open", count: roomsCount },
             { id: "stats", label: "Статистика", icon: "fa-chart-bar" },
             { id: "exports", label: "Экспорт", icon: "fa-file-export" },
@@ -1143,6 +1144,35 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             className="w-full pl-10 pr-4 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:border-blue-500"
           />
         </div>
+      )}
+
+      {/* Missing Telemost links: admin can paste a verified official URL directly into the meeting form. */}
+      {activeTab === "telemost" && user.role === "admin" && (
+        <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-900/10">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки Яндекс Телемоста</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-300">Администратор может открыть карточку и вставить ссылку. Автоматическая постановка ссылки запланирована на дату за 2 дня до ВКС.</p>
+            </div>
+            <button onClick={() => void getAllMeetingsForAdmin().then(setMeetings)} className="rounded-lg border px-3 py-2 text-sm">Обновить</button>
+          </div>
+          {meetings.filter((m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).length === 0 ? (
+            <p className="text-sm text-green-700 dark:text-green-300">Нет предстоящих встреч без ссылки.</p>
+          ) : (
+            <div className="space-y-2">
+              {sortMeetings(meetings.filter((m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())), "date").map((m) => (
+                <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-3 dark:bg-gray-800">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-gray-900 dark:text-white">{m.title}</p>
+                    <p className="text-sm text-gray-500">{formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-300">Ссылка отсутствует</p>
+                  </div>
+                  <button onClick={() => handleEditMeeting(m)} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white">Добавить ссылку</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {/* Users Tab */}
@@ -1608,14 +1638,13 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         <input
                           type="text"
                           value={meetingForm.link || ""}
-                          readOnly
+                          onChange={(e) => setMeetingForm({ ...meetingForm, link: e.target.value })
                           placeholder="https://telemost.yandex.ru/..."
                           className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
                         />
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Ссылка на встречу создаётся автоматически через Яндекс Телемост после настройки OAuth
-                        администратором.
+                        Вставьте официальную ссылку https://telemost.yandex.ru/ вручную или дождитесь автоматического создания за 2 дня до встречи.
                       </p>
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-600">
