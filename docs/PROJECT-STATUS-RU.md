@@ -9,7 +9,7 @@
 
 - PR [#253 — удалить прежний браузерный провайдер и оставить Яндекс Телемост](https://github.com/nik1t78/BCS/pull/253) уже находится в `main`.
 - PR [#256 — строго принимать и показывать только HTTPS-ссылки `telemost.yandex.ru`](https://github.com/nik1t78/BCS/pull/256) объединён squash-коммитом `249c242488429f6cc24bd44f7997b658f929f5f9`.
-- Полный CI PR #256 завершился успешно: Backend, Frontend, Docker full-stack runtime smoke, Windows PowerShell и Nginx (run [47073443650](https://github.com/nik1t78/BCS/actions/runs/47073443650)). CI на новом `main` также запущен отдельно; его результат проверяется.
+- Полный CI PR #256 завершился успешно: Backend, Frontend, Docker full-stack runtime smoke, Windows PowerShell и Nginx (run [47073443650](https://github.com/nik1t78/BCS/actions/runs/47073443650)). Повторный CI на новом `main` также завершился успешно: все 5 jobs прошли (run [47073911461](https://github.com/nik1t78/BCS/actions/runs/47073911461)).
 - Старые ссылки и записи БД не удалялись. Интерфейс и API не должны открывать или принимать ссылки прежних видеоплатформ.
 - Реальная проверка OAuth Яндекса, production-экземпляра `/tv/15`, резервного восстановления и перезапуска Windows/Docker остаётся обязательной перед заявлением о 100%.
 
