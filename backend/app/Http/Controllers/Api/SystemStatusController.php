@@ -110,11 +110,6 @@ class SystemStatusController extends Controller
         ];
         $out['services']['queue_worker']['ok'] = $hbAge !== null && $hbAge <= $queueMax;
 
-        $out['yandex_telemost'] = [
-            'enabled' => (bool) config('services.yandex_telemost.enabled', false),
-            'configured' => filled(config('services.yandex_telemost.token', '')),
-        ];
-
         // Последняя резервная копия: показываем только метаданные, без ссылок
         // на скачивание и без раскрытия содержимого каталога пользователям.
         $backupDir = storage_path('app/backups');
