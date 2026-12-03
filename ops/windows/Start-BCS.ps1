@@ -22,8 +22,6 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'docker compose up -d failed' }
     Write-Log 'Core BCS services are up.'
 
-    # Start the optional browser bot only when explicitly enabled and configured.
-    $envFile = Join-Path $ProjectRoot '.env'
 } catch { Write-Log "ERROR: $($_.Exception.Message)"; exit 3 }
 Write-Log 'Startup recovery completed.'
 exit 0
