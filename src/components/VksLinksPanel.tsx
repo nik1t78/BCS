@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../api/client";
+import { subscribeToNotifications } from "./Notifications";
 
 type Ticket = {
   id: number; meeting_id?: number; status: "pending" | "in_progress" | "completed" | "rejected";
@@ -25,8 +26,8 @@ export default function VksLinksPanel() {
   const [message, setMessage] = useState("");
   const [filter, setFilter] = useState<"active" | "all">("active");
 
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
+  const load = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true); setError("");
     try {
       const [ticketResult, meetingResult] = await Promise.all([
         apiRequest("/vks-link-requests"),
@@ -35,9 +36,27 @@ export default function VksLinksPanel() {
       setTickets(Array.isArray(ticketResult?.data) ? ticketResult.data : []);
       setMeetings(Array.isArray(meetingResult?.data) ? meetingResult.data : []);
     } catch (e: any) { setError(e?.message || "Не удалось загрузить список ссылок"); }
-    finally { setLoading(false); }
+    finally { if (showLoading) setLoading(false); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    // Новая заявка приходит администратору через SSE сразу после сохранения.
+    // Обновляем список без перезагрузки страницы и без мигания индикатора.
+    const unsubscribe = subscribeToNotifications((notification) => {
+      if (notification.meeting_id) void load(false);
+    });
+    // Резервный режим на случай временно недоступного SSE/Redis.
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load(false);
+    }, 20000);
+    const onFocus = () => void load(false);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      if (unsubscribe) unsubscribe();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [load]);
 
   const update = async (ticket: Ticket, payload: Record<string, string>) => {
     setBusy(ticket.id); setError(""); setMessage("");
@@ -88,7 +107,7 @@ export default function VksLinksPanel() {
   return <section className="space-y-4">
     <div className="rounded-xl bg-white dark:bg-gray-800 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
       <div><h3 className="font-bold text-gray-800 dark:text-gray-100">Платформы связи и ссылки ВКС</h3>
-        <p className="text-sm text-gray-500 mt-1">Пользователи могут вставить готовую ссылку в карточке встречи или отправить заявку. Администратор видит все встречи без ссылки и может добавить её вручную.</p></div>
+        <p className="text-sm text-gray-500 mt-1">Новые заявки приходят администратору сразу. Список автоматически обновляется; если связь с realtime временно недоступна, включается резервное обновление каждые 20 секунд.</p></div>
       <div className="flex gap-2"><select value={filter} onChange={(e) => setFilter(e.target.value as "active" | "all")} className="px-3 py-2 rounded-lg border dark:bg-gray-700"><option value="active">Открытые заявки</option><option value="all">Все заявки</option></select>
         <button onClick={() => void load()} disabled={loading} className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-700">Обновить</button></div>
     </div>
