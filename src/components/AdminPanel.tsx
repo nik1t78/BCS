@@ -1208,7 +1208,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             <div>
               <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки ВКС</h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Если ссылки нет, администратор вручную создаёт конференцию на доступной платформе и вставляет готовую HTTPS-ссылку.
+                Если ссылки нет, администратор вручную создаёт конференцию на доступной платформе
+                и вставляет готовую HTTPS-ссылку.
               </p>
             </div>
             <button
@@ -2524,7 +2525,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 {botLogs.length === 0 && !botLogLoading && (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-gray-400 dark:text-gray-500">
-                      История автоматического создания больше не ведётся. Готовые ссылки добавляются вручную в разделе «Ссылки ВКС».
+                      История автоматического создания больше не ведётся. Готовые ссылки добавляются
+                      вручную в разделе «Ссылки ВКС».
                     </td>
                   </tr>
                 )}
