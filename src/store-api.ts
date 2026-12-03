@@ -996,7 +996,7 @@ export async function getNotifications(params?: {
 
 export async function markNotificationRead(id: string): Promise<boolean> {
   try {
-    await notificationsAPI.markAsRead(id, params);
+    await notificationsAPI.markAsRead(id);
     return true;
   } catch (error) {
     console.error("Mark notification read error:", error);
