@@ -14,7 +14,7 @@
 
 - [ ] Выполнить docker compose build.
 - [ ] Запустить docker compose up -d.
-- [ ] Проверить docker compose ps: backend, frontend/web, database, Redis, queue, scheduler и VKS bot должны иметь ожидаемое состояние.
+- [ ] Проверить docker compose ps: backend, frontend/web, database, Redis, queue и scheduler должны иметь ожидаемое состояние.
 - [ ] Проверить логи сервисов: docker compose logs --tail=200 backend queue scheduler (имена сервисов сверить с compose-файлом).
 - [ ] Перезапустить Docker Desktop/стек и убедиться, что сервисы поднимаются автоматически.
 - [ ] Убедиться, что scheduler выполняет heartbeat и задачи напоминаний; queue обрабатывает задания, failed jobs не растут.
