@@ -9,7 +9,7 @@ type Ticket = {
 };
 type Meeting = {
   id: number; title: string; date: string; start_time: string; end_time: string;
-  room?: string | null; link?: string | null; organizer?: { name?: string; login?: string } | null;
+  room?: string | null; link?: string | null; link_provider?: string | null; organizer?: { name?: string; login?: string } | null;
   status?: string;
 };
 const labels: Record<Ticket["status"], string> = { pending: "Новая", in_progress: "В работе", completed: "Ссылка создана", rejected: "Отклонена" };
