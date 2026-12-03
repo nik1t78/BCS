@@ -1,7 +1,6 @@
 /**
- * Утилиты ссылок ВКС. Новые конференции создаются только через Яндекс Телемост.
- * Старые ссылки сохраняются как исторические и открываются без преобразования,
- * чтобы не ломать уже отправленные приглашения.
+ * Ссылки ВКС. Единственная поддерживаемая платформа — Яндекс Телемост.
+ * Конференции и ссылки создаются backend-интеграцией; фиктивные ссылки запрещены.
  */
 export const VKS_LINK_BASE = "https://telemost.yandex.ru/";
 
@@ -13,7 +12,7 @@ export function randomVksPassword(_length = 16): string {
   return "";
 }
 
-/** Локальные фиктивные ссылки больше не генерируются — ссылку выдаёт API Яндекса. */
+/** Локальные фиктивные ссылки не генерируются — ссылку выдаёт API Яндекса. */
 export function generateVksLink(): string {
   return "";
 }
@@ -28,33 +27,36 @@ export function sanitizeVksLink(link?: string | null): string {
     })
     .join("");
 
-  const candidate = /^(?:https?:\/\/)?(?:telemost\.yandex\.ru|salutejazz\.ru)\//i.test(value)
-    ? /^https?:\/\//i.test(value)
-      ? value
-      : "https://" + value
-    : value;
+  const candidate = /^telemost\.yandex\.ru\//i.test(value) ? "https://" + value : value;
 
   try {
     const url = new URL(candidate);
-    if (url.protocol !== "https:" || url.username || url.password) return value;
-    if (!["telemost.yandex.ru", "salutejazz.ru"].includes(url.hostname.toLowerCase())) return value;
+    if (
+      url.protocol !== "https:" ||
+      url.hostname.toLowerCase() !== "telemost.yandex.ru" ||
+      url.username ||
+      url.password ||
+      url.port
+    ) {
+      return "";
+    }
     return url.toString();
   } catch {
-    return value;
+    return "";
   }
 }
 
 export function normalizeVksLink(link: string): string {
-  return sanitizeVksLink(link) || link;
+  return sanitizeVksLink(link);
 }
 
-/** Распознаёт Яндекс Телемост и поддерживает открытие ранее сохранённых ссылок. */
+/** Распознаёт только официальные ссылки Яндекс Телемоста. */
 export function isVksLink(link?: string | null): boolean {
   if (!link) return false;
 
   try {
     const url = new URL(sanitizeVksLink(link));
-    return url.protocol === "https:" && ["telemost.yandex.ru", "salutejazz.ru"].includes(url.hostname.toLowerCase());
+    return url.protocol === "https:" && url.hostname.toLowerCase() === "telemost.yandex.ru";
   } catch {
     return false;
   }
@@ -65,7 +67,7 @@ export function buildJoinUrl(
   _meetingPassword?: string | null,
   _extra?: { description?: string | null; note?: string | null } | null
 ): string {
-  return link ? sanitizeVksLink(link) || link : "";
+  return sanitizeVksLink(link);
 }
 
 export function extractPswFromAny(value?: string | null): string | null {
@@ -79,7 +81,8 @@ export function vksRoomCodeFromLink(link?: string | null): string | null {
 
   try {
     const url = new URL(sanitizeVksLink(link));
-    return url.hostname === "salutejazz.ru" ? url.pathname.split("/").filter(Boolean).pop() || null : null;
+    const segments = url.pathname.split("/").filter(Boolean);
+    return segments.length >= 2 && segments[0] === "j" ? segments[1] : null;
   } catch {
     return null;
   }

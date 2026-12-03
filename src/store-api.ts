@@ -133,6 +133,8 @@ export function mapMeeting(raw: any): Meeting {
   if (Array.isArray(out.participants)) out.participants = out.participants.map(String);
   if (Array.isArray(out.organizer)) out.organizer = undefined;
   if (typeof out.date === "string") out.date = out.date.slice(0, 10);
+  // Не передаём в интерфейс ссылки на неподдерживаемые видеоплатформы.
+  if (typeof out.link === "string") out.link = sanitizeVksLink(out.link);
   if (typeof out.repeatUntil === "string") out.repeatUntil = out.repeatUntil.slice(0, 10);
   if (out.createdAt && typeof out.createdAt === "string") out.createdAt = out.createdAt.replace(" ", "T");
   // Бэкенд возвращает теги объектами ({id, name, color}) — для UI оставляем только id
