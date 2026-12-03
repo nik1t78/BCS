@@ -534,7 +534,7 @@ class MeetingController extends Controller
         return response()->json($payload, 201);
     }
 
-    /** Повторно поставить создание реальной ссылки SaluteJazz в очередь. */
+    /** Повторно поставить создание ссылки Яндекс Телемоста в очередь. */
     public function retryVksLink(Request $request, Meeting $meeting)
     {
         $user = $request->user();
