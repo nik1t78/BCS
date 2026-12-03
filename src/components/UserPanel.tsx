@@ -355,6 +355,146 @@ export function VksInviteBlock({
   );
 }
 
+interface ParticipantSelectorProps {
+  users: User[];
+  selectedIds: string[];
+  onToggle: (userId: string) => void;
+}
+
+/** Поиск сотрудников для выбора участников в обеих формах создания ВКС. */
+function ParticipantSelector({ users, selectedIds, onToggle }: ParticipantSelectorProps) {
+  const [search, setSearch] = useState("");
+  const activeUsers = users.filter((u) => u.isActive);
+  const query = search.trim().toLocaleLowerCase("ru");
+  const filteredUsers = query
+    ? activeUsers.filter((u) =>
+        [u.name, u.login, u.department, u.position]
+          .filter(Boolean)
+          .some((value) => String(value).toLocaleLowerCase("ru").includes(query))
+      )
+    : activeUsers;
+  const selected = new Set(selectedIds.map(String));
+
+  if (users.length === 0) {
+    return (
+      <div>
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          Участники ({selectedIds.length} выбрано)
+        </label>
+        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
+          <p className="text-sm text-yellow-800 dark:text-yellow-200">
+            <i className="fas fa-exclamation-triangle mr-2" />В системе нет зарегистрированных пользователей.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        Участники ({selectedIds.length} выбрано)
+      </label>
+      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+        Найдите сотрудников по ФИО, логину, отделу или должности и отметьте нужных.
+      </p>
+      <div className="relative mb-2">
+        <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Поиск участников…"
+          aria-label="Поиск участников по ФИО, логину, отделу или должности"
+          className="w-full pl-9 pr-10 py-2 text-sm border border-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
+        />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch("")}
+            aria-label="Очистить поиск участников"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+          >
+            <i className="fas fa-times" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 mb-2">
+        <span>
+          Найдено: {filteredUsers.length} из {activeUsers.length}
+        </span>
+        {selectedIds.length > 0 && <span>Выбрано: {selectedIds.length}</span>}
+      </div>
+      <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 max-h-64 overflow-y-auto">
+        {filteredUsers.length === 0 ? (
+          <div className="py-5 text-center text-sm text-gray-500 dark:text-gray-400">
+            {activeUsers.length === 0 ? "Нет активных пользователей." : "По вашему запросу сотрудники не найдены."}
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="block mx-auto mt-2 text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                Сбросить поиск
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {filteredUsers.map((u) => {
+              const isSelected = selected.has(String(u.id));
+              return (
+                <button
+                  key={u.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onToggle(String(u.id))}
+                  className={`w-full text-left px-3 py-2 rounded-lg border transition-colors flex items-center gap-3 ${
+                    isSelected
+                      ? "bg-blue-100 dark:bg-blue-900/30 border-blue-300 dark:border-blue-700"
+                      : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600"
+                  }`}
+                >
+                  <span
+                    className={`w-4 h-4 shrink-0 rounded border-2 flex items-center justify-center ${
+                      isSelected
+                        ? "bg-blue-600 border-blue-600"
+                        : "bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-500"
+                    }`}
+                  >
+                    {isSelected && <i className="fas fa-check text-white text-xs" aria-hidden="true" />}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="flex items-center gap-2 flex-wrap">
+                      <span className="font-medium text-gray-800 dark:text-gray-100 text-sm">{u.name}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded text-xs ${
+                          u.role === "admin"
+                            ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
+                            : u.role === "moderator"
+                              ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400"
+                              : "bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300"
+                        }`}
+                      >
+                        {u.role === "admin" ? "Админ" : u.role === "moderator" ? "Модератор" : "Пользователь"}
+                      </span>
+                    </span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
+                      @{u.login}
+                      {u.department && <span className="ml-2">• {u.department}</span>}
+                      {u.position && <span className="ml-2">• {u.position}</span>}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Форма создания/редактирования конференции — вынесена из UserPanel,
  *  чтобы открываться и в разделе «Мои конференции», и в модалке на главной. */
 function CreateMeetingForm({
@@ -678,75 +818,7 @@ function CreateMeetingForm({
         )}
       </div>
 
-      {/* Participants */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Участники ({formData.participants.length} выбрано)
-        </label>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-          <i className="fas fa-info-circle mr-1"></i>
-          Выберите зарегистрированных пользователей из списка ниже
-        </p>
-
-        {users.length === 0 ? (
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-            <p className="text-sm text-yellow-800 dark:text-yellow-200">
-              <i className="fas fa-exclamation-triangle mr-2"></i>В системе нет зарегистрированных пользователей.
-            </p>
-          </div>
-        ) : (
-          <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 max-h-64 overflow-y-auto">
-            <div className="space-y-2">
-              {users
-                .filter((u) => u.isActive)
-                .map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => toggleParticipant(u.id)}
-                    className={`w-full text-left px-3 py-2 rounded-lg border transition-colors flex items-center gap-3 ${
-                      (formData.participants ?? []).some((id) => String(id) === String(u.id))
-                        ? "bg-blue-100 dark:bg-blue-900/30 border-blue-300 dark:border-blue-700"
-                        : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600"
-                    }`}
-                  >
-                    <div
-                      className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
-                        (formData.participants ?? []).some((id) => String(id) === String(u.id))
-                          ? "bg-blue-600 border-blue-600"
-                          : "bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-500"
-                      }`}
-                    >
-                      {(formData.participants ?? []).some((id) => String(id) === String(u.id)) && (
-                        <i className="fas fa-check text-white text-xs"></i>
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-gray-800 dark:text-gray-100 text-sm">{u.name}</span>
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs ${
-                            u.role === "admin"
-                              ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
-                              : u.role === "moderator"
-                                ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400"
-                                : "bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300"
-                          }`}
-                        >
-                          {u.role === "admin" ? "Админ" : u.role === "moderator" ? "Модератор" : "Пользователь"}
-                        </span>
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        @{u.login}
-                        {u.department && <span className="ml-2">• {u.department}</span>}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-            </div>
-          </div>
-        )}
-      </div>
+      <ParticipantSelector users={users} selectedIds={formData.participants ?? []} onToggle={toggleParticipant} />
 
       <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
         <button
@@ -2030,80 +2102,11 @@ export default function UserPanel({
                   )}
                 </div>
 
-                {/* Participants */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Участники ({formData.participants.length} выбрано)
-                  </label>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                    <i className="fas fa-info-circle mr-1"></i>
-                    Выберите зарегистрированных пользователей из списка ниже
-                  </p>
-
-                  {users.length === 0 ? (
-                    <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-                      <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                        <i className="fas fa-exclamation-triangle mr-2"></i>В системе нет зарегистрированных
-                        пользователей.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 max-h-64 overflow-y-auto">
-                      <div className="space-y-2">
-                        {users
-                          .filter((u) => u.isActive)
-                          .map((u) => (
-                            <button
-                              key={u.id}
-                              type="button"
-                              onClick={() => toggleParticipant(u.id)}
-                              className={`w-full text-left px-3 py-2 rounded-lg border transition-colors flex items-center gap-3 ${
-                                (formData.participants ?? []).some((id) => String(id) === String(u.id))
-                                  ? "bg-blue-100 dark:bg-blue-900/30 border-blue-300 dark:border-blue-700"
-                                  : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600"
-                              }`}
-                            >
-                              <div
-                                className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
-                                  (formData.participants ?? []).some((id) => String(id) === String(u.id))
-                                    ? "bg-blue-600 border-blue-600"
-                                    : "bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-500"
-                                }`}
-                              >
-                                {(formData.participants ?? []).some((id) => String(id) === String(u.id)) && (
-                                  <i className="fas fa-check text-white text-xs"></i>
-                                )}
-                              </div>
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-medium text-gray-800 dark:text-gray-100 text-sm">{u.name}</span>
-                                  <span
-                                    className={`px-2 py-0.5 rounded text-xs ${
-                                      u.role === "admin"
-                                        ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
-                                        : u.role === "moderator"
-                                          ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400"
-                                          : "bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300"
-                                    }`}
-                                  >
-                                    {u.role === "admin"
-                                      ? "Админ"
-                                      : u.role === "moderator"
-                                        ? "Модератор"
-                                        : "Пользователь"}
-                                  </span>
-                                </div>
-                                <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                  @{u.login}
-                                  {u.department && <span className="ml-2">• {u.department}</span>}
-                                </div>
-                              </div>
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <ParticipantSelector
+                  users={users}
+                  selectedIds={formData.participants ?? []}
+                  onToggle={toggleParticipant}
+                />
 
                 <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
                   <button
