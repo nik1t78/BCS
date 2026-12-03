@@ -27,9 +27,7 @@ export function sanitizeVksLink(link?: string | null): string {
     })
     .join("");
 
-  const candidate = /^telemost\.yandex\.ru\//i.test(value)
-    ? "https://" + value
-    : value;
+  const candidate = /^telemost\.yandex\.ru\//i.test(value) ? "https://" + value : value;
 
   try {
     const url = new URL(candidate);
@@ -74,7 +72,7 @@ export function buildJoinUrl(
 
 export function extractPswFromAny(value?: string | null): string | null {
   if (!value) return null;
-  const match = /[?&]psw=([^&\\s]+)/.exec(value);
+  const match = /[?&]psw=([^&\s]+)/.exec(value);
   return match ? decodeURIComponent(match[1]) : null;
 }
 
