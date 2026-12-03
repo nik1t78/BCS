@@ -1945,8 +1945,7 @@ export default function UserPanel({
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                       После сохранения встречи сервер поставит создание конференции Яндекс Телемоста в очередь. Ссылка
-                      появится автоматически после ответа API Яндекса. Данные
-                      для приглашения участников показаны ниже.
+                      появится автоматически после ответа API Яндекса. Данные для приглашения участников показаны ниже.
                     </p>
                     {isVksLink(formData.link) && vksHint && (
                       <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
