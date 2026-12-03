@@ -49,6 +49,5 @@ Write-Host "`nПроверка завершена. Отчёт: $report" -Foregro
 Write-Host 'Скрипт не меняет и не удаляет базу данных или Docker volumes.'
 
 Write-Result 'MAX token configured' $hasMaxToken 'Значение секрета не выводится'
-Write-Result 'Manual VKS links' $true 'Ссылки добавляются пользователем или администратором в карточке встречи; OAuth для видеосвязи не требуется'
 Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
 Write-Host 'Скрипт не меняет и не удаляет базу данных или Docker volumes.'
