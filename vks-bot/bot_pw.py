@@ -482,7 +482,8 @@ class VkxBotPlaywright:
                                     ' ' + (el.getAttribute('aria-label') || '')).toLowerCase();
                                 const rect = el.getBoundingClientRect();
                                 return rect.width > 0 && rect.height > 0 &&
-                                    /(conference|title|назван|тема|имя|name)/i.test(hint);
+                                    (el.tagName === 'TEXTAREA' ||
+                                     /(conference|title|назван|тема|имя|name)/i.test(hint));
                             })"""
                         ))
                     except Exception:
