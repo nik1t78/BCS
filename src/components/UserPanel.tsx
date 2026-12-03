@@ -675,6 +675,7 @@ function CreateMeetingForm({
               Необходимо положить ссылку на ВКС на сетевой диск H:\ВКС от {formatRuDate(serverTodayKey())}
             </p>
           )}
+          {/* Вставка готовой ссылки без выбора платформы. */}
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ссылка ВКС</label>
           <input
             type="text"
