@@ -1441,9 +1441,8 @@ export default function UserPanel({
       alert("Дата окончания повтора не может быть раньше даты встречи");
       return;
     }
-    // Реальная ссылка SaluteJazz создаётся асинхронно на сервере после
-    // сохранения встречи. Секрет бота никогда не попадает в браузер, а
-    // несколько задач могут выполняться параллельно через Laravel queue.
+    // Реальная ссылка Яндекс Телемоста создаётся сервером после сохранения.
+    // OAuth-токен остаётся на backend; создание выполняется через Laravel queue.
     if (payload.link && isVksLink(payload.link)) {
       payload.link = sanitizeVksLink(payload.link);
     } else if (payload.link && /^https?:\/\//i.test(String(payload.link).trim())) {
@@ -2274,9 +2273,7 @@ export default function UserPanel({
                       <button
                         type="button"
                         onClick={async () => {
-                          // «Скопировать приглашение» — по шагам ручного создания:
-                          // ссылку с salutejazz.ru вставляют в это поле, а здесь её
-                          // можно скопировать целиком и разослать участникам.
+                          // «Скопировать приглашение» копирует ссылку на встречу Яндекс Телемоста.
                           const joinUrl = buildJoinUrl(vm.link, vm.meetingPassword, vm);
                           const psw = extractPswFromAny(joinUrl);
                           const text =
