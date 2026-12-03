@@ -44,9 +44,11 @@ try {
     Write-Result 'API health' ($api.StatusCode -eq 200) "HTTP $($api.StatusCode)"
 } catch { Write-Result 'API health' $false $_.Exception.Message }
 $envText = if (Test-Path '.env') { Get-Content '.env' -Raw } else { '' }
-$hasTelemost = ($envText -match '(?m)^YANDEX_TELEMOST_ENABLED=true\s*$') -and ($envText -match '(?m)^YANDEX_TELEMOST_OAUTH_TOKEN=.+$')
-$hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
-Write-Result 'Yandex Telemost OAuth configured' $hasTelemost 'Значение OAuth-токена не выводится'
+$hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+
+Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
+Write-Host 'Скрипт не меняет и не удаляет базу данных или Docker volumes.'
+
 Write-Result 'MAX token configured' $hasMaxToken 'Значение секрета не выводится'
+Write-Result 'Manual VKS links' $true 'Ссылки добавляются пользователем или администратором в карточке встречи; OAuth для видеосвязи не требуется'
 Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
 Write-Host 'Скрипт не меняет и не удаляет базу данных или Docker volumes.'
