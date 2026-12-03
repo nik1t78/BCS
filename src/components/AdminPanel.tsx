@@ -1646,7 +1646,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         <input
                           type="text"
                           value={meetingForm.link || ""}
-                          onChange={(e) => setMeetingForm({ ...meetingForm, link: e.target.value })
+                          onChange={(e) => setMeetingForm({ ...meetingForm, link: e.target.value })}
                           placeholder="https://telemost.yandex.ru/..."
                           className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
                         />
