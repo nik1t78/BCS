@@ -66,7 +66,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\START-BCS-WINDOWS.ps1
 5. Копирует публичные файлы Laravel в volume для Nginx.
 6. Создаёт резервную копию БД, проверяет архив и SHA-256; если создание или проверка не удались, скрипт останавливается до миграций.
 7. Выполняет `php artisan migrate --force` и создаёт storage-ссылку.
-8. Запускает VKS-бот только если он явно включён и заполнены токен и локальные учётные данные SaluteJazz.
+8. Запускает только основные сервисы; создание новых ВКС выполняет backend через API Яндекс Телемоста.
 
 Первый запуск занимает больше времени, потому что Docker скачивает базовые образы и собирает приложение.
 
@@ -105,8 +105,8 @@ docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --forc
 | `DB_ROOT_PASSWORD` | Отдельный пароль root MySQL |
 | `REDIS_PASSWORD` | Отдельный пароль Redis |
 | `TZ`, `APP_TIMEZONE` | Часовой пояс; стандарт проекта — `Europe/Moscow` |
-| `BOT_TOKENS` | Токены учётных записей VKS-бота; секрет, не публиковать |
-| `VKSBOT_EXPECTED` | Включает ожидание отдельного контейнера VKS-бота |
+| `YANDEX_TELEMOST_OAUTH_TOKEN` | Токены учётных записей VKS-бота; секрет, не публиковать |
+| `YANDEX_TELEMOST_ENABLED` | Включает ожидание отдельного контейнера VKS-бота |
 | `MESSENGER`, `MAX_ENABLED`, `MAX_BOT_TOKEN` | Настройки внешних уведомлений MAX |
 
 Чтобы узнать IPv4-адрес Windows, выполните `ipconfig` и найдите IPv4-адрес активного Ethernet/Wi-Fi адаптера. Запишите его в `SITE_IP`. Для локального доступа с самого компьютера можно использовать `localhost`; для коллег в локальной сети укажите LAN IP компьютера.
@@ -163,7 +163,7 @@ Invoke-RestMethod http://localhost/api/health
 | `redis` | Внутренний Redis |
 | `queue` | Фоновые задания, уведомления и создание ссылок |
 | `scheduler` | Планировщик Laravel, запускает расписание задач раз в минуту |
-| `vks-bot` | Необязательный браузерный бот, включается отдельным профилем |
+
 
 ## 7. Обновить уже работающую локальную копию
 
@@ -198,7 +198,7 @@ docker compose restart queue scheduler
 docker compose ps
 ```
 
-Не запускайте миграции вслепую на production и не удаляйте строки из таблицы migrations. Не используйте docker compose down -v: это удаляет volumes. Не удаляйте docker/mysql/data, .env или тома backend_storage, db_backups, salutejazz_profile.
+Не запускайте миграции вслепую на production и не удаляйте строки из таблицы migrations. Не используйте docker compose down -v: это удаляет volumes. Не удаляйте docker/mysql/data, .env или тома backend_storage, db_backups, старый профиль браузерного бота.
 
 После обновления браузер может показывать старые файлы из кеша: выполните жёсткое обновление страницы Ctrl+F5.
 
@@ -253,7 +253,7 @@ docker compose exec backend php artisan db:backup:verify backup-YYYY-MM-DD_HH-mm
 
 Проверку восстановления выполняйте только в отдельную тестовую БД. Никогда не восстанавливайте архив поверх production-базы для проверки.
 
-## 10. Необязательный VKS-бот SaluteJazz
+## 10. Необязательный VKS-бот Яндекс Телемост
 
 Бот использует Playwright и корпоративную авторизацию SaluteJazz; Chromium-профиль и SSO cookies сохраняются в отдельном Docker volume. Старый Selenium-движок удалён. Реальное создание конференции требует действующей корпоративной учётной записи.
 
@@ -270,7 +270,7 @@ SALUTEJAZZ_PASSWORD=пароль_учётной_записи
 Не передавайте секреты в чат, GitHub, скриншоты или логи. Затем запустите контейнер:
 
 ```powershell
-docker compose --profile bot up -d --build vks-bot
+docker compose --profile bot up -d --build Яндекс Телемост
 docker compose ps vks-bot
 docker compose logs --tail=100 vks-bot
 ```
