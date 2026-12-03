@@ -70,7 +70,7 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
   };
 
   const startEdit = (m: Meeting) => {
-    setEditForm({ title: m.title ?? "", startTime: m.startTime, endTime: m.endTime, link: "" });
+    setEditForm({ title: m.title ?? "", startTime: m.startTime, endTime: m.endTime, link: m.link ?? "" });
     setEditing(true);
     setSaveError(null);
   };
@@ -84,11 +84,12 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
       title: editForm.title.trim(),
       startTime: editForm.startTime,
       endTime: editForm.endTime,
+      link: editForm.link.trim() || null,
     });
     setSaving(false);
     if (res) {
       await loadData();
-      setSelectedMeeting({ ...selectedMeeting, title: editForm.title, startTime: editForm.startTime, endTime: editForm.endTime });
+      setSelectedMeeting({ ...selectedMeeting, title: editForm.title, startTime: editForm.startTime, endTime: editForm.endTime, link: editForm.link.trim() || null });
       setEditing(false);
     } else if (!res) {
       setSaveError("Не удалось сохранить изменения");
@@ -375,16 +376,16 @@ export default function Schedule({ user, onNavigate }: ScheduleProps) {
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">
-                          Ссылка на Яндекс Телемост
+                          Ссылка на ВКС
                         </label>
                         <input
                           type="url"
                           value={editForm.link}
                           onChange={(e) => setEditForm({ ...editForm, link: e.target.value })}
-                          placeholder="https://telemost.yandex.ru/j/…"
+                          placeholder="Вставьте ссылку на созданную конференцию"
                           className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
                         />
-                        <p className="text-xs text-gray-500 mt-1">Организатор и участники могут добавить ссылку самостоятельно.</p>
+                        <p className="text-xs text-gray-500 mt-1">Организатор или участник может вставить готовую ссылку и сохранить её.</p>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">
