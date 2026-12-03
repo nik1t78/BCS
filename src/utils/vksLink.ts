@@ -22,13 +22,7 @@ export function sanitizeVksLink(link?: string | null): string {
   const candidate = String(link).trim().split(/\s+/)[0].replace(/^<|>$/g, "");
   try {
     const url = new URL(/^https:\/\//i.test(candidate) ? candidate : `https://${candidate}`);
-    if (
-      url.protocol !== "https:" ||
-      !url.hostname ||
-      url.hostname.includes(" ") ||
-      url.username ||
-      url.password
-    ) {
+    if (url.protocol !== "https:" || !url.hostname || url.hostname.includes(" ") || url.username || url.password) {
       return "";
     }
     return url.toString();
