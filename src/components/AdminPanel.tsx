@@ -2524,7 +2524,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 {botLogs.length === 0 && !botLogLoading && (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-gray-400 dark:text-gray-500">
-                      Записей пока нет. Проверьте настройку Яндекс Телемоста и работу очереди.
+                      История автоматического создания больше не ведётся. Готовые ссылки добавляются вручную в разделе «Ссылки ВКС».
                     </td>
                   </tr>
                 )}
