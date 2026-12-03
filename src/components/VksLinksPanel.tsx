@@ -69,6 +69,7 @@ export default function VksLinksPanel() {
     !m.link && !["cancelled", "completed"].includes(String(m.status || "")) &&
     new Date(`${m.date}T${String(m.start_time || "00:00").slice(0,5)}:00`) >= new Date(Date.now() - 24 * 60 * 60 * 1000)
   ), [meetings]);
+  const createdMeetings = useMemo(() => meetings.filter((m) => Boolean(m.link) && !["cancelled", "completed"].includes(String(m.status || ""))), [meetings]);
   const visible = tickets.filter((t) => filter === "all" || ["pending", "in_progress"].includes(t.status));
 
   return <section className="space-y-4">
@@ -83,7 +84,22 @@ export default function VksLinksPanel() {
 
     <div className="rounded-xl bg-white dark:bg-gray-800 shadow-sm p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h4 className="font-bold text-gray-800 dark:text-gray-100">Встречи без ссылки</h4>
+        <div><h4 className="font-bold text-gray-800 dark:text-gray-100">Контроль ссылок ВКС</h4>
+          <p className="text-sm text-gray-500">Зелёным отмечены встречи с готовой ссылкой, жёлтым — те, где ссылку ещё нужно создать.</p></div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <span className="rounded-full px-3 py-1 bg-emerald-100 text-emerald-800">{createdMeetings.length} со ссылкой</span>
+          <span className="rounded-full px-3 py-1 bg-amber-100 text-amber-800">{missingMeetings.length} без ссылки</span>
+        </div>
+      </div>
+      <div className="space-y-2">
+        {createdMeetings.map((m) => <article key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 dark:bg-emerald-900/10 dark:border-emerald-800 p-3">
+          <div><p className="font-semibold text-gray-800 dark:text-gray-100">{m.title}</p><p className="text-xs text-gray-500">{m.date} · {String(m.start_time || "").slice(0,5)}–{String(m.end_time || "").slice(0,5)} · {m.room || "Зал не указан"}</p></div>
+          <div className="flex items-center gap-2"><span className="rounded-full px-2.5 py-1 text-xs bg-emerald-100 text-emerald-800">Ссылка создана</span><a href={m.link || "#"} target="_blank" rel="noreferrer" className="text-sm text-emerald-700 underline">Открыть</a></div>
+        </article>)}
+      </div>
+      <div className="border-t dark:border-gray-700 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div><h4 className="font-bold text-gray-800 dark:text-gray-100">Встречи без ссылки</h4>
           <p className="text-sm text-gray-500">Здесь отображаются предстоящие ВКС, для которых ссылка ещё не добавлена.</p></div>
         <span className="rounded-full px-3 py-1 text-sm bg-amber-100 text-amber-800">{missingMeetings.length} без ссылки</span>
       </div>
