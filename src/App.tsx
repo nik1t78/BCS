@@ -120,9 +120,8 @@ function App() {
   // и автоматически созданной ссылкой на конференцию Яндекс Телемоста.
   const [meetingPrefill, setMeetingPrefill] = useState<MeetingPrefill | null>(null);
   const handleBookSlot = (roomName: string, startTime: string, endTime: string, date: string, link?: string) => {
-    // autoLink=false + явная ссылка: форма открывается УЖЕ с полным адресом
-    // ВКС (?psw=...), пароль не нужно вводить на платформе вручную.
-    setMeetingPrefill({ date, startTime, endTime, room: roomName, autoLink: false, link });
+    // Если ссылка уже известна, передаём её в форму; иначе администратор добавит её вручную.
+    setMeetingPrefill({ date, startTime, endTime, room: roomName, link });
     setCurrentPage("meetings");
   };
 
