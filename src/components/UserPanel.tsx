@@ -284,7 +284,7 @@ interface CreateMeetingFormProps {
 }
 
 /** Данные приглашения участников из текущей ссылки ВКС.
- *  ВАЖНО: buildJoinUrl ждёт ПОЛНУЮ ссылку (https://salutejazz.ru/calls/<код>?psw=<пароль>). */
+ *  Ссылка Яндекс Телемоста используется целиком; старые ссылки остаются доступными. */
 export function computeInviteData(
   link?: string | null
 ): { joinUrl: string; code: string; psw: string | null; inviteText: string } | null {
@@ -334,16 +334,18 @@ export function VksInviteBlock({
           Копировать приглашение
         </button>
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Максимальное количество — 100 человек</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Платформа: Яндекс Телемост</p>
       <div className="space-y-1.5">
         <div>
           <div className="text-xs text-gray-500 dark:text-gray-400">Адрес видеовстречи</div>
           <div className="font-mono text-xs break-all text-gray-800 dark:text-gray-100">{joinUrl}</div>
         </div>
-        <div>
-          <div className="text-xs text-gray-500 dark:text-gray-400">Код видеовстречи</div>
-          <div className="font-mono text-xs text-gray-800 dark:text-gray-100">{code}@salutejazz.ru</div>
-        </div>
+        {code && (
+          <div>
+            <div className="text-xs text-gray-500 dark:text-gray-400">Код старой видеовстречи</div>
+            <div className="font-mono text-xs text-gray-800 dark:text-gray-100">{code}</div>
+          </div>
+        )}
         {psw && (
           <div>
             <div className="text-xs text-gray-500 dark:text-gray-400">Пароль</div>
@@ -1965,7 +1967,7 @@ export default function UserPanel({
                           }
                         }}
                         className="flex-1 min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-                        placeholder="https://salutejazz.ru/calls/... или вставьте свою ссылку"
+                        placeholder="https://telemost.yandex.ru/..."
                       />
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
