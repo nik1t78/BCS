@@ -508,7 +508,7 @@ function CreateMeetingForm({
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа</label>
             <select
-              value={formData.linkProvider === "yandex_telemost" ? "other" : (formData.linkProvider || "other")}
+              value={formData.linkProvider || "other"}
               onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })}
               className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg"
             >
@@ -1412,7 +1412,7 @@ export default function UserPanel({
     // а reminderMinutes из устаревшего кэша мог быть пустым.
     setFormData({
       ...meeting,
-      linkProvider: ((meeting as any).link_provider === "yandex_telemost" ? "other" : ((meeting as any).link_provider || meeting.linkProvider || "other")),
+      linkProvider: ((meeting as any).link_provider || meeting.linkProvider || "other"),
       linkCreationMode: meeting.link ? "self" : "admin",
       startTime: normHm(meeting.startTime),
       endTime: normHm(meeting.endTime),
