@@ -142,7 +142,7 @@ export default function VksLinksPanel() {
           createdMeetings.map((m) => <article key={m.id} className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 dark:bg-emerald-900/10 dark:border-emerald-800 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div><p className="font-semibold text-gray-800 dark:text-gray-100">{m.title}</p><p className="text-xs text-gray-500">{m.date} · {String(m.start_time || "").slice(0,5)}–{String(m.end_time || "").slice(0,5)} · {m.room || "Зал не указан"}</p>
-                <p className="text-xs text-gray-500">Платформа: {({ sberjazz: "СберJazz", vk: "VK / VK Видео", zoom: "Zoom", other: "Другая платформа", manual: "Вручную" } as Record<string, string>)[m.link_provider || ""] || "Другая платформа"} · Встреча №{m.id}</p></div>
+                <p className="text-xs text-gray-500">Встреча №{m.id}</p></div>
               <span className="rounded-full px-2.5 py-1 text-xs bg-emerald-100 text-emerald-800">Ссылка создана</span>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -166,7 +166,7 @@ export default function VksLinksPanel() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div><p className="font-semibold text-gray-800 dark:text-gray-100">{m.title}</p>
                 <p className="text-sm text-gray-500">{m.date} · {String(m.start_time || "").slice(0,5)}–{String(m.end_time || "").slice(0,5)} · {m.room || "Зал не указан"}</p>
-                <p className="text-xs text-gray-500">Платформа: {({ sberjazz: "СберJazz", vk: "VK / VK Видео", zoom: "Zoom", other: "Другая платформа", manual: "Вручную" } as Record<string, string>)[m.link_provider || ""] || "Другая платформа"}</p>
+
                 <p className="text-xs text-gray-500">Организатор: {m.organizer?.name || m.organizer?.login || "—"} · Встреча №{m.id}</p></div>
               <span className="rounded-full px-2.5 py-1 text-xs bg-amber-100 text-amber-800">Ссылка не создана</span>
             </div>
