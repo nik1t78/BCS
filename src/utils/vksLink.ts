@@ -54,10 +54,7 @@ export function isVksLink(link?: string | null): boolean {
 
   try {
     const url = new URL(sanitizeVksLink(link));
-    return (
-      url.protocol === "https:" &&
-      ["telemost.yandex.ru", "salutejazz.ru"].includes(url.hostname.toLowerCase())
-    );
+    return url.protocol === "https:" && ["telemost.yandex.ru", "salutejazz.ru"].includes(url.hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -82,9 +79,7 @@ export function vksRoomCodeFromLink(link?: string | null): string | null {
 
   try {
     const url = new URL(sanitizeVksLink(link));
-    return url.hostname === "salutejazz.ru"
-      ? url.pathname.split("/").filter(Boolean).pop() || null
-      : null;
+    return url.hostname === "salutejazz.ru" ? url.pathname.split("/").filter(Boolean).pop() || null : null;
   } catch {
     return null;
   }
