@@ -126,13 +126,13 @@ jobs:
       - name: Run MAX Bot API contract smoke tests
         run: php tests/max-messenger-api-smoke.php
 
-      - name: Run Yandex Telemost API contract smoke tests
+      - name: Verify automatic Telemost creation stays disabled
         run: php tests/yandex-telemost-api-smoke.php
 
       - name: Run single-provider VKS policy regression tests
         run: php tests/vks-provider-policy-smoke.php
 
-      - name: Run analytics and two-day Telemost admin regression tests
+      - name: Run analytics exports and manual VKS link-request regression tests
         run: php tests/analytics-telemost-admin-smoke.php
 
       - name: Run notification stream ticket regression smoke tests
