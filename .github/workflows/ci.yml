@@ -135,6 +135,9 @@ jobs:
       - name: Run analytics exports and manual VKS link-request regression tests
         run: php tests/analytics-telemost-admin-smoke.php
 
+      - name: Run two-day reminders for missing VKS links
+        run: php tests/vks-missing-link-reminder-smoke.php
+
       - name: Run notification stream ticket regression smoke tests
         run: php tests/notification-stream-ticket-smoke.php
 
