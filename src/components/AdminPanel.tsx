@@ -1303,14 +1303,12 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         }
                         placeholder="Вставьте готовую HTTPS-ссылку"
                         className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-
                       />
                       <button
                         type="button"
                         onClick={() => void handleSaveVksLink(m)}
                         disabled={savingVksLinkId === String(m.id)}
                         className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-
                       >
                         {savingVksLinkId === String(m.id) ? "Сохраняю…" : "Сохранить ссылку"}
                       </button>
