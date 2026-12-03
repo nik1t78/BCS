@@ -302,12 +302,30 @@ function LoadDashboard() {
       ) : (
         <>
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-4 text-center">
-            <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3"><p className="text-xl font-bold text-blue-700 dark:text-blue-300">{data.active_users_7d}</p><p className="text-xs text-gray-500 dark:text-gray-400">Активных за 7 дней</p></div>
-            <div className="rounded-lg bg-green-50 dark:bg-green-900/20 p-3"><p className="text-xl font-bold text-green-700 dark:text-green-300">{data.totals?.upcoming ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Предстоящих ВКС</p></div>
-            <div className="rounded-lg bg-yellow-50 dark:bg-yellow-900/20 p-3"><p className="text-xl font-bold text-yellow-700 dark:text-yellow-300">{data.totals?.past_period ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Проведено</p></div>
-            <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-3"><p className="text-xl font-bold text-red-700 dark:text-red-300">{data.totals?.cancelled ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Отменено</p></div>
-            <div className="rounded-lg bg-orange-50 dark:bg-orange-900/20 p-3"><p className="text-xl font-bold text-orange-700 dark:text-orange-300">{data.totals?.no_show ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Неявки участников</p></div>
-            <div className="rounded-lg bg-purple-50 dark:bg-purple-900/20 p-3"><p className="text-xl font-bold text-purple-700 dark:text-purple-300">{data.totals?.users_total ?? 0}</p><p className="text-xs text-gray-500 dark:text-gray-400">Пользователей</p></div>
+            <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 p-3">
+              <p className="text-xl font-bold text-blue-700 dark:text-blue-300">{data.active_users_7d}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Активных за 7 дней</p>
+            </div>
+            <div className="rounded-lg bg-green-50 dark:bg-green-900/20 p-3">
+              <p className="text-xl font-bold text-green-700 dark:text-green-300">{data.totals?.upcoming ?? 0}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Предстоящих ВКС</p>
+            </div>
+            <div className="rounded-lg bg-yellow-50 dark:bg-yellow-900/20 p-3">
+              <p className="text-xl font-bold text-yellow-700 dark:text-yellow-300">{data.totals?.past_period ?? 0}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Проведено</p>
+            </div>
+            <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-3">
+              <p className="text-xl font-bold text-red-700 dark:text-red-300">{data.totals?.cancelled ?? 0}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Отменено</p>
+            </div>
+            <div className="rounded-lg bg-orange-50 dark:bg-orange-900/20 p-3">
+              <p className="text-xl font-bold text-orange-700 dark:text-orange-300">{data.totals?.no_show ?? 0}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Неявки участников</p>
+            </div>
+            <div className="rounded-lg bg-purple-50 dark:bg-purple-900/20 p-3">
+              <p className="text-xl font-bold text-purple-700 dark:text-purple-300">{data.totals?.users_total ?? 0}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Пользователей</p>
+            </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2 mb-4">
             <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
@@ -322,7 +340,14 @@ function LoadDashboard() {
               <h4 className="text-sm font-semibold mb-2">Использование оборудования по загрузке залов</h4>
               <p className="text-xs text-gray-500 mb-2">Количество ВКС в зале за выбранный период — оценка нагрузки установленного оборудования, не фактические часы работы устройств.</p>
               <div className="space-y-1 text-sm">
-                {(data.equipment_room_usage ?? []).map((item: any) => <div key={item.room_id} className="flex justify-between gap-2"><span>{item.room} · устройств: {item.equipment_count}</span><b>{item.meetings_count} ВКС</b></div>)}
+                {(data.equipment_room_usage ?? []).map((item: any) => (
+                  <div key={item.room_id} className="flex justify-between gap-2">
+                    <span>
+                      {item.room} · устройств: {item.equipment_count}
+                    </span>
+                    <b>{item.meetings_count} ВКС</b>
+                  </div>
+                ))}
                 {(data.equipment_room_usage ?? []).length === 0 && <span className="text-gray-400">Нет данных об оборудовании</span>}
               </div>
             </div>
@@ -1105,7 +1130,21 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           {[
             { id: "users", label: "Пользователи", icon: "fa-users", count: users.length },
             { id: "meetings", label: "Конференции", icon: "fa-video", count: meetings.length },
-            ...(user.role === "admin" ? [{ id: "telemost", label: "Ссылки Телемост", icon: "fa-link", count: meetings.filter((m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).length }] : []),
+            ...(user.role === "admin"
+              ? [
+                  {
+                    id: "telemost",
+                    label: "Ссылки Телемост",
+                    icon: "fa-link",
+                    count: meetings.filter(
+                      (m) =>
+                        !m.link &&
+                        m.status === "scheduled" &&
+                        startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                    ).length,
+                  },
+                ]
+              : []),
             { id: "rooms", label: "Комнаты", icon: "fa-door-open", count: roomsCount },
             { id: "stats", label: "Статистика", icon: "fa-chart-bar" },
             { id: "exports", label: "Экспорт", icon: "fa-file-export" },
@@ -1160,20 +1199,41 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки Яндекс Телемоста</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Администратор может открыть карточку и вставить ссылку. Автоматическая постановка ссылки запланирована на дату за 2 дня до ВКС.</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                Администратор может открыть карточку и вставить ссылку. Автоматическая постановка ссылки запланирована на дату за 2 дня до ВКС.
+              </p>
             </div>
             <button onClick={() => void getAllMeetingsForAdmin().then(setMeetings)} className="rounded-lg border px-3 py-2 text-sm">Обновить</button>
           </div>
-          {meetings.filter((m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).length === 0 ? (
+          {meetings.filter(
+            (m) =>
+              !m.link &&
+              m.status === "scheduled" &&
+              startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+          ).length === 0 ? (
             <p className="text-sm text-green-700 dark:text-green-300">Нет предстоящих встреч без ссылки.</p>
           ) : (
             <div className="space-y-2">
-              {meetings.filter((m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)).map((m) => (
+              {meetings
+                .filter(
+                  (m) =>
+                    !m.link &&
+                    m.status === "scheduled" &&
+                    startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                )
+                .sort((a, b) =>
+                  `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
+                )
+                .map((m) => (
                 <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-3 dark:bg-gray-800">
                   <div className="min-w-0">
                     <p className="font-semibold text-gray-900 dark:text-white">{m.title}</p>
-                    <p className="text-sm text-gray-500">{formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}</p>
-                    <p className="text-xs text-amber-700 dark:text-amber-300">Ссылка отсутствует</p>
+                    <p className="text-sm text-gray-500">
+                      {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
+                    </p>
+                    <p className="text-xs text-amber-700 dark:text-amber-300">
+                      Ссылка отсутствует
+                    </p>
                   </div>
                   <button onClick={() => handleEditMeeting(m)} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white">Добавить ссылку</button>
                 </div>
