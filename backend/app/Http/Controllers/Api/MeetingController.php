@@ -693,7 +693,9 @@ class MeetingController extends Controller
         }
         $oldOrganizerId = (int) $meeting->organizer_id;
         $participants = array_values(array_unique(array_map('intval', $meeting->participants ?? [])));
-        if (!in_array((int) $newOrganizer->id, $participants, true)) $participants[] = (int) $newOrganizer->id;
+        foreach ([$oldOrganizerId, (int) $newOrganizer->id] as $participantId) {
+            if (!in_array($participantId, $participants, true)) $participants[] = $participantId;
+        }
         $meeting->update(['organizer_id' => $newOrganizer->id, 'participants' => $participants]);
         foreach (array_unique(array_merge([$oldOrganizerId, (int) $newOrganizer->id], $participants)) as $userId) {
             Notification::create([
