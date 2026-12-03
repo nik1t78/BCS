@@ -28,7 +28,7 @@ export function sanitizeVksLink(link?: string | null): string {
     })
     .join("");
 
-  const candidate = /^(?:https?:\/\/)?(?:telemost\.yandex\.ru|salutejazz\.ru)\//i.test(value)
+  const candidate = /^(?:https?:\/\/)?(?:telemost\.yandex\.ru)\//i.test(value)
     ? /^https?:\/\//i.test(value)
       ? value
       : "https://" + value
@@ -36,16 +36,16 @@ export function sanitizeVksLink(link?: string | null): string {
 
   try {
     const url = new URL(candidate);
-    if (url.protocol !== "https:" || url.username || url.password) return value;
-    if (!["telemost.yandex.ru"].includes(url.hostname.toLowerCase())) return value;
+    if (url.protocol !== "https:" || url.username || url.password) return "";
+    if (url.hostname.toLowerCase() !== "telemost.yandex.ru") return "";
     return url.toString();
   } catch {
-    return value;
+    return "";
   }
 }
 
 export function normalizeVksLink(link: string): string {
-  return sanitizeVksLink(link) || link;
+  return sanitizeVksLink(link);
 }
 
 /** Распознаёт Яндекс Телемост и поддерживает открытие ранее сохранённых ссылок. */
@@ -65,7 +65,7 @@ export function buildJoinUrl(
   _meetingPassword?: string | null,
   _extra?: { description?: string | null; note?: string | null } | null
 ): string {
-  return link ? sanitizeVksLink(link) || link : "";
+  return link ? sanitizeVksLink(link) : "";
 }
 
 export function extractPswFromAny(value?: string | null): string | null {
