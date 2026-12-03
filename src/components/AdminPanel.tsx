@@ -338,7 +338,9 @@ function LoadDashboard() {
             </div>
             <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
               <h4 className="text-sm font-semibold mb-2">Использование оборудования по загрузке залов</h4>
-              <p className="text-xs text-gray-500 mb-2">Количество ВКС в зале за выбранный период — оценка нагрузки установленного оборудования, не фактические часы работы устройств.</p>
+              <p className="text-xs text-gray-500 mb-2">
+                Количество ВКС в зале за выбранный период — оценка нагрузки установленного оборудования, не фактические часы работы устройств.
+              </p>
               <div className="space-y-1 text-sm">
                 {(data.equipment_room_usage ?? []).map((item: any) => (
                   <div key={item.room_id} className="flex justify-between gap-2">
@@ -348,7 +350,9 @@ function LoadDashboard() {
                     <b>{item.meetings_count} ВКС</b>
                   </div>
                 ))}
-                {(data.equipment_room_usage ?? []).length === 0 && <span className="text-gray-400">Нет данных об оборудовании</span>}
+                {(data.equipment_room_usage ?? []).length === 0 && (
+                  <span className="text-gray-400">Нет данных об оборудовании</span>
+                )}
               </div>
             </div>
           </div>
@@ -1203,7 +1207,12 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                 Администратор может открыть карточку и вставить ссылку. Автоматическая постановка ссылки запланирована на дату за 2 дня до ВКС.
               </p>
             </div>
-            <button onClick={() => void getAllMeetingsForAdmin().then(setMeetings)} className="rounded-lg border px-3 py-2 text-sm">Обновить</button>
+            <button
+              onClick={() => void getAllMeetingsForAdmin().then(setMeetings)}
+              className="rounded-lg border px-3 py-2 text-sm"
+            >
+              Обновить
+            </button>
           </div>
           {meetings.filter(
             (m) =>
@@ -1225,19 +1234,25 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                   `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
                 )
                 .map((m) => (
-                <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-3 dark:bg-gray-800">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-gray-900 dark:text-white">{m.title}</p>
-                    <p className="text-sm text-gray-500">
-                      {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
-                    </p>
-                    <p className="text-xs text-amber-700 dark:text-amber-300">
-                      Ссылка отсутствует
-                    </p>
+                  <div
+                    key={m.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-3 dark:bg-gray-800"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900 dark:text-white">{m.title}</p>
+                      <p className="text-sm text-gray-500">
+                        {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
+                      </p>
+                      <p className="text-xs text-amber-700 dark:text-amber-300">Ссылка отсутствует</p>
+                    </div>
+                    <button
+                      onClick={() => handleEditMeeting(m)}
+                      className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white"
+                    >
+                      Добавить ссылку
+                    </button>
                   </div>
-                  <button onClick={() => handleEditMeeting(m)} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white">Добавить ссылку</button>
-                </div>
-              ))}
+                ))}
             </div>
           )}
         </section>
