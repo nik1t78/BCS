@@ -1414,9 +1414,7 @@ export default function UserPanel({
     if (payload.link) {
       const sanitizedLink = sanitizeVksLink(payload.link);
       if (!sanitizedLink) {
-        alert(
-          "Вставьте действительную HTTPS-ссылку или оставьте поле пустым — ссылку добавит администратор."
-        );
+        alert("Вставьте действительную HTTPS-ссылку или оставьте поле пустым — ссылку добавит администратор.");
         return;
       }
       payload.link = sanitizedLink;
