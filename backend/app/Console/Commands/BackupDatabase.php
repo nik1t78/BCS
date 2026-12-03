@@ -126,6 +126,8 @@ class BackupDatabase extends Command
             }
 
             $this->info('Резервная копия создана и проверена: ' . basename($target) . ' (' . round(filesize($target) / 1024) . ' КБ)');
+            // Машиночитаемая строка для Windows-скрипта запуска. Не содержит секретов.
+            $this->line('BACKUP_FILE=' . basename($target));
             return self::SUCCESS;
         } catch (Throwable $e) {
             return $this->backupFailed('Ошибка резервного копирования: ' . mb_substr($e->getMessage(), 0, 300));
