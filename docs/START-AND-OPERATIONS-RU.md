@@ -105,13 +105,13 @@ docker compose exec backend php artisan db:seed --class=VksDatabaseSeeder --forc
 | `DB_ROOT_PASSWORD` | Отдельный пароль root MySQL |
 | `REDIS_PASSWORD` | Отдельный пароль Redis |
 | `TZ`, `APP_TIMEZONE` | Часовой пояс; стандарт проекта — `Europe/Moscow` |
-| `YANDEX_TELEMOST_OAUTH_TOKEN` | Токены учётных записей VKS-бота; секрет, не публиковать |
-| `YANDEX_TELEMOST_ENABLED` | Включает ожидание отдельного контейнера VKS-бота |
-| `MESSENGER`, `MAX_ENABLED`, `MAX_BOT_TOKEN` | Настройки внешних уведомлений MAX |
+| `YANDEX_TELEMOST_OAUTH_TOKEN` | OAuth-токен API Яндекс Телемоста; хранить только в серверном `.env` |
+| `YANDEX_TELEMOST_ENABLED` | Включает интеграцию с REST API Телемоста (это не отдельный контейнер бота) |
+| `MESSENGER`, `MAX_ENABLED`, `MAX_BOT_TOKEN` | Настройки уведомлений MAX; токен бота хранить только в `.env` |
 
 Чтобы узнать IPv4-адрес Windows, выполните `ipconfig` и найдите IPv4-адрес активного Ethernet/Wi-Fi адаптера. Запишите его в `SITE_IP`. Для локального доступа с самого компьютера можно использовать `localhost`; для коллег в локальной сети укажите LAN IP компьютера.
 
-Не отправляйте никому содержимое `.env`. Не коммитьте его в Git.
+Не отправляйте никому содержимое `.env`. Не коммитьте его в Git. Подробная инструкция по первичной генерации и безопасной ротации ключей: [Ключи и секреты проекта](KEYS-AND-SECRETS-RU.md).
 
 После изменения адреса или параметров окружения проверьте конфигурацию и пересоздайте сервисы:
 
