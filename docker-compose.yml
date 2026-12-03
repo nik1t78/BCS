@@ -75,12 +75,8 @@ x-backend-env: &backend-env
   CACHE_STORE: "file"
   QUEUE_CONNECTION: "${QUEUE_CONNECTION:-database}"
   DB_QUEUE_RETRY_AFTER: "${DB_QUEUE_RETRY_AFTER:-300}"
-  # Флаги автопилота ВКС-ссылок (см. php artisan vks:autopilot):
-  VKSBOT_EXPECTED: "${VKSBOT_EXPECTED:-false}"
-  VKSBOT_AUTO: "${VKSBOT_AUTO:-true}"
-  VKSBOT_CHECK_MINUTES: "${VKSBOT_CHECK_MINUTES:-60}"
-  VKSBOT_AUTOPILOT_BATCH: "${VKSBOT_AUTOPILOT_BATCH:-50}"
-  BOT_TOKENS: "${BOT_TOKENS:-}"
+  # Автопостановка отсутствующих ссылок Яндекс Телемоста.
+  YANDEX_TELEMOST_AUTOPILOT_BATCH: "${YANDEX_TELEMOST_AUTOPILOT_BATCH:-50}"
   MESSENGER: "${MESSENGER:-max}"
   MAX_ENABLED: "${MAX_ENABLED:-true}"
   MAX_API_URL: "${MAX_API_URL:-https://platform-api2.max.ru}"
@@ -305,67 +301,6 @@ services:
     init: true
     networks: [vks-network]
 
-  # Опциональный Playwright-бот SaluteJazz с persistent SSO-профилем:
-  #   docker compose --profile bot up -d vks-bot
-  vks-bot:
-    profiles: ["bot"]
-    build:
-      context: ./vks-bot
-      dockerfile: Dockerfile
-    container_name: vks-bot
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 2048M
-          cpus: "2.0"
-    shm_size: 512mb
-    init: true
-    stop_grace_period: 45s
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    environment:
-      BOT_HEADLESS: "1"
-      BOT_PORT: "8090"
-      BOT_TOKENS: "${BOT_TOKENS:-}"
-      # Учётные данные SaluteJazz передаются только в контейнер бота из локального .env.
-      SALUTEJAZZ_EMAIL: "${SALUTEJAZZ_EMAIL:-}"
-      SALUTEJAZZ_PASSWORD: "${SALUTEJAZZ_PASSWORD:-}"
-      SALUTEJAZZ_LOGIN_URL: "${SALUTEJAZZ_LOGIN_URL:-}"
-      SALUTEJAZZ_AUTH_ALLOWED_HOSTS: "${SALUTEJAZZ_AUTH_ALLOWED_HOSTS:-salutejazz.ru}"
-      SALUTEJAZZ_EMAIL_SELECTOR: "${SALUTEJAZZ_EMAIL_SELECTOR:-input[type=email], input[name=email], input[name=username], input[autocomplete=username]}"
-      SALUTEJAZZ_PASSWORD_SELECTOR: "${SALUTEJAZZ_PASSWORD_SELECTOR:-input[type=password]}"
-      SALUTEJAZZ_SUBMIT_SELECTOR: "${SALUTEJAZZ_SUBMIT_SELECTOR:-button[type=submit], input[type=submit]}"
-      # Единый профиль Chromium хранит SSO cookies между перезапусками.
-      VKSBOT_PROFILE_DIR: "/var/lib/vks-bot/profile"
-      VKSBOT_CONCURRENCY: "1"
-      VKSBOT_QUEUE_LIMIT: "${VKSBOT_QUEUE_LIMIT:-20}"
-      # Оптимизированный Playwright: повторное использование Chromium,
-      # ожидание DOM вместо полной загрузки всех ресурсов.
-      VKSBOT_TIMEOUT: "${VKSBOT_TIMEOUT:-90}"
-      VKSBOT_GOTO_TIMEOUT_MS: "${VKSBOT_GOTO_TIMEOUT_MS:-45000}"
-      VKSBOT_GOTO_ATTEMPTS: "${VKSBOT_GOTO_ATTEMPTS:-2}"
-      TZ: "${TZ:-Europe/Moscow}"
-    volumes:
-      - type: volume
-        source: salutejazz_profile
-        target: /var/lib/vks-bot/profile
-    # Healthcheck: мониторинг доступности бота (используется и bot:monitor,
-    # и `docker compose ps` — статус unhealthy виден сразу).
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=4); sys.exit(0 if r.status==200 else 1)\" || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    networks: [vks-network]
-
-networks:
-  vks-network:
-    driver: bridge
 
 volumes:
   frontend_build:
@@ -377,5 +312,3 @@ volumes:
   db_backups:
   backend_bootstrap_cache:
   backend_public:
-  # SSO cookies SaluteJazz сохраняются отдельно от контейнера и кода бота.
-  salutejazz_profile:
