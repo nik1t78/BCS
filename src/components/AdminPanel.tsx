@@ -1160,7 +1160,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             <p className="text-sm text-green-700 dark:text-green-300">Нет предстоящих встреч без ссылки.</p>
           ) : (
             <div className="space-y-2">
-              {sortMeetings(meetings.filter((m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())), "date").map((m) => (
+              {meetings.filter((m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)).map((m) => (
                 <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-3 dark:bg-gray-800">
                   <div className="min-w-0">
                     <p className="font-semibold text-gray-900 dark:text-white">{m.title}</p>
