@@ -417,6 +417,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [users, setUsers] = useState<User[]>([]);
   const [usersRefreshing, setUsersRefreshing] = useState(false);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [vksLinkDrafts, setVksLinkDrafts] = useState<Record<string, string>>({});
+  const [savingVksLinkId, setSavingVksLinkId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<
     "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "botlog" | "status" | "vks-links"
   >("users");
@@ -978,6 +980,33 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     setShowMeetingForm(true);
   };
 
+  // Администратор вставляет готовую HTTPS-ссылку прямо в заявке без открытия
+  // общей формы редактирования конференции и без выбора платформы.
+  const handleSaveVksLink = async (meeting: Meeting) => {
+    const link = (vksLinkDrafts[String(meeting.id)] ?? "").trim();
+    if (!/^https:\/\/\S+$/i.test(link)) {
+      alert("Вставьте полную HTTPS-ссылку на готовую конференцию.");
+      return;
+    }
+    setSavingVksLinkId(String(meeting.id));
+    try {
+      const saved = await updateMeeting(meeting.id, { link });
+      if (!saved) {
+        alert("Не удалось сохранить ссылку. Проверьте права и журнал ошибок.");
+        return;
+      }
+      setMeetings(await getAllMeetingsForAdmin().catch(() => getMeetings()));
+      setVksLinkDrafts((drafts) => {
+        const next = { ...drafts };
+        delete next[String(meeting.id)];
+        return next;
+      });
+      alert("Ссылка сохранена. Организатор получит уведомление.");
+    } finally {
+      setSavingVksLinkId(null);
+    }
+  };
+
   const handleDeleteMeeting = async (id: string) => {
     if (confirm("Удалить конференцию?")) {
       const ok = await deleteMeeting(id);
@@ -1201,15 +1230,16 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         </div>
       )}
 
-      {/* Missing Telemost links: admin can paste a verified official URL directly into the meeting form. */}
+      {/* Заявки и ручное добавление ссылок ВКС */}
       {activeTab === "vks-links" && user.role === "admin" && (
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-900/10">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <h3 className="font-bold text-gray-900 dark:text-white">Встречи без ссылки ВКС</h3>
+              <h3 className="font-bold text-gray-900 dark:text-white">Заявки на создание ВКС и готовые ссылки</h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Если ссылки нет, администратор вручную создаёт конференцию на доступной платформе и вставляет готовую
-                HTTPS-ссылку.
+                Если организатор уже получил ссылку — она вводится им при создании встречи. Если ссылки нет,
+                заявка отображается здесь: администратор создаёт конференцию вручную и вставляет HTTPS-ссылку.
+                Платформу выбирать не нужно.
               </p>
             </div>
             <button
@@ -1220,34 +1250,50 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             </button>
           </div>
           {meetings.filter(
-            (m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+            (m) => !m.link && !["cancelled", "completed"].includes(m.status) &&
+              startOfDayLocal(m.date) >= startOfDayLocal(new Date())
           ).length === 0 ? (
-            <p className="text-sm text-green-700 dark:text-green-300">Нет предстоящих встреч без ссылки.</p>
+            <p className="text-sm text-green-700 dark:text-green-300">Нет ожидающих заявок. Все будущие ВКС имеют ссылку.</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {meetings
                 .filter(
-                  (m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                  (m) => !m.link && !["cancelled", "completed"].includes(m.status) &&
+                    startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                 )
                 .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`))
                 .map((m) => (
-                  <div
-                    key={m.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-3 dark:bg-gray-800"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-gray-900 dark:text-white">{m.title}</p>
-                      <p className="text-sm text-gray-500">
-                        {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
-                      </p>
-                      <p className="text-xs text-amber-700 dark:text-amber-300">Ссылка отсутствует</p>
+                  <div key={m.id} className="rounded-lg bg-white p-4 dark:bg-gray-800 space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-gray-900 dark:text-white">{m.title}</p>
+                        <p className="text-sm text-gray-500">
+                          {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">Организатор: {getUserName(String(m.organizerId))}</p>
+                      </div>
+                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                        Нужна ссылка
+                      </span>
                     </div>
-                    <button
-                      onClick={() => handleEditMeeting(m)}
-                      className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white"
-                    >
-                      Добавить ссылку
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="url"
+                        inputMode="url"
+                        value={vksLinkDrafts[String(m.id)] ?? ""}
+                        onChange={(e) => setVksLinkDrafts((drafts) => ({ ...drafts, [String(m.id)]: e.target.value }))}
+                        placeholder="Вставьте готовую HTTPS-ссылку"
+                        className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveVksLink(m)}
+                        disabled={savingVksLinkId === String(m.id)}
+                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        {savingVksLinkId === String(m.id) ? "Сохраняю…" : "Сохранить ссылку"}
+                      </button>
+                    </div>
                   </div>
                 ))}
             </div>
