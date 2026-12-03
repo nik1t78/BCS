@@ -328,12 +328,11 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         // Дашборд нагрузки системы (встречи по дням/часам, топ комнат, активность)
         Route::get('/admin/load', [\App\Http\Controllers\Api\AnalyticsController::class, 'load']);
         Route::get('/admin/vks/time-proposals', [\App\Http\Controllers\Api\VksOperationsController::class, 'proposalsAdminIndex']);
-        // Контроль отсутствующих ссылок и управление Яндекс Телемостом.
+        // Контроль отсутствующих ссылок и ручное добавление администратором.
         Route::get('/admin/vks/missing-links', [\App\Http\Controllers\Api\TelemostController::class, 'missing']);
-        Route::post('/admin/vks/{meeting}/telemost', [\App\Http\Controllers\Api\TelemostController::class, 'create']);
         Route::put('/admin/vks/{meeting}/link', [\App\Http\Controllers\Api\TelemostController::class, 'setLink']);
 
-        // Статус системы: uptime/MySQL/Redis/очереди/Телемост/экраны ТВ + журнал посещаемости ТВ
+        // Статус системы: uptime/MySQL/Redis/очереди/экраны ТВ + журнал посещаемости ТВ
         Route::get('/admin/system-status', [\App\Http\Controllers\Api\SystemStatusController::class, 'show']);
         Route::get('/admin/tv-views', [\App\Http\Controllers\Api\SystemStatusController::class, 'tvViews']);
 
