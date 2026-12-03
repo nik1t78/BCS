@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 from auth_config import is_allowed_auth_page_url, validated_login_url
 
+HOME_URL = os.getenv("VKSBOT_HOME_URL", "https://salutejazz.ru/calls")
 CREATE_URL = os.getenv("VKSBOT_CREATE_URL", "https://salutejazz.ru/calls/create")
 PROFILE_DIR = os.getenv("VKSBOT_PROFILE_DIR", "/var/lib/vks-bot/profile")
 LINK_RE = re.compile(r"https://salutejazz\.ru/calls/[A-Za-z0-9_-]+(?:\?[^\s\"'<]*)?")
@@ -254,11 +255,56 @@ class VkxBotPlaywright:
             time.sleep(0.3)
         return None, None
 
-    def _authenticate_if_needed(self, page) -> bool:
-        """Войти в корпоративный аккаунт, если заданы секреты и показана форма входа.
+    def _click_action(self, page, labels, timeout_ms: int = 12000) -> str | None:
+        """Click a visible, enabled button/link by an explicit accessible text.
 
-        Пароль никогда не пишется в лог. Для внешнего SSO домен провайдера
-        должен быть явно добавлен в SALUTEJAZZ_AUTH_ALLOWED_HOSTS.
+        Exact matches are preferred. This avoids treating a generic "Войти"
+        link as the final "Создать" action or clicking unrelated controls.
+        """
+        deadline = time.time() + timeout_ms / 1000
+        selectors = "button, a, [role='button'], input[type='button'], input[type='submit']"
+        normalized_labels = [str(x).strip().casefold() for x in labels]
+        while time.time() < deadline:
+            try:
+                items = page.locator(selectors)
+                exact = []
+                partial = []
+                for index in range(items.count()):
+                    item = items.nth(index)
+                    try:
+                        if not item.is_visible() or not item.is_enabled():
+                            continue
+                        text_value = (
+                            item.get_attribute("aria-label")
+                            or item.get_attribute("value")
+                            or item.inner_text(timeout=500)
+                            or ""
+                        )
+                        text_value = " ".join(str(text_value).split()).casefold()
+                        if not text_value:
+                            continue
+                        if text_value in normalized_labels:
+                            exact.append((item, text_value))
+                        elif any(label in text_value for label in normalized_labels if len(label) >= 8):
+                            partial.append((item, text_value))
+                    except Exception:
+                        continue
+                candidate = (exact or partial)
+                if candidate:
+                    item, text_value = candidate[0]
+                    item.scroll_into_view_if_needed(timeout=2000)
+                    item.click(timeout=5000)
+                    return text_value
+            except Exception:
+                pass
+            time.sleep(0.35)
+        return None
+
+    def _authenticate_if_needed(self, page) -> bool:
+        """Use an existing corporate account; never attempts self-registration.
+
+        The organization administrator must provision the account and license.
+        CAPTCHA/MFA remains a manual provider-controlled step.
         """
         email = os.getenv("SALUTEJAZZ_EMAIL", "").strip()
         password = os.getenv("SALUTEJAZZ_PASSWORD", "")
@@ -284,34 +330,67 @@ class VkxBotPlaywright:
             "SALUTEJAZZ_SUBMIT_SELECTOR",
             "button[type='submit'], input[type='submit']",
         )
-        try:
-            password_count = page.locator(password_selector).count()
-        except Exception:
-            password_count = 0
-        if password_count == 0:
-            if login_url and email and password:
-                raise RuntimeError("Страница авторизации открыта, но поле пароля не найдено; проверьте селекторы входа")
+
+        def password_visible() -> bool:
+            try:
+                locator = page.locator(password_selector)
+                for index in range(locator.count()):
+                    if locator.nth(index).is_visible():
+                        return True
+            except Exception:
+                return False
             return False
+
+        # On /calls the corporate sign-in form is not present until the user
+        # explicitly opens the "Войти" entry point. Do this only when credentials
+        # were configured; otherwise keep the supported guest flow.
+        if not password_visible() and email and password:
+            clicked = self._click_action(
+                page,
+                ("Войти как сотрудник", "Войти в аккаунт", "Войти", "Sign in", "Log in"),
+                timeout_ms=5000,
+            )
+            if clicked:
+                deadline = time.time() + 20
+                while time.time() < deadline and not password_visible():
+                    time.sleep(0.25)
+
+        if not password_visible():
+            if login_url and email and password:
+                raise RuntimeError(
+                    "Открыта страница входа, но поле пароля не появилось. "
+                    "Проверьте страницу SSO и SALUTEJAZZ_PASSWORD_SELECTOR."
+                )
+            return False
+
         if not email or not password:
             raise RuntimeError(
-                "Сайт запросил авторизацию. Настройте SALUTEJAZZ_EMAIL и SALUTEJAZZ_PASSWORD в локальном .env"
+                "SaluteJazz запросил корпоративный вход. Укажите SALUTEJAZZ_EMAIL и "
+                "SALUTEJAZZ_PASSWORD в локальном .env. Самостоятельная регистрация "
+                "ботом не поддерживается: учётную запись и лицензию выдаёт администратор организации."
             )
 
         if not is_allowed_auth_page_url(page.url, allowed_hosts):
             raise RuntimeError(
-                "Форма авторизации находится на домене, не разрешённом SALUTEJAZZ_AUTH_ALLOWED_HOSTS; "
-                "добавьте проверенный домен корпоративного провайдера вручную"
+                "Форма авторизации находится на домене, не разрешённом "
+                "SALUTEJAZZ_AUTH_ALLOWED_HOSTS; добавьте проверенный домен SSO вручную."
             )
 
         email_locator = page.locator(email_selector).first
-        if email_locator.count() == 0:
-            raise RuntimeError("Не найдено поле рабочей почты; задайте SALUTEJAZZ_EMAIL_SELECTOR")
+        if email_locator.count() == 0 or not email_locator.is_visible():
+            raise RuntimeError("Не найдено видимое поле рабочей почты; проверьте SALUTEJAZZ_EMAIL_SELECTOR")
+        password_locator = page.locator(password_selector).first
         email_locator.fill(email)
-        page.locator(password_selector).first.fill(password)
+        password_locator.fill(password)
+
         submit = page.locator(submit_selector).first
-        if submit.count() == 0:
-            raise RuntimeError("Не найдена кнопка входа; задайте SALUTEJAZZ_SUBMIT_SELECTOR")
-        submit.click()
+        if submit.count() == 0 or not submit.is_visible():
+            clicked = self._click_action(page, ("Войти", "Продолжить", "Sign in", "Log in"))
+            if not clicked:
+                raise RuntimeError("Не найдена активная кнопка отправки формы входа")
+        else:
+            submit.click()
+
         try:
             page.wait_for_function(
                 """selector => !Array.from(document.querySelectorAll(selector)).some(
@@ -321,9 +400,18 @@ class VkxBotPlaywright:
                 timeout=min(GOTO_TIMEOUT_MS, 45000),
             )
         except PWTimeout:
+            try:
+                body = page.locator("body").inner_text(timeout=3000).casefold()
+            except Exception:
+                body = ""
+            if any(word in body for word in ("captcha", "робот", "подтвердите вход", "двухфактор", "код из смс")):
+                raise RuntimeError(
+                    "SaluteJazz требует CAPTCHA или дополнительное подтверждение входа. "
+                    "Завершите его вручную в корпоративном аккаунте; бот не обходит защиту."
+                )
             raise RuntimeError(
-                "Авторизация не завершилась. Возможны неверные учётные данные, CAPTCHA, "
-                "подтверждение входа или изменившаяся форма. Автоматический обход CAPTCHA/MFA не выполняется."
+                "Авторизация не завершилась. Проверьте учётные данные, состояние SSO "
+                "и селекторы формы; пароль не записывается в журнал."
             )
         log.info("Авторизация SaluteJazz завершена; секреты не журналируются")
         return True
@@ -353,32 +441,27 @@ class VkxBotPlaywright:
                            if route.request.resource_type in ("image", "font", "media")
                            else route.continue_())
                 page.set_default_timeout(timeout * 1000)
-                # goto с повторами: через NAT/SSL первый заход иногда виснет;
-                # один TimeoutError раньше убивал всю попытку создания.
+                # Start from the stable calls landing page. The create route can
+                # redirect to a shell/login state; the CTA must be opened explicitly.
                 last_err = None
                 for attempt in range(GOTO_ATTEMPTS):
                     try:
-                        # Для формы достаточно DOM + JS; ждать все картинки,
-                        # шрифты и сторонние ресурсы (load) не требуется.
-                        page.goto(CREATE_URL, wait_until="domcontentloaded",
+                        page.goto(HOME_URL, wait_until="domcontentloaded",
                                   timeout=GOTO_TIMEOUT_MS)
                         last_err = None
                         break
-                    except Exception as e:  # noqa: BLE001
-                        last_err = e
-                        log.warning("goto #%d не удался: %s", attempt + 1, e)
+                    except Exception as exc:  # noqa: BLE001
+                        last_err = exc
+                        log.warning("SaluteJazz home goto #%d failed: %s", attempt + 1, exc)
                         time.sleep(2)
                 if last_err is not None:
                     raise RuntimeError(
                         f"salutejazz.ru недоступен после {GOTO_ATTEMPTS} "
-                        f"попыток: {last_err}")
+                        f"попыток: {last_err}"
+                    )
 
-                # Авторизацию выполняем один раз после успешной навигации:
-                # повторные попытки входа могут заблокировать корпоративный аккаунт.
                 self._authenticate_if_needed(page)
-                if "/calls/create" not in page.url:
-                    page.goto(CREATE_URL, wait_until="domcontentloaded",
-                              timeout=GOTO_TIMEOUT_MS)
+                _dismiss_overlays(page)
 
                 # Не используем безусловный wait_for_selector: он раньше выбрасывал
                 # TimeoutError через 20 секунд и не давал отработать ниже циклу
@@ -387,32 +470,63 @@ class VkxBotPlaywright:
                 _dismiss_overlays(page)
 
                 def _form_ready() -> bool:
-                    """Есть ли на странице видимое текстовое поле формы."""
+                    """Check that the actual meeting title/name form is visible."""
                     try:
                         return bool(page.evaluate(
-                            """() => Array.from(
-                                 document.querySelectorAll(
-                                   "input, textarea")).some(el => {
-                               if (el.disabled || el.readOnly) return false;
-                               const ty = (el.type || '').toLowerCase();
-                               if (ty && ['text','search','tel','url',
-                                           'password',''].indexOf(ty) < 0)
-                                   return false;
-                               const r = el.getBoundingClientRect();
-                               return r.width > 0 && r.height > 0;
-                           })"""))
+                            """() => Array.from(document.querySelectorAll(
+                                "input, textarea")).some(el => {
+                                if (el.disabled || el.readOnly) return false;
+                                const type = (el.type || '').toLowerCase();
+                                if (type && !['text', 'search', ''].includes(type)) return false;
+                                const hint = ((el.name || '') + ' ' + (el.placeholder || '') +
+                                    ' ' + (el.getAttribute('aria-label') || '')).toLowerCase();
+                                const rect = el.getBoundingClientRect();
+                                return rect.width > 0 && rect.height > 0 &&
+                                    (el.tagName === 'TEXTAREA' ||
+                                     /(conference|title|назван|тема|имя|name)/i.test(hint));
+                            })"""
+                        ))
                     except Exception:
                         return False
 
-                # SaluteJazz — SPA: при заходе на /calls/create форма рендерится
-                # с задержкой и иногда перерисовывается после закрытия оверлеев.
-                # Раньше бот искал поля один раз ~4 с и падал с «Не найдено поле
-                # названия встречи», хотя через секунду форма появлялась
-                # (в логах: успешный заход в 15:20, ошибка в 15:32).
-                form_deadline = time.time() + min(max(timeout // 2, 15), 40)
+                # If the landing page does not already contain the form, open the
+                # explicit "Создать видеовстречу" action. Never click "Войти" as
+                # a meeting-creation action.
+                if not _form_ready():
+                    action = self._click_action(
+                        page,
+                        ("Создать видеовстречу", "Создать встречу", "Create a video meeting"),
+                        timeout_ms=15000,
+                    )
+                    if action:
+                        log.info("Открыта форма создания через действие %r", action)
+                    elif "/calls/create" not in page.url:
+                        log.warning("CTA создания не обнаружен; пробую прямой маршрут /calls/create")
+                        page.goto(CREATE_URL, wait_until="domcontentloaded",
+                                  timeout=GOTO_TIMEOUT_MS)
+
+                form_deadline = time.time() + min(max(timeout // 2, 20), 60)
                 while time.time() < form_deadline and not _form_ready():
                     time.sleep(0.5)
                     _dismiss_overlays(page)
+
+                if not _form_ready():
+                    try:
+                        page.screenshot(path="/tmp/vksbot_fail.png", full_page=True)
+                        page_title = page.title()
+                        page_url = page.url
+                        body_text = page.locator("body").inner_text(timeout=3000)[:1600]
+                        log.error(
+                            "Форма SaluteJazz не появилась. url=%r title=%r body=%r; "
+                            "скриншот: /tmp/vksbot_fail.png (docker compose cp vks-bot:/tmp/vksbot_fail.png .)",
+                            page_url, page_title, body_text,
+                        )
+                    except Exception as diag_error:
+                        log.error("Не удалось собрать диагностику страницы: %s", diag_error)
+                    raise RuntimeError(
+                        "SaluteJazz: после открытия страницы и ожидания форма создания не появилась. "
+                        "Проверьте авторизацию, корпоративную лицензию, CAPTCHA или обновление интерфейса."
+                    )
 
                 # Реальные селекторы страницы https://salutejazz.ru/calls/create
                 #   input[name='conferenceName'] — название встречи
@@ -478,54 +592,39 @@ class VkxBotPlaywright:
                         start_time,
                     )
 
-                # 3) Кнопка входа/создания. Основной способ — data-testid,
-                # запасной — поиск по тексту через JS (кириллица ломает XPath
-                # translate(), поэтому читаем textContent напрямую).
-                labels = ("присоединиться", "войти", "создать",
-                          "join", "start", "create")
-
-                def _collect_buttons():
-                    cands = page.query_selector_all(
-                        "button[data-testid='createConf']")
-                    if cands:
-                        return cands
-                    return page.query_selector_all("button, a")
-
-                def _safe_text(h) -> str:
-                    try:
-                        return str(page.evaluate(
-                            "el => el.textContent || ''", h))
-                    except Exception:
-                        return ""
-
-                clicked = False
-                for attempt in range(3):
-                    for b in _collect_buttons():
-                        txt = _safe_text(b).strip().lower()
-                        by_testid = b.get_attribute("data-testid") == "createConf"
-                        if not (by_testid or any(lb in txt for lb in labels)):
-                            continue
-                        try:
-                            b.scroll_into_view_if_needed(timeout=3000)
-                        except Exception:
-                            pass
-                        try:
-                            b.click(timeout=5000)
-                        except Exception:
-                            try:
-                                page.evaluate("el => el.click()", b)
-                            except Exception:
-                                continue
-                        clicked = True
-                        log.info("Нажата кнопка создания (повтор #%d): %r",
-                                 attempt + 1, txt[:40])
-                        break
-                    if clicked:
-                        break
-                    time.sleep(0.5)  # SPA могла перерисовать DOM — перечитаем
+                # 3) Submit the meeting form. Match only creation actions;
+                # generic "Войти"/"Присоединиться" buttons are not accepted.
+                clicked = self._click_action(
+                    page,
+                    (
+                        "Создать и присоединиться",
+                        "Создать видеовстречу",
+                        "Создать конференцию",
+                        "Создать встречу",
+                        "Создать",
+                        "Create and join",
+                        "Create video meeting",
+                    ),
+                    timeout_ms=15000,
+                )
                 if not clicked:
+                    # Older corporate UI exposes a stable test id. Check visibility
+                    # and enabled state before clicking it.
+                    create_button = page.locator("button[data-testid='createConf']").first
+                    if create_button.count() and create_button.is_visible() and create_button.is_enabled():
+                        create_button.click(timeout=5000)
+                        clicked = "data-testid=createConf"
+                if not clicked:
+                    try:
+                        body_text = page.locator("body").inner_text(timeout=3000)[:1200]
+                        log.error("Кнопка создания не найдена. url=%r body=%r", page.url, body_text)
+                    except Exception:
+                        pass
                     raise RuntimeError(
-                        "Не найдена кнопка создания/входа во встречу")
+                        "Форма SaluteJazz заполнена, но активная кнопка «Создать и присоединиться» "
+                        "не найдена. Скриншот и текст страницы доступны в диагностике контейнера."
+                    )
+                log.info("Нажата кнопка создания встречи: %r; ожидаю реальную ссылку", clicked)
 
                 # 4) Ждём ссылку вида https://salutejazz.ru/calls/<код>?psw=<пароль>.
                 # Важно: страница /calls/create сама матчится на LINK_RE —
