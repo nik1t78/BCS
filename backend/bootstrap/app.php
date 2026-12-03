@@ -111,6 +111,11 @@ return Application::configure(basePath: dirname(__DIR__))
                  ->withoutOverlapping()
                  ->runInBackground();
 
+        // За 48 часов администраторы получают список ВКС, у которых всё ещё нет ссылки.
+        $schedule->command('vks:notify-missing-links')
+                 ->dailyAt('09:00')
+                 ->withoutOverlapping();
+
         // Общий мониторинг MySQL/Redis/nginx/queue-worker.
         $schedule->command('system:monitor')
                  ->everyFiveMinutes()

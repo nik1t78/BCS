@@ -306,6 +306,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/admin/heatmap', [\App\Http\Controllers\Api\AnalyticsController::class, 'heatmap']);
         // Дашборд нагрузки системы (встречи по дням/часам, топ комнат, активность)
         Route::get('/admin/load', [\App\Http\Controllers\Api\AnalyticsController::class, 'load']);
+        // Контроль отсутствующих ссылок и управление Яндекс Телемостом.
+        Route::get('/admin/vks/missing-links', [\App\Http\Controllers\Api\TelemostController::class, 'missing']);
+        Route::post('/admin/vks/{meeting}/telemost', [\App\Http\Controllers\Api\TelemostController::class, 'create']);
+        Route::put('/admin/vks/{meeting}/link', [\App\Http\Controllers\Api\TelemostController::class, 'setLink']);
 
         // Дневник работы ВКС-бота + SLA-метрики (пункты 6–7 плана)
         Route::get('/admin/bot-log', [\App\Http\Controllers\Api\BotLogController::class, 'index']);

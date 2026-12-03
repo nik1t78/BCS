@@ -33,4 +33,11 @@ return [
         'token'    => env('BOT_TOKENS', ''),
     ],
 
+    // Яндекс Телемост: OAuth-токен используется только backend, никогда не отдаётся в API.
+    'yandex_telemost' => [
+        'enabled' => filter_var(env('YANDEX_TELEMOST_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'oauth_token' => env('YANDEX_TELEMOST_OAUTH_TOKEN', ''),
+        'waiting_room_level' => env('YANDEX_TELEMOST_WAITING_ROOM_LEVEL', 'PUBLIC'),
+    ],
+
 ];

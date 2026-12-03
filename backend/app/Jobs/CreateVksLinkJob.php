@@ -104,6 +104,32 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
             return;
         }
 
+        // Резервный провайдер: если SaluteJazz-бот исчерпал попытки, попробуем
+        // создать настоящую ссылку Яндекс Телемоста (если интеграция настроена).
+        try {
+            $fallback = app(\\App\\Services\\YandexTelemostService::class)->create((string) $meeting->title);
+            if (!empty($fallback['ok']) && !empty($fallback['link'])) {
+                $meeting->forceFill([
+                    'link' => $fallback['link'],
+                    'vks_link_status' => 'created',
+                    'link_provider' => 'yandex_telemost',
+                    'telemost_conference_id' => $fallback['conference_id'] ?? null,
+                ])->save();
+                MeetingCache::bump(MeetingCache::roomIdsFromNames([$meeting->room]));
+                Notification::create([
+                    'user_id' => $meeting->organizer_id,
+                    'meeting_id' => $meeting->id,
+                    'title' => 'Ссылка ВКС создана автоматически',
+                    'message' => 'SaluteJazz не создал комнату. Резервная ссылка Яндекс Телемоста: '.$fallback['link'],
+                    'type' => 'info',
+                    'read' => false,
+                ]);
+                return;
+            }
+        } catch (\\Throwable $e) {
+            Log::warning('Yandex Telemost fallback failed', ['meeting_id' => $meeting->id, 'error' => $e->getMessage()]);
+        }
+
         $meeting->update(['vks_link_status' => 'failed']);
         MeetingCache::bump(MeetingCache::roomIdsFromNames([$meeting->room]));
         BotLog::create([
