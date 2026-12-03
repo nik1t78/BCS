@@ -826,8 +826,8 @@ export default function UserPanel({
     organizerId: user.id,
     participants: [user.id],
     participantEmails: [],
-    // Ссылка ВКС остаётся пустой до создания реальной комнаты серверной очередью.
-    // Локальная заглушка давала несуществующий код комнаты и ошибку входа.
+    // Ссылка ВКС остаётся пустой, пока организатор или администратор не добавит реальный адрес.
+    // Фиктивные ссылки не генерируются.
     link: "",
     linkProvider: "other",
     linkCreationMode: "admin",
@@ -1825,7 +1825,7 @@ export default function UserPanel({
                     <div className="font-medium text-sm text-gray-800 dark:text-gray-100">Платформа видеосвязи и создание ссылки</div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Платформа</label>
-                      <select value={formData.linkProvider === "yandex_telemost" ? "other" : (formData.linkProvider || "other")} onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })} className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg">
+                      <select value={formData.linkProvider || "other"} onChange={(e) => setFormData({ ...formData, linkProvider: e.target.value as Meeting["linkProvider"] })} className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg">
                                   <option value="sberjazz">СберJazz</option>
                         <option value="vk">VK / VK Видео</option>
                         <option value="zoom">Zoom</option>
