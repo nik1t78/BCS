@@ -21,7 +21,7 @@
 | -------------- | ---------------------------------------------------------------------------------- |
 | Frontend       | React 19 + TypeScript, Vite 8, Tailwind CSS 4 (PWA; ExcelJS — ленивая загрузка)    |
 | Backend        | PHP 8.4 / Laravel, Sanctum (Bearer-токены + refresh), MySQL 8, Redis (queue/cache) |
-| Видеосвязь     | Официальный REST API Яндекс Телемоста; OAuth-токен хранится только на backend |
+| Видеосвязь     | Ручное добавление HTTPS-ссылок на доступные видеоплатформы; автоматическое создание отключено |
 | Инфраструктура | Docker Compose: nginx, php-fpm, mysql, redis, queue-worker, scheduler                 |
 | Языки проекта  | **TypeScript** (фронт), **PHP** (бэк), YAML/shell (конфиги). Других языков нет. |
 | Качество       | ESLint + Prettier, `tsc --noEmit`, GitHub Actions CI                               |
