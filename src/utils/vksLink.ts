@@ -1,7 +1,6 @@
 /**
  * Утилиты ссылок ВКС. Новые конференции создаются только через Яндекс Телемост.
- * Старые ссылки сохраняются как исторические и открываются без преобразования,
- * чтобы не ломать уже отправленные приглашения.
+ * Ссылки других платформ не принимаются; старые значения в базе не переписываются.
  */
 export const VKS_LINK_BASE = "https://telemost.yandex.ru/";
 
@@ -77,12 +76,7 @@ export function extractPswFromAny(value?: string | null): string | null {
 export function vksRoomCodeFromLink(link?: string | null): string | null {
   if (!link || !isVksLink(link)) return null;
 
-  try {
-    const url = new URL(sanitizeVksLink(link));
-    return null;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export function vksPasswordFromLink(link?: string | null): string | null {
