@@ -114,10 +114,10 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
   const createOpen = createPrefill !== null;
 
   // Единая точка: при любом предзаполнении форма ВКС открывается сразу.
-  // Поле ссылки оставляем пустым: реальную конференцию создаёт API Яндекс Телемоста.
-  // существовали на платформе → «неправильный пароль» при входе.
+  // Ссылка не создаётся автоматически: пользователь вставляет готовую HTTPS-ссылку
+  // либо оставляет поле пустым — тогда администратор добавит ссылку вручную.
   const openCreatePanel = (p: MeetingPrefill) => {
-    setCreatePrefill({ ...p, autoLink: true, link: "" });
+    setCreatePrefill({ ...p, link: "" });
   };
 
   const handleDownloadIcs = async () => {
