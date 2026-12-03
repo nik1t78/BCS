@@ -63,6 +63,15 @@ class TelemostController extends Controller
 
     public function setLink(Request $request, Meeting $meeting)
     {
+        $user = $request->user();
+        if (!$user || (!$user->isAdmin() && (int) $meeting->organizer_id !== (int) $user->id && !$meeting->isParticipant($user->id))) {
+            return response()->json(['message' => 'Добавить ссылку может организатор встречи, её участник или администратор'], 403);
+        }
+
+        if (in_array($meeting->status, ['cancelled', 'completed'], true)) {
+            return response()->json(['message' => 'Нельзя добавлять ссылку к отменённой или завершённой встрече'], 422);
+        }
+
         $data = $request->validate([
             'link' => ['required', 'url', 'max:500'],
         ]);
@@ -77,6 +86,18 @@ class TelemostController extends Controller
             'link_provider' => 'manual',
         ])->save();
         MeetingCache::bump(MeetingCache::roomIdsFromNames([$meeting->room]));
+
+        // Сообщаем организатору, что ссылка добавлена участником или администратором.
+        if ((int) $meeting->organizer_id !== (int) $user->id) {
+            Notification::create([
+                'user_id' => $meeting->organizer_id,
+                'meeting_id' => $meeting->id,
+                'title' => 'Ссылка ВКС добавлена',
+                'message' => 'Для встречи «'.$meeting->title.'» добавлена ссылка Яндекс Телемоста.',
+                'type' => 'info',
+                'read' => false,
+            ]);
+        }
 
         return response()->json(['message' => 'Ссылка сохранена', 'link' => $meeting->link]);
     }
