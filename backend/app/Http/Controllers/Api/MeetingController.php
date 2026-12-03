@@ -573,15 +573,8 @@ class MeetingController extends Controller
                 $meeting->update(['link_provider' => $validated['link_provider'] ?? ($meeting->link_provider ?: 'manual')]);
                 $meeting->update(['vks_link_status' => 'created']);
             } else {
+                // Пустая ссылка ожидает ручного добавления организатором или администратором.
                 $meeting->update(['vks_link_status' => 'pending']);
-                if (app(\App\Services\YandexTelemostService::class)->enabled()) {
-                    try {
-                        CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-                    } catch (\Throwable $e) {
-                        report($e);
-                        $meeting->update(['vks_link_status' => 'failed']);
-                    }
-                }
             }
         }
 
