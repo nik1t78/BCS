@@ -115,6 +115,10 @@ export default function VksLinksPanel() {
     {error && <p role="alert" className="p-3 rounded-lg bg-red-50 text-red-700">{error}</p>}
 
     <div className="rounded-xl bg-white dark:bg-gray-800 shadow-sm p-4 space-y-3">
+      {missingMeetings.length > 0 && <div role="alert" className="rounded-xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-900/20 p-4">
+        <p className="font-bold text-amber-900 dark:text-amber-200">Требуют внимания: {missingMeetings.length} встреч без ссылки</p>
+        <p className="text-sm text-amber-800 dark:text-amber-300 mt-1">Сначала проверьте ближайшие встречи ниже и добавьте ссылку до начала ВКС.</p>
+      </div>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h4 className="font-bold text-gray-800 dark:text-gray-100">Контроль ссылок ВКС</h4>
           <p className="text-sm text-gray-500">Зелёным отмечены встречи с готовой ссылкой, жёлтым — те, где ссылку ещё нужно создать.</p></div>
