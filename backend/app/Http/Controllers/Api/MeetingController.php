@@ -200,12 +200,12 @@ class MeetingController extends Controller
                 $candidate = $this->stripChars($trimmed, ["'", '"', "“", "”", "<", ">"]);
                 if (preg_match('#(?:https?://)?((?:www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:/|\?|\#)\S*)#i', $candidate, $m)) {
                     $host = strtolower(parse_url('http://' . $m[1], PHP_URL_HOST) ?: '');
-                    if ($host === 'salutejazz.ru' || str_ends_with($host, '.salutejazz.ru')) { // legacy URL: preserve previously issued links
+                    if ($host === 'telemost.yandex.ru' || str_ends_with($host, '.telemost.yandex.ru')) { // only supported provider
                         // наш ВКС: берём только путь+запрос комнаты, отбрасывая
                         // мусор после ссылки (текст приглашения) и дописывая схему
                         if (preg_match('#(?:https?://)?(?:www\.)?salutejazz\.ru(/calls/\S*)#i', $candidate, $p)) {
                             $path = rtrim($p[1], " \t\n\r\0\x0B\'\"“”<>,;");
-                            $request->merge(['link' => 'https://salutejazz.ru' . $path]);
+                            $request->merge(['link' => 'https://telemost.yandex.ru' . $path]);
                         } else {
                             $request->merge(['link' => 'https://' . $m[1]]);
                         }
@@ -280,7 +280,7 @@ class MeetingController extends Controller
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
-            'vks_provider' => 'sometimes|in:yandex_telemost,salutejazz,manual',
+            'vks_provider' => 'sometimes|in:yandex_telemost',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly,custom',
