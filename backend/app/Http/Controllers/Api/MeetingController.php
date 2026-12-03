@@ -652,16 +652,26 @@ class MeetingController extends Controller
         if (array_key_exists('link', $validated)) {
             if (filled($meeting->link)) {
                 $meeting->update(['vks_link_status' => 'created']);
-            } elseif (config('services.yandex_telemost.enabled', false) && filled(config('services.yandex_telemost.token', ''))) {
-                try {
-                    $meeting->update(['vks_link_status' => 'pending']);
-                    CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-                } catch (\Throwable $e) {
-                    report($e);
-                    $meeting->update(['vks_link_status' => 'failed']);
-                }
             } else {
-                $meeting->update(['vks_link_status' => 'not_required']);
+                $meeting->update(['vks_link_status' => 'requested']);
+                try {
+                    $adminIds = \\App\\Models\\User::query()
+                        ->whereIn('role', ['admin', 'moderator'])
+                        ->where('is_active', true)
+                        ->pluck('id');
+                    foreach ($adminIds as $adminId) {
+                        Notification::create([
+                            'user_id' => $adminId,
+                            'meeting_id' => $meeting->id,
+                            'title' => 'Нужна ссылка на ВКС',
+                            'message' => "Для встречи «{$meeting->title}» ссылка удалена или ещё не добавлена. Добавьте готовую ссылку в разделе «Ссылки ВКС».",
+                            'type' => 'vks-link-request',
+                            'read' => false,
+                        ]);
+                    }
+                } catch (\\Throwable $e) {
+                    report($e);
+                }
             }
         }
 
