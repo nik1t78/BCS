@@ -14,6 +14,7 @@ interface RealtimeEvent {
   id: string;
   message?: string;
   type?: string;
+  meeting_id?: string | null;
 }
 
 // Подписка на realtime-канал уведомлений (SSE). Возвращает функцию отписки
