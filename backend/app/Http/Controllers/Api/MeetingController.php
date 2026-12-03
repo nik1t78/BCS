@@ -230,6 +230,7 @@ class MeetingController extends Controller
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
+            'link_provider' => 'nullable|in:yandex_telemost,sberjazz,vk,zoom,other,manual',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
             'recurring' => 'required|in:none,daily,weekly,monthly,custom',
@@ -603,6 +604,7 @@ class MeetingController extends Controller
 
         if (array_key_exists('link', $validated)) {
             if (filled($meeting->link)) {
+                $meeting->update(['link_provider' => $validated['link_provider'] ?? ($meeting->link_provider ?: 'manual')]);
                 $meeting->update(['vks_link_status' => 'created']);
             } else {
                 $meeting->update(['vks_link_status' => 'pending']);
