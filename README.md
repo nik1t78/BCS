@@ -318,10 +318,8 @@ docker compose up -d backend   # пересоздаст laravel.log от име�
 Пересборки образов копят старые слои и кеш builder. Раз в неделю (или cron) запускайте:
 
 ```bash
-docker system prune -f   # мягкая чистка: stopped-контейнеры, <none>-образы, сети, кеш builder
-docker system prune -a --volumes   # полная «похуделка»: все неиспользуемые образы (+тома — осторожно!)
-                            # (включая тяжёлый chromium из vks-bot), весь кеш сборки и контейнер бота.
-                            # Данные MySQL (bind-монтирование) и volume frontend_build НЕ трогаются.
+docker system prune -f   # удаляет неиспользуемые контейнеры/образы/сети и build cache; Docker volumes сохраняются.
+docker builder prune -f  # отдельно очищает только кеш сборки.
 ```
 
 После `docker-lean.sh` потребление диска обычно падает с десятков гигабайт до 2–4 ГБ — остаются только

@@ -13,7 +13,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\windows\Test-BCS-R
 Для проверки доступности контейнера бота (скрипт запустит опциональный профиль `bot`):
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\windows\Test-BCS-Release.ps1 -IncludeBot
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\windows\Test-BCS-Release.ps1
 ```
 
 Для другого адреса сайта:
@@ -22,7 +22,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\windows\Test-BCS-R
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\windows\Test-BCS-Release.ps1 -BaseUrl http://10.48.4.235
 ```
 
-Скрипт проверяет конфигурацию Compose, состояние Docker, MySQL, Redis, статус миграций Laravel, HTTP главной страницы и API, наличие настроенных секретов (не выводя их значения), а по флагу `-IncludeBot` — health endpoint VKS-бота. Он не удаляет тома, не очищает базу и не выполняет миграции.
+Скрипт проверяет конфигурацию Compose, состояние Docker, MySQL, Redis, статус миграций Laravel, HTTP главной страницы и API, наличие настроенных секретов (не выводя их значения), а также наличие OAuth-настроек Яндекс Телемоста (без вывода секретов). Он не удаляет тома, не очищает базу и не выполняет миграции.
 
 ## Что нужно для настоящего end-to-end теста
 

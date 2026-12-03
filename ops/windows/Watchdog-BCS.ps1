@@ -10,7 +10,7 @@ try { docker info *> $null } catch { Write-Log 'Docker CLI unavailable.'; exit 1
 if ($LASTEXITCODE -ne 0) { Write-Log 'Docker engine unavailable; startup task will retry.'; exit 1 }
 
 # Compose reconciles stopped/missing core containers without rebuilding images.
-docker compose up -d *> $null
+docker compose up -d --remove-orphans *> $null
 if ($LASTEXITCODE -ne 0) { Write-Log 'WARNING: compose reconciliation failed.'; exit 2 }
 
 $containers = @('vks-backend','vks-nginx','vks-queue','vks-scheduler','vks-redis')
