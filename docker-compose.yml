@@ -76,6 +76,10 @@ x-backend-env: &backend-env
   VKSBOT_AUTO: "${VKSBOT_AUTO:-true}"
   VKSBOT_CHECK_MINUTES: "${VKSBOT_CHECK_MINUTES:-60}"
   BOT_TOKENS: "${BOT_TOKENS:-}"
+  # Yandex Telemost credentials are passed only to PHP containers (backend/queue/scheduler).
+  YANDEX_TELEMOST_ENABLED: "${YANDEX_TELEMOST_ENABLED:-false}"
+  YANDEX_TELEMOST_OAUTH_TOKEN: "${YANDEX_TELEMOST_OAUTH_TOKEN:-}"
+  YANDEX_TELEMOST_WAITING_ROOM_LEVEL: "${YANDEX_TELEMOST_WAITING_ROOM_LEVEL:-PUBLIC}"
   MESSENGER: "${MESSENGER:-max}"
   MAX_ENABLED: "${MAX_ENABLED:-true}"
   MAX_API_URL: "${MAX_API_URL:-https://maxapi.ru/v1}"

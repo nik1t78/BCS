@@ -23,7 +23,7 @@ Client Secret и Redirect URI сами по себе не заменяют OAuth
 endpoint создания конференции. Не публикуйте секреты в GitHub, сообщениях,
 логах или React-коде.
 
-## Переменные окружения backend
+## Переменные окружения корневого .env (рядом с docker-compose.yml)
 
 ```dotenv
 YANDEX_TELEMOST_ENABLED=true
@@ -35,7 +35,7 @@ YANDEX_TELEMOST_WAITING_ROOM_LEVEL=PUBLIC
 
 ```powershell
 docker compose config --quiet
-docker compose up -d --build backend queue scheduler
+docker compose up -d --build frontend backend queue scheduler nginx
 docker compose exec backend php artisan migrate --force
 docker compose exec backend php artisan config:clear
 docker compose exec backend php artisan config:cache
