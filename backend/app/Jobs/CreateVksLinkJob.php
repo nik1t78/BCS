@@ -16,7 +16,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
-/** Создаёт ссылку выбранной платформы ВКС в фоновой очереди. */
+/** Создаёт ссылку Яндекс Телемоста в фоновой очереди. */
 class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -45,7 +45,7 @@ class CreateVksLinkJob implements ShouldQueue, ShouldBeUnique
             return;
         }
 
-        $meeting->update(['vks_link_status' => 'creating']);
+        $meeting->update(['vks_provider' => 'yandex_telemost', 'vks_link_status' => 'creating']);
         $startedAt = microtime(true);
         // Единственный поддерживаемый провайдер — Яндекс Телемост.
         $result = $telemost->create((string) $meeting->title);
