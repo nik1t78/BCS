@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\CreateVksLinkJob;
 use App\Models\AuditLog;
 use App\Models\Meeting;
 use App\Models\Notification;
@@ -230,7 +229,7 @@ class MeetingController extends Controller
             'end_time' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
-            'link_provider' => 'nullable|in:yandex_telemost,sberjazz,vk,zoom,other,manual',
+            'link_provider' => 'nullable|in:sberjazz,vk,zoom,other,manual',
             'link_creation_mode' => 'sometimes|in:admin,automatic,self',
             'priority' => 'required|in:low,medium,high',
             'reminder_minutes' => 'required|integer|min:5|max:1440',
@@ -447,22 +446,10 @@ class MeetingController extends Controller
 
         MeetingCache::bump([$this->roomIdOf($meeting->room)]);
 
-        // Новые ссылки создаются только официальным API Яндекс Телемоста.
-        // Если интеграция не настроена, встреча остаётся без ссылки в админском списке.
-        try {
-            if (empty($validated['link'])) {
-                $meeting->update(['vks_link_status' => 'pending']);
-                if ($linkCreationMode !== 'admin' && app(\App\Services\YandexTelemostService::class)->enabled()) {
-                    CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-                }
-            } else {
-                $meeting->update(['vks_link_status' => 'created']);
-            }
-            $meeting->refresh();
-        } catch (\Throwable $e) {
-            report($e);
-            $meeting->update(['vks_link_status' => 'failed']);
-        }
+        // Ссылки не генерируются автоматически: их вручную добавляет
+        // организатор или администратор. Пустая ссылка остаётся в очереди контроля.
+        $meeting->update(['vks_link_status' => filled($meeting->link) ? 'created' : 'pending']);
+        $meeting->refresh();
 
         // WebSocket-уведомление экранам ТВ зала о появлении новой встречи.
         MeetingCache::bump([$this->roomIdOf($meeting->room)]);
@@ -474,32 +461,6 @@ class MeetingController extends Controller
         }
 
         return response()->json($payload, 201);
-    }
-
-    /** Повторно поставить создание ссылки Яндекс Телемоста в очередь. */
-    public function retryVksLink(Request $request, Meeting $meeting)
-    {
-        $user = $request->user();
-        if ((int) $meeting->organizer_id !== (int) $user->id && !$user->isAdmin() && !$user->isModerator()) {
-            return response()->json(['message' => 'Недостаточно прав'], 403);
-        }
-        if (filled($meeting->link) && $meeting->vks_link_status === 'created') {
-            return response()->json(['message' => 'Ссылка уже создана', 'vks_link_status' => 'created'], 409);
-        }
-        if (!app(\App\Services\YandexTelemostService::class)->enabled()) {
-            return response()->json(['message' => 'Яндекс Телемост не настроен. Администратор должен добавить OAuth-токен.'], 503);
-        }
-
-        try {
-            $meeting->update(['vks_link_status' => 'pending']);
-            CreateVksLinkJob::dispatch($meeting->id)->onQueue('vks');
-            MeetingCache::bump(MeetingCache::roomIdsFromNames([$meeting->room]));
-        } catch (\Throwable $e) {
-            report($e);
-            $meeting->update(['vks_link_status' => 'failed']);
-            return response()->json(['message' => 'Не удалось поставить создание ссылки в очередь'], 503);
-        }
-        return response()->json(['message' => 'Создание ссылки поставлено в очередь', 'vks_link_status' => 'pending'], 202);
     }
 
     /**
@@ -542,7 +503,7 @@ class MeetingController extends Controller
             'end_time' => ['sometimes', 'regex:/^\d{2}:\d{2}(:\d{2})?$/', 'after:start_time'],
             'room' => 'nullable|string|max:255',
             'link' => 'nullable|url|max:500',
-            'link_provider' => 'sometimes|nullable|in:yandex_telemost,sberjazz,vk,zoom,other,manual',
+            'link_provider' => 'sometimes|nullable|in:sberjazz,vk,zoom,other,manual',
             'status' => 'sometimes|in:scheduled,in-progress,completed,cancelled',
             'priority' => 'sometimes|in:low,medium,high',
             'reminder_minutes' => 'sometimes|integer|min:5|max:1440',
