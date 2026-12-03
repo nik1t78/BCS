@@ -26,11 +26,6 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
-      - name: Debug Prettier formatting diff
-        run: |
-          npx prettier src/components/AdminPanel.tsx > /tmp/AdminPanel.pretty.tsx
-          diff -u src/components/AdminPanel.tsx /tmp/AdminPanel.pretty.tsx || true
-
       - name: Format check (Prettier)
         run: npm run format:check --if-present
 
