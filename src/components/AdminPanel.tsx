@@ -1105,7 +1105,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           {[
             { id: "users", label: "Пользователи", icon: "fa-users", count: users.length },
             { id: "meetings", label: "Конференции", icon: "fa-video", count: meetings.length },
-            ...(user.role === "admin" ? [{ id: "telemost", label: "Ссылки Телемост", icon: "fa-link", count: meetings.filter((m) => !m.link && m.status === "scheduled").length }] : []),
+            ...(user.role === "admin" ? [{ id: "telemost", label: "Ссылки Телемост", icon: "fa-link", count: meetings.filter((m) => !m.link && m.status === "scheduled" && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).length }] : []),
             { id: "rooms", label: "Комнаты", icon: "fa-door-open", count: roomsCount },
             { id: "stats", label: "Статистика", icon: "fa-chart-bar" },
             { id: "exports", label: "Экспорт", icon: "fa-file-export" },
