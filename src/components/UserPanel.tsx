@@ -675,13 +675,18 @@ function CreateMeetingForm({
           )}
           {/* Вставка готовой ссылки без выбора платформы. */}
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ссылка ВКС</label>
+          <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">
+            {formData.link.trim()
+              ? "Ссылка указана. Администратору отправлять заявку не нужно."
+              : "Если ссылка у вас уже есть — вставьте её. Если ссылки пока нет, оставьте поле пустым: после создания ВКС администратор получит заявку и добавит ссылку."}
+          </p>
           <input
             type="text"
             inputMode="url"
             value={formData.link}
             onChange={(e) => setFormData((f) => ({ ...f, link: e.target.value }))}
             className="w-full min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-            placeholder="Вставьте ссылку или оставьте пустым"
+            placeholder="Вставьте готовую HTTPS-ссылку"
           />
           {isVksLink(formData.link) && vksHint && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
@@ -941,7 +946,7 @@ export default function UserPanel({
           (initialPrefill.startTime ? addMinToHm(initialPrefill.startTime, 30) : emptyMeeting.endTime),
         room: initialPrefill.room || emptyMeeting.room,
         // Ссылка: либо готовая из prefill (например, вставленная вручную),
-        // либо пустая — живая комната создаётся Playwright-ботом через серверную очередь.
+        // либо пустая — в этом случае создаётся заявка администратору.
         link: initialPrefill.link || "",
       };
     }
@@ -962,7 +967,7 @@ export default function UserPanel({
       startTime: p.startTime ?? emptyMeeting.startTime,
       endTime: p.endTime ?? (p.startTime ? addMinToHm(p.startTime, 30) : emptyMeeting.endTime),
       room: p.room || emptyMeeting.room,
-      // Ссылка: готовая из prefill или пустая (бот создаст живую комнату при сохранении).
+      // Ссылка: готовая из prefill или пустая — тогда администратор получит заявку.
       link: p.link || "",
     });
     setShowForm(true);
@@ -1921,7 +1926,7 @@ export default function UserPanel({
                       value={formData.link}
                       onChange={(e) => setFormData((f) => ({ ...f, link: e.target.value }))}
                       className="w-full min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-                      placeholder="Вставьте ссылку или оставьте пустым"
+                      placeholder="Вставьте готовую HTTPS-ссылку"
                     />
                     {isVksLink(formData.link) && vksHint && (
                       <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
