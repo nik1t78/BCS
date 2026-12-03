@@ -90,7 +90,15 @@ $envText = ''
 if (Test-Path '.env') {
     $envText = Get-Content '.env' -Raw
 }
-$hasBotToken = $envText -match '(?m)^BOT_TOKENS=.+$'
+$hasTelemostToken = $envText -match '(?m)^YANDEX_TELEMOST_OAUTH_TOKEN=.+
+$hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
+Write-Result -Name 'Yandex Telemost OAuth token configured' -Ok $hasTelemostToken -Details 'Значение секрета не выводится'
+Write-Result -Name 'MAX token configured' -Ok $hasMaxToken -Details 'Значение секрета не выводится'
+
+
+Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
+Write-Host "Скрипт не меняет и не удаляет базу данных или Docker volumes."
+
 $hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
 Write-Result -Name 'SaluteJazz token configured' -Ok $hasBotToken -Details 'Значение секрета не выводится'
 Write-Result -Name 'MAX token configured' -Ok $hasMaxToken -Details 'Значение секрета не выводится'
