@@ -10,6 +10,13 @@ Set-Location $root
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $report = Join-Path $root "BCS-QA-$stamp.txt"
 
+function Write-NotRun {
+    param([string]$Name, [string]$Details)
+    $line = "[NOT RUN] $Name :: $Details"
+    Write-Host $line -ForegroundColor Cyan
+    Add-Content -Path $report -Value $line -Encoding UTF8
+}
+
 function Write-Result {
     param(
         [string]$Name,
@@ -92,9 +99,9 @@ if (Test-Path '.env') {
 }
 
 # Manual VKS links do not require Yandex Telemost OAuth configuration.
-Write-Result -Name 'Manual VKS link workflow' -Ok $true -Details 'Users or admins add a ready HTTPS link; no OAuth is required'
+Write-NotRun -Name 'Manual VKS link workflow' -Details 'Not executed: sign in as a regular user and admin, create a test meeting, and verify notifications in the UI. No PASS is reported without this manual scenario.'
 $hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
-Write-Result -Name 'MAX notification token configured' -Ok $hasMaxToken -Details 'Secret value is not displayed'
+Write-Result -Name 'MAX token configured (delivery not tested)' -Ok $hasMaxToken -Details 'Only configuration presence is checked; actual delivery requires a test message in the organization chat.'
 
 Write-Host "`nDiagnostics complete. Report: $report" -ForegroundColor Cyan
 Write-Host "The script does not change or delete the database or Docker volumes."
