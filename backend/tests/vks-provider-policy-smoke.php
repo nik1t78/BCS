@@ -10,6 +10,9 @@ $frontend = file_get_contents(__DIR__ . '/../../src/utils/vksLink.ts');
 $store = file_get_contents(__DIR__ . '/../../src/store-api.ts');
 $bootstrap = file_get_contents(__DIR__ . '/../bootstrap/app.php');
 $manualMigration = file_get_contents(__DIR__ . '/../database/migrations/2026_12_03_000002_switch_new_vks_links_to_manual_workflow.php');
+$meetingModel = file_get_contents(__DIR__ . '/../app/Models/Meeting.php');
+$nginx = file_get_contents(__DIR__ . '/../../docker/nginx/default.conf');
+$webRoutes = file_get_contents(__DIR__ . '/../routes/web.php');
 
 $checks = [
     'backend accepts generic HTTPS meeting links without provider selection' =>
@@ -33,6 +36,15 @@ $checks = [
         str_contains($manualMigration, "update(['vks_provider' => 'manual'])")
         && str_contains($manualMigration, "SET DEFAULT 'manual'")
         && !str_contains($manualMigration, 'yandex_telemost'),
+    'legacy provider metadata is hidden and not mass assignable' =>
+        str_contains($meetingModel, "protected $hidden = ['vks_provider', 'vks_external_id']")
+        && !str_contains($meetingModel, "'vks_provider',")
+        && !str_contains($meetingModel, "'vks_external_id',"),
+    'external Telemost framing is removed from both CSP policies' =>
+        !str_contains($nginx, 'telemost.yandex.ru')
+        && !str_contains($webRoutes, 'telemost.yandex.ru')
+        && str_contains($nginx, "frame-ancestors 'self'")
+        && str_contains($webRoutes, "frame-ancestors 'self'"),
     'frontend accepts HTTPS links without selecting a provider' =>
         str_contains($frontend, 'url.protocol !== "https:"')
         && !str_contains($frontend, 'telemost.yandex.ru'),
