@@ -716,6 +716,7 @@ function CreateMeetingForm({
               <input
                 type="url"
                 inputMode="url"
+                required={linkMode === "mine"}
                 value={formData.link}
                 onChange={(e) => setFormData((f) => ({ ...f, link: e.target.value }))}
                 className="w-full min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
