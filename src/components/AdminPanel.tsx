@@ -1211,7 +1211,6 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             { id: "exports", label: "Экспорт", icon: "fa-file-export" },
             ...(user.role === "admin" ? [{ id: "trash", label: "Корзина", icon: "fa-trash-restore" }] : []),
             ...(user.role === "admin" ? [{ id: "audit", label: "Аудит", icon: "fa-shield-alt" }] : []),
-            ...(user.role === "admin" ? [{ id: "botlog", label: "Журнал ВКС", icon: "fa-link" }] : []),
             ...(user.role === "admin" ? [{ id: "status", label: "Статус системы", icon: "fa-heartbeat" }] : []),
           ].map((tab) => (
             <button
@@ -1260,12 +1259,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h3 className="font-bold text-gray-900 dark:text-white">
-                Заявки на ВКС: ссылки ожидают добавления или уже готовы
+                Контроль ссылок и напоминания по ВКС
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Если организатор уже получил ссылку — она вводится им при создании встречи. Если ссылки нет,
-                заявка отображается здесь: администратор создаёт конференцию вручную и вставляет HTTPS-ссылку.
-                Платформу выбирать не нужно.
+                Все предстоящие встречи собраны здесь: видно, где ссылка уже добавлена, а где её должен добавить администратор.
+                Система напоминает о встречах без ссылки за два дня. Вставьте готовую HTTPS-ссылку — платформа не выбирается.
               </p>
             </div>
             <button
@@ -2038,6 +2036,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                   });
                 }}
                 blockSubtitle={(m) => getUserName(m.organizerId)}
+                showVksLinkStatus={user.role === "admin" || user.role === "moderator"}
               />
               {rescheduling && (
                 <div className="fixed bottom-4 right-4 z-50 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2">
@@ -2068,6 +2067,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                       </th>
                       <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                         Кабинет
+                      </th>
+                      <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                        Ссылка ВКС
                       </th>
                       <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                         Статус
@@ -2112,6 +2114,28 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           {getUserName(m.organizerId)}
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">{m.room || "—"}</td>
+                        <td className="px-4 py-3">
+                          {m.link ? (
+                            <a
+                              href={buildJoinUrl(m.link, m.meetingPassword ?? extractPswFromAny(m.link))}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"
+                              title={m.link}
+                            >
+                              <i className="fas fa-link" aria-hidden="true"></i> Есть
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => { setVksLinkView("missing"); setActiveTab("vks-links"); }}
+                              className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+                              title="Открыть список встреч, которым нужна ссылка"
+                            >
+                              <i className="fas fa-exclamation-circle" aria-hidden="true"></i> Нужна ссылка
+                            </button>
+                          )}
+                        </td>
                         <td className="px-4 py-3">
                           <select
                             value={m.status}
