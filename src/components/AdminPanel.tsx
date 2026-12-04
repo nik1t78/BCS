@@ -2548,7 +2548,6 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         </div>
       )}
 
-
       {/* Вкладка «Статус системы»: health-карточки + журнал ТВ + предпросмотр экрана */}
       {activeTab === "status" &&
         user.role === "admin" &&
