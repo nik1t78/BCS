@@ -20,6 +20,7 @@ $checks = [
     'admin has a dedicated list for upcoming meetings without links' =>
         str_contains($admin, 'Заявки на ВКС: ссылки ожидают добавления или уже готовы')
         && str_contains($admin, 'id: "vks-links"')
+        && str_contains($admin, 'label: "Создать ВКС"')
         && str_contains($admin, '!m.link'),
     'admin has an inline VKS request collection with direct link saving' =>
         str_contains($admin, 'Заявки на ВКС: ссылки ожидают добавления или уже готовы')
@@ -30,6 +31,11 @@ $checks = [
         && str_contains($admin, 'vksLinkView === "all"')
         && str_contains($admin, 'refreshRequests(), 30_000')
         && str_contains($admin, 'user.role === "admin" ? "vks-links" : "users"'),
+    'users can explicitly choose who adds the VKS link' =>
+        str_contains($user, 'Кто добавит ссылку на ВКС?')
+        && str_contains($user, 'У меня уже есть ссылка')
+        && str_contains($user, 'Ссылку добавит администратор')
+        && str_contains($user, 'Вставьте готовую HTTPS-ссылку'),
     'users are told that an empty link creates an admin request' =>
         str_contains($user, 'оставьте поле пустым')
         && str_contains($user, 'администратор получит заявку')
