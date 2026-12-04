@@ -1199,7 +1199,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     icon: "fa-link",
                     count: meetings.filter(
                       (m) =>
-                        !m.link && !["cancelled", "completed"].includes(m.status) && startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                        !m.link &&
+                        !["cancelled", "completed"].includes(m.status) &&
+                        startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                     ).length,
                   },
                 ]
@@ -1254,9 +1256,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
 
       {/* Заявки и ручное добавление ссылок ВКС */}
       {activeTab === "vks-links" && user.role === "admin" && (
-        <section
-          className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-900/10"
-        >
+        <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-900/10">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h3 className="font-bold text-gray-900 dark:text-white">
@@ -1339,9 +1339,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     !["cancelled", "completed"].includes(m.status) &&
                     startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                 )
-                .sort((a, b) =>
-                  `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
-                )
+                .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`))
                 .map((m) => (
                   <div key={m.id} className="rounded-lg bg-white p-4 dark:bg-gray-800 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1350,9 +1348,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         <p className="text-sm text-gray-500">
                           {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
                         </p>
-                        <p className="text-xs text-gray-500 mt-1">
-                          Организатор: {getUserName(String(m.organizerId))}
-                        </p>
+                        <p className="text-xs text-gray-500 mt-1">Организатор: {getUserName(String(m.organizerId))}</p>
                       </div>
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
