@@ -712,7 +712,9 @@ function CreateMeetingForm({
           </div>
           {linkMode === "mine" ? (
             <>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Готовая ссылка ВКС</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Готовая ссылка ВКС
+              </label>
               <input
                 type="url"
                 inputMode="url"
@@ -729,7 +731,8 @@ function CreateMeetingForm({
           ) : (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
               <i className="fas fa-bell mr-2" aria-hidden="true"></i>
-              После создания заявки администратор получит уведомление, добавит готовую ссылку, а вы получите уведомление.
+              После создания заявки администратор получит уведомление, добавит готовую ссылку, а вы получите
+              уведомление.
             </div>
           )}
           {isVksLink(formData.link) && vksHint && (
