@@ -1538,7 +1538,7 @@ export default function UserPanel({
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">
-              {editingMeeting ? "Редактировать конференцию" : "Новая конференция"}
+              {editingMeeting ? "Редактировать конференцию" : "Создать ВКС"}
             </h2>
             <button onClick={closePanel} className="text-gray-400 hover:text-gray-600" aria-label="Закрыть">
               <i className="fas fa-times text-xl"></i>
@@ -2632,19 +2632,28 @@ export default function UserPanel({
                           >
                             <i className="fas fa-eye mr-1"></i>Просмотр
                           </button>
-                          {meeting.link && (
-                            <a
-                              href={buildJoinUrl(
-                                meeting.link,
-                                meeting.meetingPassword ?? extractPswFromAny(meeting.link)
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-blue-700 transition-colors"
-                            >
-                              <i className="fas fa-video mr-1"></i>Войти
-                            </a>
-                          )}
+                          {meeting.link ? (
+                            <>
+                              <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
+                                <i className="fas fa-check-circle mr-1"></i>Ссылка готова
+                              </span>
+                              <a
+                                href={buildJoinUrl(
+                                  meeting.link,
+                                  meeting.meetingPassword ?? extractPswFromAny(meeting.link)
+                                )}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-blue-700 transition-colors"
+                              >
+                                <i className="fas fa-video mr-1"></i>Войти
+                              </a>
+                            </>
+                          ) : !["cancelled", "completed"].includes(meeting.status) ? (
+                            <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                              <i className="fas fa-clock mr-1"></i>Ожидает ссылку администратора
+                            </span>
+                          ) : null}
                           {isOrganizer(meeting) && (
                             <>
                               <button
