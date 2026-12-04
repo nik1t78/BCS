@@ -61,22 +61,25 @@ if ($LASTEXITCODE -ne 0) { throw 'Не удалось перезапустить
 Write-Host 'Создаю резервную копию БД перед миграциями...' -ForegroundColor Cyan
 # Имя архива берём из stdout Artisan. Не запускаем дополнительную POSIX-оболочку с вложенным $():
 # Windows PowerShell 5.1 может испортить кавычки при передаче native-команде.
-$backupOutput = docker compose exec -T backend php artisan db:backup --keep=14 2>&1
+$backupOutput = docker compose exec -T backend php artisan db:backup --keep=14 --no-ansi 2>&1
 $backupExitCode = $LASTEXITCODE
-$backupOutputText = ($backupOutput | Out-String)
+# Native-команды Docker в Windows PowerShell могут вернуть строки с ANSI-кодами
+# или дополнительным форматированием. Собираем текст построчно, а имя архива
+# ищем и в BACKUP_FILE, и в обычном сообщении Artisan о созданной копии.
+$backupOutputText = (@($backupOutput) | ForEach-Object { [string]$_ }) -join "`n"
 if ($backupExitCode -ne 0) {
     $backupOutputText | Write-Host
     throw 'Резервная копия не создана. Миграции остановлены, существующая БД не изменена.'
 }
 
-$backupMatch = [regex]::Match($backupOutputText, '(?m)^BACKUP_FILE=(backup-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]sql[.]gz)\s*$')
+$backupMatch = [regex]::Match($backupOutputText, '(?i)(backup-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]sql[.]gz)')
 if (-not $backupMatch.Success) {
     $backupOutputText | Write-Host
-    throw 'Резервная копия создана, но Artisan не вернул проверяемое имя архива. Миграции остановлены.'
+    throw 'Резервная копия создана, но имя архива не найдено в выводе Artisan. Миграции остановлены.'
 }
 $backupName = $backupMatch.Groups[1].Value
 
-docker compose exec -T backend php artisan db:backup:verify $backupName
+docker compose exec -T backend php artisan db:backup:verify $backupName --no-ansi
 if ($LASTEXITCODE -ne 0) { throw 'Проверка резервной копии не пройдена. Миграции остановлены.' }
 
 Write-Host "Резервная копия $backupName проверена. Перехожу к миграциям..." -ForegroundColor Green
