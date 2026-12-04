@@ -53,7 +53,8 @@ $checks = [
     'Windows startup reads backup filename without nested shell quoting' =>
         !str_contains($startup, 'sh -lc')
         && str_contains($startup, 'BACKUP_FILE=')
-        && str_contains($backupCommand, "BACKUP_FILE=' . basename($target)"),
+        && str_contains($startup, "backup-[0-9]{4}-[0-9]{2}-[0-9]{2}_")
+        && str_contains($backupCommand, "BACKUP_FILE=' . basename(\$target)"),
     'analytics include cancelled meetings and no-show attendance' =>
         str_contains($analytics, "'cancelled' => " . '$cancelled')
         && str_contains($analytics, "'no_show' => " . '$noShows')
