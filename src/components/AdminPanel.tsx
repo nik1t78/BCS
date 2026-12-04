@@ -419,9 +419,10 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [vksLinkDrafts, setVksLinkDrafts] = useState<Record<string, string>>({});
   const [savingVksLinkId, setSavingVksLinkId] = useState<string | null>(null);
+  const [vksLinkView, setVksLinkView] = useState<"missing" | "all">("missing");
   const [activeTab, setActiveTab] = useState<
     "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "botlog" | "status" | "vks-links"
-  >("users");
+  >(user.role === "admin" ? "vks-links" : "users");
   // Количество переговорных комнат — бейдж на вкладке «Комнаты» (как у
   // «Пользователи» и «Конференции»).
   const [roomsCount, setRoomsCount] = useState<number | undefined>(undefined);
@@ -833,6 +834,27 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
+  // Заявки на ссылки обновляются автоматически, пока администратор открыт на вкладке.
+  // Это не требует перезагрузки страницы и позволяет видеть новые заявки почти сразу.
+  useEffect(() => {
+    if (activeTab !== "vks-links" || user.role !== "admin") return;
+    let mounted = true;
+    const refreshRequests = async () => {
+      try {
+        const fresh = await getAllMeetingsForAdmin();
+        if (mounted) setMeetings(fresh);
+      } catch (e) {
+        console.warn("Не удалось обновить заявки на ссылки ВКС:", e);
+      }
+    };
+    void refreshRequests();
+    const timer = window.setInterval(() => void refreshRequests(), 30_000);
+    return () => {
+      mounted = false;
+      window.clearInterval(timer);
+    };
+  }, [activeTab, user.role]);
+
   // User management
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1165,7 +1187,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
 
       {/* Tabs */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-2">
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {[
             { id: "users", label: "Пользователи", icon: "fa-users", count: users.length },
             { id: "meetings", label: "Конференции", icon: "fa-video", count: meetings.length },
@@ -1173,7 +1195,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               ? [
                   {
                     id: "vks-links",
-                    label: "Создать ВКС",
+                    label: "Заявки ВКС", 
                     icon: "fa-link",
                     count: meetings.filter(
                       (m) =>
@@ -1238,7 +1260,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h3 className="font-bold text-gray-900 dark:text-white">
-                Заявки на создание ВКС и готовые ссылки
+                Заявки на ВКС: ссылки ожидают добавления или уже готовы
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
                 Если организатор уже получил ссылку — она вводится им при создании встречи. Если ссылки нет,
@@ -1253,21 +1275,31 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               Обновить
             </button>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onClick={() => setVksLinkView("missing")} className={`rounded-lg border p-3 text-left ${vksLinkView === "missing" ? "border-amber-400 bg-amber-100 dark:bg-amber-900/30" : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"}`}>
+              <span className="block text-2xl font-bold text-amber-700 dark:text-amber-300">{meetings.filter((m) => !m.link && !["cancelled", "completed"].includes(m.status) && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).length}</span>
+              <span className="text-sm">Нужна ссылка</span>
+            </button>
+            <button type="button" onClick={() => setVksLinkView("all")} className={`rounded-lg border p-3 text-left ${vksLinkView === "all" ? "border-emerald-400 bg-emerald-50 dark:bg-emerald-900/20" : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"}`}>
+              <span className="block text-2xl font-bold text-emerald-700 dark:text-emerald-300">{meetings.filter((m) => !!m.link && !["cancelled", "completed"].includes(m.status) && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).length}</span>
+              <span className="text-sm">Ссылка добавлена</span>
+            </button>
+          </div>
           {meetings.filter(
             (m) =>
-              !m.link &&
+              (vksLinkView === "all" || !m.link) &&
               !["cancelled", "completed"].includes(m.status) &&
               startOfDayLocal(m.date) >= startOfDayLocal(new Date())
           ).length === 0 ? (
             <p className="text-sm text-green-700 dark:text-green-300">
-              Нет ожидающих заявок. Все будущие ВКС имеют ссылку.
+              {vksLinkView === "missing" ? "Нет ожидающих заявок. Все будущие ВКС имеют ссылку." : "Нет предстоящих ВКС."}
             </p>
           ) : (
             <div className="space-y-3">
               {meetings
                 .filter(
                   (m) =>
-                    !m.link &&
+                    (vksLinkView === "all" || !m.link) &&
                     !["cancelled", "completed"].includes(m.status) &&
                     startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                 )
@@ -1284,13 +1316,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           Организатор: {getUserName(String(m.organizerId))}
                         </p>
                       </div>
-                      <span
-                        className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
-                      >
-                        Нужна ссылка
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${m.link ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"}`}>
+                        {m.link ? "Ссылка добавлена" : "Нужна ссылка"}
                       </span>
                     </div>
-                    <div className="flex flex-col sm:flex-row gap-2">
+                    {!m.link ? <div className="flex flex-col sm:flex-row gap-2">
                       <input
                         type="url"
                         inputMode="url"
@@ -1312,7 +1342,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                       >
                         {savingVksLinkId === String(m.id) ? "Сохраняю…" : "Сохранить ссылку"}
                       </button>
-                    </div>
+                    </div> : <a href={buildJoinUrl(m.link, m.meetingPassword ?? extractPswFromAny(m.link))} target="_blank" rel="noreferrer" className="inline-flex text-sm text-blue-700 underline break-all dark:text-blue-300">{m.link}</a>}
                   </div>
                 ))}
             </div>
