@@ -588,6 +588,16 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
                         </div>
                       )}
 
+                      {(user.role === "admin" || user.role === "moderator") && (
+                        <div
+                          className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 mb-3 text-xs font-bold ${nextMeeting.link ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"}`}
+                          role="status"
+                        >
+                          <i className={`fas ${nextMeeting.link ? "fa-link" : "fa-unlink"}`} aria-hidden="true"></i>
+                          {nextMeeting.link ? "ССЫЛКА ЕСТЬ" : "НУЖНА ССЫЛКА"}
+                        </div>
+                      )}
+
                       {nextMeeting.link ? (
                         <a
                           href={buildJoinUrl(
@@ -607,11 +617,9 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
                           className="bg-gray-400 text-white px-6 py-3 rounded-lg font-medium cursor-not-allowed"
                         >
                           <i className="fas fa-video mr-2"></i>
-                          {nextMeeting.vksLinkStatus === "pending" || nextMeeting.vksLinkStatus === "creating"
-                            ? "Бот создаёт ссылку…"
-                            : nextMeeting.vksLinkStatus === "failed"
-                              ? "Не удалось создать ссылку — обратитесь к администратору"
-                              : "Ссылка пока не добавлена"}
+                          {isAdminOrMod
+                            ? "Ожидается, что администратор добавит готовую ссылку"
+                            : "Ссылка пока не добавлена. Администратор добавит её вручную."}
                         </button>
                       )}
                     </div>
