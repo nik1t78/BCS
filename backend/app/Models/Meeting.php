@@ -23,8 +23,6 @@ class Meeting extends Model
         'participant_emails',
         'link',
         'vks_link_status',
-        'vks_provider',
-        'vks_external_id',
         'room',
         'status',
         'reminder_minutes',
@@ -35,6 +33,10 @@ class Meeting extends Model
         'is_private',
         'requires_support',
     ];
+
+    // Старые поля провайдера остаются в БД только для совместимости с историческими миграциями.
+    // Они не доступны для mass assignment и не возвращаются клиентам: платформа ВКС не выбирается.
+    protected $hidden = ['vks_provider', 'vks_external_id'];
 
     protected $casts = [
         // SQL DATE — календарный день, а не момент времени. Явный формат
