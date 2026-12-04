@@ -1338,7 +1338,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                 )
                 .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`))
-                .map((m) => (
+                .map((m) => {
+                  const daysUntilMeeting = Math.round(
+                    (startOfDayLocal(m.date).getTime() - startOfDayLocal(new Date()).getTime()) / 86_400_000
+                  );
+                  return (
                   <div key={m.id} className="rounded-lg bg-white p-4 dark:bg-gray-800 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -1347,6 +1351,18 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
                         </p>
                         <p className="text-xs text-gray-500 mt-1">Организатор: {getUserName(String(m.organizerId))}</p>
+                        {!m.link && (
+                          <p className={`mt-2 text-xs font-semibold ${daysUntilMeeting <= 2 ? "text-red-600 dark:text-red-300" : "text-amber-700 dark:text-amber-300"}`}>
+                            <i className="fas fa-bell mr-1" aria-hidden="true"></i>
+                            {daysUntilMeeting <= 0
+                              ? "ВКС сегодня — ссылка нужна немедленно"
+                              : daysUntilMeeting === 1
+                                ? "ВКС завтра — срочно добавьте ссылку"
+                                : daysUntilMeeting === 2
+                                  ? "Срок напоминания: за 2 дня до ВКС"
+                                  : `Напоминание администратору будет за 2 дня (через ${daysUntilMeeting} дн.)`}
+                          </p>
+                        )}
                       </div>
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -1393,7 +1409,8 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                       </a>
                     )}
                   </div>
-                ))}
+                  );
+                })}
             </div>
           )}
         </section>
@@ -1960,6 +1977,10 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                             {vm.description}
                           </div>
                         )}
+                        <div className={`mt-3 rounded-lg border px-3 py-2 text-sm font-semibold ${vm.link ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"}`}>
+                          <i className={`fas ${vm.link ? "fa-link" : "fa-exclamation-circle"} mr-2`} aria-hidden="true"></i>
+                          {vm.link ? "Ссылка на ВКС добавлена" : "Нужна ссылка на ВКС — ожидается действие администратора"}
+                        </div>
                       </div>
                       <div className="flex justify-end gap-3 pt-4 mt-4 border-t dark:border-gray-700">
                         <button
@@ -1971,6 +1992,20 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         >
                           <i className="fas fa-edit mr-1"></i>Редактировать
                         </button>
+                        {!vm.link && !["cancelled", "completed"].includes(vm.status) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setViewMeeting(null);
+                              setVksLinkView("missing");
+                              setActiveTab("vks-links");
+                              setVksLinkDrafts((drafts) => ({ ...drafts, [String(vm.id)]: drafts[String(vm.id)] ?? "" }));
+                            }}
+                            className="rounded-lg bg-amber-600 px-4 py-2 text-white hover:bg-amber-700"
+                          >
+                            <i className="fas fa-link mr-1" aria-hidden="true"></i>Добавить ссылку
+                          </button>
+                        )}
                         {vm.link && (
                           <a
                             href={buildJoinUrl(vm.link, vm.meetingPassword ?? extractPswFromAny(vm.link))}
