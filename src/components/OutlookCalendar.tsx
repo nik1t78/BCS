@@ -386,15 +386,16 @@ export default function OutlookCalendar({
                           title={`${m.startTime}–${m.endTime} ${displayTitle ? displayTitle(m) : m.title}`}
                           className={`rounded px-1.5 py-0.5 text-[11px] leading-tight truncate cursor-pointer ${c} border-l-2 ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`}
                         >
-                          <span className="font-medium">{m.startTime}</span> {displayTitle ? displayTitle(m) : m.title}{" "}
+                          <span className="font-medium">{m.startTime}</span>{" "}
                           {showVksLinkStatus && (
                             <span
-                              className={`ml-1 rounded px-1 font-semibold ${m.link ? "bg-emerald-200 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200" : "bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200"}`}
+                              className={`mr-1 rounded px-1 font-bold ${m.link ? "bg-emerald-200 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200" : "bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200"}`}
                               title={m.link ? "Ссылка на ВКС добавлена" : "Нужна ссылка на ВКС"}
                             >
-                              {m.link ? "Ссылка есть" : "НЕТ ССЫЛКИ"}
+                              {m.link ? "ЕСТЬ ССЫЛКА" : "НЕТ ССЫЛКИ"}
                             </span>
                           )}
+                          {displayTitle ? displayTitle(m) : m.title}
                           <i
                             className={`fas ${
                               m.requiresSupport ? "fa-headset text-amber-600" : "fa-check-circle text-emerald-600"
@@ -597,6 +598,13 @@ export default function OutlookCalendar({
                         }}
                       >
                         <p className="font-semibold truncate">
+                          {showVksLinkStatus && (
+                            <i
+                              className={`fas ${m.link ? "fa-link text-emerald-700 dark:text-emerald-300" : "fa-unlink text-amber-700 dark:text-amber-300"} mr-1`}
+                              title={m.link ? "Ссылка на ВКС добавлена" : "Нужна ссылка на ВКС"}
+                              aria-label={m.link ? "Ссылка добавлена" : "Нужна ссылка"}
+                            />
+                          )}
                           {displayTitle ? displayTitle(m) : m.title}{" "}
                           <i
                             className={`fas ${
