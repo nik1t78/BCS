@@ -671,6 +671,7 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
         </div>
 
         <OutlookCalendar
+          showVksLinkStatus={user.role === "admin" || user.role === "moderator"}
           meetings={expandedMeetings}
           view={calView}
           selectedDate={calDate}
