@@ -65,7 +65,7 @@ $backupOutput = docker compose exec -T backend php artisan db:backup --keep=14 -
 $backupExitCode = $LASTEXITCODE
 # Native-команды Docker в Windows PowerShell могут вернуть строки с ANSI-кодами
 # или дополнительным форматированием. Собираем текст построчно, а имя архива
-# ищем и в BACKUP_FILE, и в обычном сообщении Artisan о созданной копии.
+# ищем и в маркере BACKUP_FILE=, и в обычном сообщении Artisan о созданной копии.
 $backupOutputText = (@($backupOutput) | ForEach-Object { [string]$_ }) -join "`n"
 if ($backupExitCode -ne 0) {
     $backupOutputText | Write-Host
