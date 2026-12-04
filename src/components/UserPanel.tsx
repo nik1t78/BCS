@@ -510,7 +510,7 @@ function CreateMeetingForm({
   const [linkMode, setLinkMode] = useState<"mine" | "admin">(formData.link?.trim() ? "mine" : "admin");
   useEffect(() => {
     setLinkMode(formData.link?.trim() ? "mine" : "admin");
-  }, [formData.id]);
+  }, [formData.id, formData.link]);
 
   const toggleParticipant = (userId: string) => {
     setFormData((f) => {
