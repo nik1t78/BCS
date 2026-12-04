@@ -1276,12 +1276,46 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" onClick={() => setVksLinkView("missing")} className={`rounded-lg border p-3 text-left ${vksLinkView === "missing" ? "border-amber-400 bg-amber-100 dark:bg-amber-900/30" : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"}`}>
-              <span className="block text-2xl font-bold text-amber-700 dark:text-amber-300">{meetings.filter((m) => !m.link && !["cancelled", "completed"].includes(m.status) && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).length}</span>
+            <button
+              type="button"
+              onClick={() => setVksLinkView("missing")}
+              className={`rounded-lg border p-3 text-left ${
+                vksLinkView === "missing"
+                  ? "border-amber-400 bg-amber-100 dark:bg-amber-900/30"
+                  : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+              }`}
+            >
+              <span className="block text-2xl font-bold text-amber-700 dark:text-amber-300">
+                {
+                  meetings.filter(
+                    (m) =>
+                      !m.link &&
+                      !["cancelled", "completed"].includes(m.status) &&
+                      startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                  ).length
+                }
+              </span>
               <span className="text-sm">Нужна ссылка</span>
             </button>
-            <button type="button" onClick={() => setVksLinkView("all")} className={`rounded-lg border p-3 text-left ${vksLinkView === "all" ? "border-emerald-400 bg-emerald-50 dark:bg-emerald-900/20" : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"}`}>
-              <span className="block text-2xl font-bold text-emerald-700 dark:text-emerald-300">{meetings.filter((m) => !!m.link && !["cancelled", "completed"].includes(m.status) && startOfDayLocal(m.date) >= startOfDayLocal(new Date())).length}</span>
+            <button
+              type="button"
+              onClick={() => setVksLinkView("all")}
+              className={`rounded-lg border p-3 text-left ${
+                vksLinkView === "all"
+                  ? "border-emerald-400 bg-emerald-50 dark:bg-emerald-900/20"
+                  : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+              }`}
+            >
+              <span className="block text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+                {
+                  meetings.filter(
+                    (m) =>
+                      !!m.link &&
+                      !["cancelled", "completed"].includes(m.status) &&
+                      startOfDayLocal(m.date) >= startOfDayLocal(new Date())
+                  ).length
+                }
+              </span>
               <span className="text-sm">Ссылка добавлена</span>
             </button>
           </div>
@@ -1292,7 +1326,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               startOfDayLocal(m.date) >= startOfDayLocal(new Date())
           ).length === 0 ? (
             <p className="text-sm text-green-700 dark:text-green-300">
-              {vksLinkView === "missing" ? "Нет ожидающих заявок. Все будущие ВКС имеют ссылку." : "Нет предстоящих ВКС."}
+              {vksLinkView === "missing"
+                ? "Нет ожидающих заявок. Все будущие ВКС имеют ссылку."
+                : "Нет предстоящих ВКС."}
             </p>
           ) : (
             <div className="space-y-3">
@@ -1316,33 +1352,50 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           Организатор: {getUserName(String(m.organizerId))}
                         </p>
                       </div>
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${m.link ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"}`}>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          m.link
+                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"
+                            : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+                        }`}
+                      >
                         {m.link ? "Ссылка добавлена" : "Нужна ссылка"}
                       </span>
                     </div>
-                    {!m.link ? <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="url"
-                        inputMode="url"
-                        value={vksLinkDrafts[String(m.id)] ?? ""}
-                        onChange={(e) =>
-                          setVksLinkDrafts((drafts) => ({
-                            ...drafts,
-                            [String(m.id)]: e.target.value,
-                          }))
-                        }
-                        placeholder="Вставьте готовую HTTPS-ссылку"
-                        className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void handleSaveVksLink(m)}
-                        disabled={savingVksLinkId === String(m.id)}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    {!m.link ? (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="url"
+                          inputMode="url"
+                          value={vksLinkDrafts[String(m.id)] ?? ""}
+                          onChange={(e) =>
+                            setVksLinkDrafts((drafts) => ({
+                              ...drafts,
+                              [String(m.id)]: e.target.value,
+                            }))
+                          }
+                          placeholder="Вставьте готовую HTTPS-ссылку"
+                          className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void handleSaveVksLink(m)}
+                          disabled={savingVksLinkId === String(m.id)}
+                          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                        >
+                          {savingVksLinkId === String(m.id) ? "Сохраняю…" : "Сохранить ссылку"}
+                        </button>
+                      </div>
+                    ) : (
+                      <a
+                        href={buildJoinUrl(m.link, m.meetingPassword ?? extractPswFromAny(m.link))}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex text-sm text-blue-700 underline break-all dark:text-blue-300"
                       >
-                        {savingVksLinkId === String(m.id) ? "Сохраняю…" : "Сохранить ссылку"}
-                      </button>
-                    </div> : <a href={buildJoinUrl(m.link, m.meetingPassword ?? extractPswFromAny(m.link))} target="_blank" rel="noreferrer" className="inline-flex text-sm text-blue-700 underline break-all dark:text-blue-300">{m.link}</a>}
+                        {m.link}
+                      </a>
+                    )}
                   </div>
                 ))}
             </div>
