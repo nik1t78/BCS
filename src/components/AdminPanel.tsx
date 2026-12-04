@@ -1195,7 +1195,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               ? [
                   {
                     id: "vks-links",
-                    label: "Заявки ВКС",
+                    label: "Создать ВКС",
                     icon: "fa-link",
                     count: meetings.filter(
                       (m) =>
