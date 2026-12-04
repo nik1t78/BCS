@@ -677,7 +677,7 @@ function CreateMeetingForm({
           {!editing && (
             <p className="mb-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
               Необходимо положить ссылку на ВКС на сетевой диск H:\ВКС и написать число:{" "}
-              {formatRuDate(serverTodayKey())}
+              {formatRuDate(formData.date)}
             </p>
           )}
           {/* Два понятных сценария вместо неочевидного необязательного поля. */}
