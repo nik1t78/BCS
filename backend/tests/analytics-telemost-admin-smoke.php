@@ -36,9 +36,20 @@ $checks = [
         && str_contains($admin, 'vksLinkView === "all"')
         && str_contains($admin, 'refreshRequests(), 30_000')
         && str_contains($admin, 'user.role === "admin" ? "vks-links" : "users"'),
-    'VKS journal tab is replaced by link control and reminders' =>
+    'obsolete VKS link journal UI and data loading are removed' =>
         !str_contains($admin, 'label: "Журнал ВКС"')
-        && !str_contains($admin, 'id: "botlog", label: "Журнал ВКС"'),
+        && !str_contains($admin, 'id: "botlog"')
+        && !str_contains($admin, 'Журнал создания ссылок ВКС')
+        && !str_contains($admin, 'activeTab === "botlog"')
+        && !str_contains($admin, 'loadBotLog('),
+    'admins see link state in all calendar and meeting-list views' =>
+        str_contains($calendar, 'showVksLinkStatus')
+        && str_contains($calendar, 'НЕТ ССЫЛКИ')
+        && str_contains($calendar, 'ССЫЛКА ЕСТЬ')
+        && str_contains($schedule, 'showVksLinkStatus={isAdminLike}')
+        && str_contains($dashboard, 'showVksLinkStatus={user.role === "admin" || user.role === "moderator"}')
+        && str_contains($admin, 'Ссылка ВКС')
+        && str_contains($admin, 'Нужна ссылка'),
     'admins see link status throughout calendars and meeting lists' =>
         str_contains($calendar, 'showVksLinkStatus')
         && str_contains($calendar, 'НЕТ ССЫЛКИ')
