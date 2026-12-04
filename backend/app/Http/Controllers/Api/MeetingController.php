@@ -652,6 +652,15 @@ class MeetingController extends Controller
             if (filled($meeting->link)) {
                 $meeting->update(['vks_link_status' => 'created']);
 
+                // Ссылка уже добавлена — закрываем связанные заявки и напоминания,
+                // чтобы у администраторов не оставались непрочитанные предупреждения
+                // по встрече, которая больше не требует действий.
+                Notification::query()
+                    ->where('meeting_id', $meeting->id)
+                    ->whereIn('type', ['vks-link-request', 'vks-link-reminder-2d'])
+                    ->where('read', false)
+                    ->update(['read' => true]);
+
                 // Администратор/модератор добавил ссылку в ранее пустую заявку:
                 // уведомляем организатора, чтобы он увидел готовую ссылку.
                 if (!filled($oldMeetingLink) && (int) $meeting->organizer_id !== (int) $user->id) {
