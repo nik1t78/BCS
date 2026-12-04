@@ -75,7 +75,7 @@ x-backend-env: &backend-env
   CACHE_STORE: "file"
   QUEUE_CONNECTION: "${QUEUE_CONNECTION:-database}"
   DB_QUEUE_RETRY_AFTER: "${DB_QUEUE_RETRY_AFTER:-300}"
-  # Автопостановка отсутствующих ссылок Яндекс Телемоста.
+  # Канал уведомлений MAX; создание ссылок на видеоконференции выполняется вручную.
   MESSENGER: "${MESSENGER:-max}"
   MAX_ENABLED: "${MAX_ENABLED:-true}"
   MAX_API_URL: "${MAX_API_URL:-https://platform-api2.max.ru}"
