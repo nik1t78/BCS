@@ -1412,7 +1412,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         </a>
                       )}
                     </div>
-
+                  );
                 })}
             </div>
           )}
