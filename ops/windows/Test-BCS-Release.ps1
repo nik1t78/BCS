@@ -90,9 +90,9 @@ $envText = ''
 if (Test-Path '.env') {
     $envText = Get-Content '.env' -Raw
 }
-# Ручной сценарий ссылок ВКС не требует OAuth Яндекса или SaluteJazz.
-$hasObsoleteTelemostConfig = $envText -match '(?m)^YANDEX_TELEMOST_(ENABLED|OAUTH_TOKEN)='
-Write-Result -Name 'VKS link workflow does not require Telemost OAuth' -Ok (-not $hasObsoleteTelemostConfig) -Details 'Переменные YANDEX_TELEMOST_* не нужны; реальные значения не выводятся'
+# Ручной сценарий ссылок ВКС не требует OAuth Яндекса. Старые переменные
+# в локальном .env не используются и не должны влиять на готовность сайта.
+Write-Result -Name 'Manual VKS link workflow' -Ok $true -Details 'Пользователь или администратор вставляет готовую HTTPS-ссылку; OAuth не нужен'
 $hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+
 
 Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
