@@ -506,6 +506,12 @@ function CreateMeetingForm({
   onCancel,
   handleSubmit,
 }: CreateMeetingFormProps) {
+  // Явный выбор сценария: ссылка уже есть у пользователя или её добавит администратор.
+  const [linkMode, setLinkMode] = useState<"mine" | "admin">(formData.link?.trim() ? "mine" : "admin");
+  useEffect(() => {
+    setLinkMode(formData.link?.trim() ? "mine" : "admin");
+  }, [formData.id]);
+
   const toggleParticipant = (userId: string) => {
     setFormData((f) => {
       const has = (f.participants ?? []).some((id) => String(id) === String(userId));
@@ -673,21 +679,58 @@ function CreateMeetingForm({
               Необходимо положить ссылку на ВКС на сетевой диск H:\ВКС от {formatRuDate(serverTodayKey())}
             </p>
           )}
-          {/* Вставка готовой ссылки без выбора платформы. */}
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ссылка ВКС</label>
-          <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">
-            {formData.link.trim()
-              ? "Ссылка указана. Администратору отправлять заявку не нужно."
-              : "Если ссылка у вас уже есть — вставьте её. Если ссылки пока нет, оставьте поле пустым: после создания ВКС администратор получит заявку и добавит ссылку."}
-          </p>
-          <input
-            type="text"
-            inputMode="url"
-            value={formData.link}
-            onChange={(e) => setFormData((f) => ({ ...f, link: e.target.value }))}
-            className="w-full min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
-            placeholder="Вставьте готовую HTTPS-ссылку"
-          />
+          {/* Два понятных сценария вместо неочевидного необязательного поля. */}
+          <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
+            Кто добавит ссылку на ВКС?
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+            <button
+              type="button"
+              aria-pressed={linkMode === "mine"}
+              onClick={() => setLinkMode("mine")}
+              className={`rounded-lg border p-3 text-left transition-colors ${linkMode === "mine" ? "border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-200" : "border-gray-200 bg-white text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"}`}
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <i className="fas fa-link" aria-hidden="true"></i> У меня уже есть ссылка
+              </span>
+              <span className="mt-1 block text-xs opacity-80">Вставлю её самостоятельно</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={linkMode === "admin"}
+              onClick={() => {
+                setLinkMode("admin");
+                setFormData((f) => ({ ...f, link: "" }));
+              }}
+              className={`rounded-lg border p-3 text-left transition-colors ${linkMode === "admin" ? "border-amber-500 bg-amber-50 text-amber-900 dark:border-amber-400 dark:bg-amber-900/30 dark:text-amber-200" : "border-gray-200 bg-white text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"}`}
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <i className="fas fa-user-shield" aria-hidden="true"></i> Ссылку добавит администратор
+              </span>
+              <span className="mt-1 block text-xs opacity-80">Отправить заявку без ссылки</span>
+            </button>
+          </div>
+          {linkMode === "mine" ? (
+            <>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Готовая ссылка ВКС</label>
+              <input
+                type="url"
+                inputMode="url"
+                value={formData.link}
+                onChange={(e) => setFormData((f) => ({ ...f, link: e.target.value }))}
+                className="w-full min-w-[180px] px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
+                placeholder="https://..."
+              />
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Вставьте готовую HTTPS-ссылку. Выбирать платформу не нужно.
+              </p>
+            </>
+          ) : (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+              <i className="fas fa-bell mr-2" aria-hidden="true"></i>
+              После создания заявки администратор получит уведомление, добавит готовую ссылку, а вы получите уведомление.
+            </div>
+          )}
           {isVksLink(formData.link) && vksHint && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2">
               <i className="fas fa-check mr-1"></i>
