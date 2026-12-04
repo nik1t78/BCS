@@ -27,6 +27,8 @@ export interface OutlookCalendarProps {
   displayTitle?: (m: Meeting) => string;
   /** Подпись внутри блока под заголовком (например, комната или организатор) */
   blockSubtitle?: (m: Meeting) => string | undefined;
+  /** Показывает администраторам наличие/отсутствие ссылки прямо в календаре. */
+  showVksLinkStatus?: boolean;
 }
 
 const HOUR_HEIGHT = 48; // px на один час — как в Outlook
@@ -165,6 +167,7 @@ export default function OutlookCalendar({
   onRequestMove,
   displayTitle,
   blockSubtitle,
+  showVksLinkStatus = false,
 }: OutlookCalendarProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   // «Сейчас» для линии текущего времени/подсветки дня — по СЕРВЕРНЫМ часам.
@@ -384,6 +387,14 @@ export default function OutlookCalendar({
                           className={`rounded px-1.5 py-0.5 text-[11px] leading-tight truncate cursor-pointer ${c} border-l-2 ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`}
                         >
                           <span className="font-medium">{m.startTime}</span> {displayTitle ? displayTitle(m) : m.title}{" "}
+                          {showVksLinkStatus && (
+                            <span
+                              className={`ml-1 rounded px-1 font-semibold ${m.link ? "bg-emerald-200 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200" : "bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200"}`}
+                              title={m.link ? "Ссылка на ВКС добавлена" : "Нужна ссылка на ВКС"}
+                            >
+                              {m.link ? "Ссылка есть" : "НЕТ ССЫЛКИ"}
+                            </span>
+                          )}
                           <i
                             className={`fas ${
                               m.requiresSupport ? "fa-headset text-amber-600" : "fa-check-circle text-emerald-600"
@@ -604,6 +615,14 @@ export default function OutlookCalendar({
                             {m.startTime}–{m.endTime}
                             {blockSubtitle ? ` · ${blockSubtitle(m) ?? ""}` : m.room ? ` · ${m.room}` : ""}
                           </p>
+                        )}
+                        {showVksLinkStatus && (
+                          <span
+                            className={`mt-0.5 inline-block rounded px-1 py-0.5 text-[9px] font-bold leading-tight ${m.link ? "bg-emerald-200 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200" : "bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200"}`}
+                            title={m.link ? "Ссылка на ВКС добавлена" : "Нужна ссылка на ВКС"}
+                          >
+                            {m.link ? "ССЫЛКА ЕСТЬ" : "НУЖНА ССЫЛКА"}
+                          </span>
                         )}
                         {m.recurring !== "none" && (
                           <i
