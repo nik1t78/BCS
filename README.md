@@ -208,10 +208,9 @@ php artisan migrate                    # применить миграции (в
 На будущее — не используйте `>>` и `Add-Content` для `.env`. Безопасные способы:
 
 ```powershell
-Add-Content -Path .env -Value 'YANDEX_TELEMOST_ENABLED=true' -Encoding UTF8   # PS 7+
-# либо через редактор (notepad++ / VS Code: сохранить как UTF-8 без BOM, LF)
-# либо одной командой:
-"YANDEX_TELEMOST_ENABLED=true" | Out-File .env -Append -Encoding ascii        # только ASCII-значения!
+# Для ручного добавления ссылок ВКС переменные YANDEX_TELEMOST_* не нужны.
+# Не добавляйте их в .env: конференции создаются вручную на выбранной платформе.
+# Если нужно изменить другие настройки, используйте редактор UTF-8 без BOM.
 ```
 
 **2. `Лексема "&&" не является допустимым разделителем операторов` (PowerShell 5.1)**
