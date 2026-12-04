@@ -70,7 +70,7 @@ $checks = [
         && str_contains($user, 'sanitizeVksLink(payload.link)'),
     'new meeting form shows the dated H drive reminder' =>
         str_contains($user, 'Необходимо положить ссылку на ВКС на сетевой диск H:\\ВКС и написать число:')
-        && str_contains($user, 'formatRuDate(serverTodayKey())'),
+        && str_contains($user, 'formatRuDate(formData.date)'),
     'empty link creates an admin request and does not create Telemost conference' =>
         str_contains($meetingController, "vks_link_status' => 'requested'")
         && str_contains($meetingController, "'type' => 'vks-link-request'")
