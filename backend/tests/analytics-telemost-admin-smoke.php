@@ -18,17 +18,24 @@ $checks = [
         str_contains($autopilot, 'Автоматическое создание ВКС отключено')
         && !str_contains($autopilot, 'CreateVksLinkJob::dispatch'),
     'admin has a dedicated list for upcoming meetings without links' =>
-        str_contains($admin, 'Заявки на создание ВКС и готовые ссылки')
+        str_contains($admin, 'Заявки на ВКС: ссылки ожидают добавления или уже готовы')
         && str_contains($admin, 'id: "vks-links"')
         && str_contains($admin, '!m.link'),
     'admin has an inline VKS request collection with direct link saving' =>
-        str_contains($admin, 'Заявки на создание ВКС и готовые ссылки')
+        str_contains($admin, 'Заявки на ВКС: ссылки ожидают добавления или уже готовы')
         && str_contains($admin, 'vksLinkDrafts')
         && str_contains($admin, 'Сохранить ссылку')
-        && str_contains($admin, 'Нужна ссылка'),
+        && str_contains($admin, 'Нужна ссылка')
+        && str_contains($admin, 'Ссылка добавлена')
+        && str_contains($admin, 'vksLinkView === "all"')
+        && str_contains($admin, 'refreshRequests(), 30_000')
+        && str_contains($admin, 'user.role === "admin" ? "vks-links" : "users"'),
     'users are told that an empty link creates an admin request' =>
         str_contains($user, 'оставьте поле пустым')
         && str_contains($user, 'администратор получит заявку')
+        && str_contains($user, 'Ожидает ссылку администратора')
+        && str_contains($user, 'Ссылка готова')
+        && str_contains($user, 'Создать ВКС')
         && str_contains($user, 'link: e.target.value')
         && !str_contains($user, 'Платформа видеосвязи')
         && str_contains($user, 'sanitizeVksLink(payload.link)'),
