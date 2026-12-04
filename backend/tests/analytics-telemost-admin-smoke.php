@@ -6,6 +6,9 @@ $root = dirname(__DIR__);
 $autopilot = file_get_contents($root . '/app/Console/Commands/VksAutopilot.php');
 $analytics = file_get_contents($root . '/app/Http/Controllers/Api/AnalyticsController.php');
 $admin = file_get_contents($root . '/../src/components/AdminPanel.tsx');
+$calendar = file_get_contents($root . '/../src/components/OutlookCalendar.tsx');
+$schedule = file_get_contents($root . '/../src/components/Schedule.tsx');
+$dashboard = file_get_contents($root . '/../src/components/Dashboard.tsx');
 $user = file_get_contents($root . '/../src/components/UserPanel.tsx');
 $meetingController = file_get_contents($root . '/app/Http/Controllers/Api/MeetingController.php');
 $exports = file_get_contents($root . '/../src/components/ReportsExport.tsx');
@@ -17,13 +20,15 @@ $checks = [
     'automatic Telemost creation is disabled' =>
         str_contains($autopilot, 'Автоматическое создание ВКС отключено')
         && !str_contains($autopilot, 'CreateVksLinkJob::dispatch'),
-    'admin has a dedicated list for upcoming meetings without links' =>
-        str_contains($admin, 'Заявки на ВКС: ссылки ожидают добавления или уже готовы')
+    'admin has a dedicated link control and reminder section' =>
+        str_contains($admin, 'Контроль ссылок и напоминания по ВКС')
         && str_contains($admin, 'id: "vks-links"')
-        && str_contains($admin, 'label: "Создать ВКС"')
-        && str_contains($admin, '!m.link'),
+        && str_contains($admin, 'label: "Ссылки и напоминания"')
+        && str_contains($admin, '!m.link')
+        && str_contains($admin, 'daysUntilMeeting')
+        && str_contains($admin, 'Напоминание администратору будет за 2 дня'),
     'admin has an inline VKS request collection with direct link saving' =>
-        str_contains($admin, 'Заявки на ВКС: ссылки ожидают добавления или уже готовы')
+        str_contains($admin, 'Контроль ссылок и напоминания по ВКС')
         && str_contains($admin, 'vksLinkDrafts')
         && str_contains($admin, 'Сохранить ссылку')
         && str_contains($admin, 'Нужна ссылка')
@@ -31,6 +36,17 @@ $checks = [
         && str_contains($admin, 'vksLinkView === "all"')
         && str_contains($admin, 'refreshRequests(), 30_000')
         && str_contains($admin, 'user.role === "admin" ? "vks-links" : "users"'),
+    'VKS journal tab is replaced by link control and reminders' =>
+        !str_contains($admin, 'label: "Журнал ВКС"')
+        && !str_contains($admin, 'id: "botlog", label: "Журнал ВКС"'),
+    'admins see link status throughout calendars and meeting lists' =>
+        str_contains($calendar, 'showVksLinkStatus')
+        && str_contains($calendar, 'НЕТ ССЫЛКИ')
+        && str_contains($calendar, 'ССЫЛКА ЕСТЬ')
+        && str_contains($admin, 'Ссылка ВКС')
+        && str_contains($admin, 'Нужна ссылка')
+        && str_contains($schedule, 'showVksLinkStatus={isAdminLike}')
+        && str_contains($dashboard, 'showVksLinkStatus={user.role === "admin" || user.role === "moderator"}'),
     'users can explicitly choose who adds the VKS link' =>
         str_contains($user, 'Кто добавит ссылку на ВКС?')
         && str_contains($user, 'У меня уже есть ссылка')
