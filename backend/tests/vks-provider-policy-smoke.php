@@ -9,6 +9,7 @@ $job = file_get_contents(__DIR__ . '/../app/Jobs/CreateVksLinkJob.php');
 $frontend = file_get_contents(__DIR__ . '/../../src/utils/vksLink.ts');
 $store = file_get_contents(__DIR__ . '/../../src/store-api.ts');
 $bootstrap = file_get_contents(__DIR__ . '/../bootstrap/app.php');
+$manualMigration = file_get_contents(__DIR__ . '/../database/migrations/2026_12_03_000002_switch_new_vks_links_to_manual_workflow.php');
 
 $checks = [
     'backend accepts generic HTTPS meeting links without provider selection' =>
@@ -28,6 +29,10 @@ $checks = [
         && !str_contains($job, '->create('),
     'scheduler no longer runs VKS link autopilot' =>
         !str_contains($bootstrap, "command('vks:autopilot')"),
+    'database default for new VKS links is manual, not a platform integration' =>
+        str_contains($manualMigration, "update(['vks_provider' => 'manual'])")
+        && str_contains($manualMigration, "SET DEFAULT 'manual'")
+        && !str_contains($manualMigration, 'yandex_telemost'),
     'frontend accepts HTTPS links without selecting a provider' =>
         str_contains($frontend, 'url.protocol !== "https:"')
         && !str_contains($frontend, 'telemost.yandex.ru'),
