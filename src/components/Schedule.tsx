@@ -444,6 +444,11 @@ export default function Schedule({ user, onNavigate, onPickSlot }: ScheduleProps
                         <i className="fas fa-exclamation-circle mr-2" aria-hidden="true"></i>Нужна ссылка на ВКС — администратору необходимо добавить готовую ссылку
                       </p>
                     )}
+                    {canSee && isAdminLike && selectedMeeting.link && (
+                      <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">
+                        <i className="fas fa-link mr-2" aria-hidden="true"></i>Ссылка на ВКС добавлена
+                      </p>
+                    )}
                     {canSee && selectedMeeting.link && (
                       <a
                         href={buildJoinUrl(
