@@ -1258,12 +1258,11 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-900/10">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <h3 className="font-bold text-gray-900 dark:text-white">
-                Контроль ссылок и напоминания по ВКС
-              </h3>
+              <h3 className="font-bold text-gray-900 dark:text-white">Контроль ссылок и напоминания по ВКС</h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Все предстоящие встречи собраны здесь: видно, где ссылка уже добавлена, а где её должен добавить администратор.
-                Система напоминает о встречах без ссылки за два дня. Вставьте готовую HTTPS-ссылку — платформа не выбирается.
+                Все предстоящие встречи собраны здесь: видно, где ссылка уже добавлена, а где её должен добавить
+                администратор. Система напоминает о встречах без ссылки за два дня. Вставьте готовую HTTPS-ссылку —
+                платформа не выбирается.
               </p>
             </div>
             <button
@@ -1343,73 +1342,77 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     (startOfDayLocal(m.date).getTime() - startOfDayLocal(new Date()).getTime()) / 86_400_000
                   );
                   return (
-                  <div key={m.id} className="rounded-lg bg-white p-4 dark:bg-gray-800 space-y-3">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-gray-900 dark:text-white">{m.title}</p>
-                        <p className="text-sm text-gray-500">
-                          {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-1">Организатор: {getUserName(String(m.organizerId))}</p>
-                        {!m.link && (
-                          <p className={`mt-2 text-xs font-semibold ${daysUntilMeeting <= 2 ? "text-red-600 dark:text-red-300" : "text-amber-700 dark:text-amber-300"}`}>
-                            <i className="fas fa-bell mr-1" aria-hidden="true"></i>
-                            {daysUntilMeeting <= 0
-                              ? "ВКС сегодня — ссылка нужна немедленно"
-                              : daysUntilMeeting === 1
-                                ? "ВКС завтра — срочно добавьте ссылку"
-                                : daysUntilMeeting === 2
-                                  ? "Срок напоминания: за 2 дня до ВКС"
-                                  : `Напоминание администратору будет за 2 дня (через ${daysUntilMeeting} дн.)`}
+                    <div key={m.id} className="rounded-lg bg-white p-4 dark:bg-gray-800 space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-gray-900 dark:text-white">{m.title}</p>
+                          <p className="text-sm text-gray-500">
+                            {formatRuDate(m.date)} · {m.startTime}–{m.endTime} · {m.room || "Онлайн"}
                           </p>
-                        )}
-                      </div>
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          m.link
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"
-                            : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
-                        }`}
-                      >
-                        {m.link ? "Ссылка добавлена" : "Нужна ссылка"}
-                      </span>
-                    </div>
-                    {!m.link ? (
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <input
-                          type="url"
-                          inputMode="url"
-                          value={vksLinkDrafts[String(m.id)] ?? ""}
-                          onChange={(e) =>
-                            setVksLinkDrafts((drafts) => ({
-                              ...drafts,
-                              [String(m.id)]: e.target.value,
-                            }))
-                          }
-                          placeholder="Вставьте готовую HTTPS-ссылку"
-                          className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void handleSaveVksLink(m)}
-                          disabled={savingVksLinkId === String(m.id)}
-                          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                          <p className="text-xs text-gray-500 mt-1">
+                            Организатор: {getUserName(String(m.organizerId))}
+                          </p>
+                          {!m.link && (
+                            <p
+                              className={`mt-2 text-xs font-semibold ${daysUntilMeeting <= 2 ? "text-red-600 dark:text-red-300" : "text-amber-700 dark:text-amber-300"}`}
+                            >
+                              <i className="fas fa-bell mr-1" aria-hidden="true"></i>
+                              {daysUntilMeeting <= 0
+                                ? "ВКС сегодня — ссылка нужна немедленно"
+                                : daysUntilMeeting === 1
+                                  ? "ВКС завтра — срочно добавьте ссылку"
+                                  : daysUntilMeeting === 2
+                                    ? "Срок напоминания: за 2 дня до ВКС"
+                                    : `Напоминание администратору будет за 2 дня (через ${daysUntilMeeting} дн.)`}
+                            </p>
+                          )}
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            m.link
+                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"
+                              : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+                          }`}
                         >
-                          {savingVksLinkId === String(m.id) ? "Сохраняю…" : "Сохранить ссылку"}
-                        </button>
+                          {m.link ? "Ссылка добавлена" : "Нужна ссылка"}
+                        </span>
                       </div>
-                    ) : (
-                      <a
-                        href={buildJoinUrl(m.link, m.meetingPassword ?? extractPswFromAny(m.link))}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex text-sm text-blue-700 underline break-all dark:text-blue-300"
-                      >
-                        {m.link}
-                      </a>
-                    )}
-                  </div>
-                  );
+                      {!m.link ? (
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="url"
+                            inputMode="url"
+                            value={vksLinkDrafts[String(m.id)] ?? ""}
+                            onChange={(e) =>
+                              setVksLinkDrafts((drafts) => ({
+                                ...drafts,
+                                [String(m.id)]: e.target.value,
+                              }))
+                            }
+                            placeholder="Вставьте готовую HTTPS-ссылку"
+                            className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleSaveVksLink(m)}
+                            disabled={savingVksLinkId === String(m.id)}
+                            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                          >
+                            {savingVksLinkId === String(m.id) ? "Сохраняю…" : "Сохранить ссылку"}
+                          </button>
+                        </div>
+                      ) : (
+                        <a
+                          href={buildJoinUrl(m.link, m.meetingPassword ?? extractPswFromAny(m.link))}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex text-sm text-blue-700 underline break-all dark:text-blue-300"
+                        >
+                          {m.link}
+                        </a>
+                      )}
+                    </div>
+
                 })}
             </div>
           )}
@@ -1977,9 +1980,16 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                             {vm.description}
                           </div>
                         )}
-                        <div className={`mt-3 rounded-lg border px-3 py-2 text-sm font-semibold ${vm.link ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"}`}>
-                          <i className={`fas ${vm.link ? "fa-link" : "fa-exclamation-circle"} mr-2`} aria-hidden="true"></i>
-                          {vm.link ? "Ссылка на ВКС добавлена" : "Нужна ссылка на ВКС — ожидается действие администратора"}
+                        <div
+                          className={`mt-3 rounded-lg border px-3 py-2 text-sm font-semibold ${vm.link ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"}`}
+                        >
+                          <i
+                            className={`fas ${vm.link ? "fa-link" : "fa-exclamation-circle"} mr-2`}
+                            aria-hidden="true"
+                          ></i>
+                          {vm.link
+                            ? "Ссылка на ВКС добавлена"
+                            : "Нужна ссылка на ВКС — ожидается действие администратора"}
                         </div>
                       </div>
                       <div className="flex justify-end gap-3 pt-4 mt-4 border-t dark:border-gray-700">
@@ -1999,7 +2009,10 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                               setViewMeeting(null);
                               setVksLinkView("missing");
                               setActiveTab("vks-links");
-                              setVksLinkDrafts((drafts) => ({ ...drafts, [String(vm.id)]: drafts[String(vm.id)] ?? "" }));
+                              setVksLinkDrafts((drafts) => ({
+                                ...drafts,
+                                [String(vm.id)]: drafts[String(vm.id)] ?? "",
+                              }));
                             }}
                             className="rounded-lg bg-amber-600 px-4 py-2 text-white hover:bg-amber-700"
                           >
@@ -2163,7 +2176,10 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => { setVksLinkView("missing"); setActiveTab("vks-links"); }}
+                              onClick={() => {
+                                setVksLinkView("missing");
+                                setActiveTab("vks-links");
+                              }}
                               className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
                               title="Открыть список встреч, которым нужна ссылка"
                             >
