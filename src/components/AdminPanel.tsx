@@ -1339,7 +1339,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                     !["cancelled", "completed"].includes(m.status) &&
                     startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                 )
-                .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`))
+                .sort((a, b) =>
+                  `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
+                )
                 .map((m) => (
                   <div key={m.id} className="rounded-lg bg-white p-4 dark:bg-gray-800 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
