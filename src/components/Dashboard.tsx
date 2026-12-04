@@ -810,8 +810,13 @@ export default function Dashboard({ user, onNavigate, onBookSlot }: DashboardPro
                   </p>
                 )}
                 {canSee && isAdminOrMod && (
-                  <p className={`rounded-lg border px-3 py-2 text-sm font-semibold mb-3 ${detailMeeting.link ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"}`}>
-                    <i className={`fas ${detailMeeting.link ? "fa-link" : "fa-exclamation-circle"} mr-2`} aria-hidden="true"></i>
+                  <p
+                    className={`rounded-lg border px-3 py-2 text-sm font-semibold mb-3 ${detailMeeting.link ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"}`}
+                  >
+                    <i
+                      className={`fas ${detailMeeting.link ? "fa-link" : "fa-exclamation-circle"} mr-2`}
+                      aria-hidden="true"
+                    ></i>
                     {detailMeeting.link ? "Ссылка на ВКС добавлена" : "Нужна ссылка на ВКС"}
                   </p>
                 )}
