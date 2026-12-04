@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *  - MySQL — пинг + размер базы; Redis/кэш — драйвер и пинг;
  *  - queue-worker по heartbeat (см. MonitorSystem), глубина очередей
  *    (jobs / failed_jobs);
- *  - ВКС-бот: последние 10 записей дневника + успешность за сутки;
+ *  - состояние системных сервисов и фоновых очередей;
  *  - экраны ТВ: список залов с активными за 15 минут экранами.
  */
 class SystemStatusController extends Controller
