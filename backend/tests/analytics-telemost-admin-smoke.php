@@ -75,10 +75,12 @@ $checks = [
         str_contains($meetingController, "vks_link_status' => 'requested'")
         && str_contains($meetingController, "'type' => 'vks-link-request'")
         && !str_contains($meetingController, 'CreateVksLinkJob::dispatch'),
-    'organizer is notified when an administrator adds the missing link' =>
+    'organizer is notified and stale admin reminders are resolved when a link is added' =>
         str_contains($meetingController, "'title' => 'Ссылка на ВКС готова'")
         && str_contains($meetingController, "'type' => 'vks-link-added'")
-        && str_contains($meetingController, '$oldMeetingLink'),
+        && str_contains($meetingController, '$oldMeetingLink')
+        && str_contains($meetingController, "whereIn('type', ['vks-link-request', 'vks-link-reminder-2d'])")
+        && str_contains($meetingController, "->update(['read' => true])"),
     'Windows startup reads backup filename without nested shell quoting' =>
         !str_contains($startup, 'sh -lc')
         && str_contains($startup, 'BACKUP_FILE=')
