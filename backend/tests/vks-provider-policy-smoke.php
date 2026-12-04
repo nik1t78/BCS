@@ -38,8 +38,8 @@ $checks = [
         && !str_contains($manualMigration, 'yandex_telemost'),
     'legacy provider metadata is hidden and not mass assignable' =>
         str_contains($meetingModel, "protected \$hidden = ['vks_provider', 'vks_external_id']")
-        && !str_contains($meetingModel, "'vks_provider',")
-        && !str_contains($meetingModel, "'vks_external_id',"),
+        && !str_contains(substr($meetingModel, 0, strpos($meetingModel, 'protected $hidden =')), "'vks_provider'")
+        && !str_contains(substr($meetingModel, 0, strpos($meetingModel, 'protected $hidden =')), "'vks_external_id'"),
     'external Telemost framing is removed from both CSP policies' =>
         !str_contains($nginx, 'telemost.yandex.ru')
         && !str_contains($webRoutes, 'telemost.yandex.ru')
