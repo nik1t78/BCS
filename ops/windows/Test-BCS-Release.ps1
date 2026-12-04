@@ -90,15 +90,11 @@ $envText = ''
 if (Test-Path '.env') {
     $envText = Get-Content '.env' -Raw
 }
-# Ручной сценарий ссылок ВКС не требует OAuth Яндекса. Старые переменные
-# в локальном .env не используются и не должны влиять на готовность сайта.
-Write-Result -Name 'Manual VKS link workflow' -Ok $true -Details 'Пользователь или администратор вставляет готовую HTTPS-ссылку; OAuth не нужен'
-$hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+
 
-Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
-Write-Host "Скрипт не меняет и не удаляет базу данных или Docker volumes."
+# Manual VKS links do not require Yandex Telemost OAuth configuration.
+Write-Result -Name 'Manual VKS link workflow' -Ok $true -Details 'Users or admins add a ready HTTPS link; no OAuth is required'
+$hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
+Write-Result -Name 'MAX notification token configured' -Ok $hasMaxToken -Details 'Secret value is not displayed'
 
-Write-Result -Name 'MAX notification token configured' -Ok $hasMaxToken -Details 'Значение секрета не выводится'
-
-Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
-Write-Host "Скрипт не меняет и не удаляет базу данных или Docker volumes."
+Write-Host "`nDiagnostics complete. Report: $report" -ForegroundColor Cyan
+Write-Host "The script does not change or delete the database or Docker volumes."
