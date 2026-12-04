@@ -49,15 +49,10 @@ $checks = [
         && str_contains($schedule, 'showVksLinkStatus={isAdminLike}')
         && str_contains($dashboard, 'showVksLinkStatus={user.role === "admin" || user.role === "moderator"}')
         && str_contains($admin, 'Ссылка ВКС')
-        && str_contains($admin, 'Нужна ссылка'),
-    'admins see link status throughout calendars and meeting lists' =>
-        str_contains($calendar, 'showVksLinkStatus')
-        && str_contains($calendar, 'НЕТ ССЫЛКИ')
-        && str_contains($calendar, 'ССЫЛКА ЕСТЬ')
-        && str_contains($admin, 'Ссылка ВКС')
         && str_contains($admin, 'Нужна ссылка')
-        && str_contains($schedule, 'showVksLinkStatus={isAdminLike}')
-        && str_contains($dashboard, 'showVksLinkStatus={user.role === "admin" || user.role === "moderator"}'),
+        && str_contains($dashboard, 'НУЖНА ССЫЛКА')
+        && str_contains($dashboard, 'Ожидается, что администратор добавит готовую ссылку')
+        && !str_contains($dashboard, 'Бот создаёт ссылку'),
     'users can explicitly choose who adds the VKS link' =>
         str_contains($user, 'Кто добавит ссылку на ВКС?')
         && str_contains($user, 'У меня уже есть ссылка')
