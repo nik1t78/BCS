@@ -99,9 +99,9 @@ if (Test-Path '.env') {
 }
 
 # Manual VKS links do not require Yandex Telemost OAuth configuration.
-Write-NotRun -Name 'Manual VKS link workflow' -Details 'Требуется вход под обычным пользователем и администратором, создание тестовой встречи и проверка уведомлений в интерфейсе. Скрипт не выдаёт PASS без этого сценария.'
+Write-NotRun -Name 'Manual VKS link workflow' -Details 'Not executed: sign in as a regular user and admin, create a test meeting, and verify notifications in the UI. No PASS is reported without this manual scenario.'
 $hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
-Write-Result -Name 'MAX token configured (delivery not tested)' -Ok $hasMaxToken -Details 'Проверено только наличие настройки; фактическая доставка требует тестового сообщения в чат организации.'
+Write-Result -Name 'MAX token configured (delivery not tested)' -Ok $hasMaxToken -Details 'Only configuration presence is checked; actual delivery requires a test message in the organization chat.'
 
 Write-Host "`nDiagnostics complete. Report: $report" -ForegroundColor Cyan
 Write-Host "The script does not change or delete the database or Docker volumes."
