@@ -19,7 +19,7 @@ class VksAutopilot extends Command
 
     public function handle(): int
     {
-        $this->info('Автоматическое создание ВКС отключено. Проверьте заявки в разделе «Ссылки ВКС».');
+        $this->info('Автоматическое создание ВКС отключено. Проверьте заявки в разделе «Ссылки и напоминания».');
         return self::SUCCESS;
     }
 }
