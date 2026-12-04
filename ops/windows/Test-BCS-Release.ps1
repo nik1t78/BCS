@@ -10,6 +10,13 @@ Set-Location $root
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $report = Join-Path $root "BCS-QA-$stamp.txt"
 
+function Write-NotRun {
+    param([string]$Name, [string]$Details)
+    $line = "[NOT RUN] $Name :: $Details"
+    Write-Host $line -ForegroundColor Cyan
+    Add-Content -Path $report -Value $line -Encoding UTF8
+}
+
 function Write-Result {
     param(
         [string]$Name,
@@ -92,9 +99,13 @@ if (Test-Path '.env') {
 }
 
 # Manual VKS links do not require Yandex Telemost OAuth configuration.
-Write-Result -Name 'Manual VKS link workflow' -Ok $true -Details 'Users or admins add a ready HTTPS link; no OAuth is required'
-$hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
-Write-Result -Name 'MAX notification token configured' -Ok $hasMaxToken -Details 'Secret value is not displayed'
+Write-NotRun -Name 'Manual VKS link workflow' -Details 'Требуется вход под обычным пользователем и администратором, создание тестовой встречи и проверка уведомлений в интерфейсе. Скрипт не выдаёт PASS без этого сценария.'
+$hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+
+
+Write-Host "`nDiagnostics complete. Report: $report" -ForegroundColor Cyan
+Write-Host "The script does not change or delete the database or Docker volumes."
+
+Write-Result -Name 'MAX token configured (delivery not tested)' -Ok $hasMaxToken -Details 'Проверено только наличие настройки; фактическая доставка требует тестового сообщения в чат организации.'
 
 Write-Host "`nDiagnostics complete. Report: $report" -ForegroundColor Cyan
 Write-Host "The script does not change or delete the database or Docker volumes."
