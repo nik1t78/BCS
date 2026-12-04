@@ -35,6 +35,7 @@ $checks = [
         str_contains($user, 'Кто добавит ссылку на ВКС?')
         && str_contains($user, 'У меня уже есть ссылка')
         && str_contains($user, 'Ссылку добавит администратор')
+        && str_contains($user, 'required={linkMode === "mine"}')
         && str_contains($user, 'Вставьте готовую HTTPS-ссылку'),
     'users are told that an empty link creates an admin request' =>
         str_contains($user, 'оставьте поле пустым')
