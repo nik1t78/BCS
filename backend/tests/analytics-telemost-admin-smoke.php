@@ -101,7 +101,7 @@ $checks = [
     'VKS documentation describes manual link requests and disabled automatic creation' =>
         str_contains($docs, 'отключено автоматическое создание конференций')
         && str_contains($docs, 'Ссылки и напоминания')
-        && str_contains($docs, 'H:\\ВКС и написать число:');
+        && str_contains($docs, 'H:\\\\ВКС и написать число:');
 ];
 
 foreach ($checks as $label => $passed) {
