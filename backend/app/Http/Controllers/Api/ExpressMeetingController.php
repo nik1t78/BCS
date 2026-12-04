@@ -117,7 +117,7 @@ class ExpressMeetingController extends Controller
                     'user_id' => $adminId,
                     'meeting_id' => $meeting->id,
                     'title' => 'Нужна ссылка на ВКС',
-                    'message' => 'Для экспресс-встречи «'.$meeting->title.'» требуется вручную добавить ссылку в разделе «Ссылки ВКС».',
+                    'message' => 'Для экспресс-встречи «'.$meeting->title.'» требуется вручную добавить ссылку в разделе «Ссылки и напоминания».',
                     'type' => 'vks-link-request',
                     'read' => false,
                 ]);
