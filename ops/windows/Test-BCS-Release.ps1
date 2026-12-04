@@ -90,10 +90,15 @@ $envText = ''
 if (Test-Path '.env') {
     $envText = Get-Content '.env' -Raw
 }
-$hasTelemostToken = $envText -match '(?m)^YANDEX_TELEMOST_OAUTH_TOKEN=.+$'
-$hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+$'
-Write-Result -Name 'Yandex Telemost OAuth token configured' -Ok $hasTelemostToken -Details 'Значение секрета не выводится'
-Write-Result -Name 'MAX token configured' -Ok $hasMaxToken -Details 'Значение секрета не выводится'
+# Ручной сценарий ссылок ВКС не требует OAuth Яндекса или SaluteJazz.
+$hasObsoleteTelemostConfig = $envText -match '(?m)^YANDEX_TELEMOST_(ENABLED|OAUTH_TOKEN)='
+Write-Result -Name 'VKS link workflow does not require Telemost OAuth' -Ok (-not $hasObsoleteTelemostConfig) -Details 'Переменные YANDEX_TELEMOST_* не нужны; реальные значения не выводятся'
+$hasMaxToken = $envText -match '(?m)^MAX_BOT_TOKEN=.+
+
+Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
+Write-Host "Скрипт не меняет и не удаляет базу данных или Docker volumes."
+
+Write-Result -Name 'MAX notification token configured' -Ok $hasMaxToken -Details 'Значение секрета не выводится'
 
 Write-Host "`nПроверка завершена. Отчёт: $report" -ForegroundColor Cyan
 Write-Host "Скрипт не меняет и не удаляет базу данных или Docker volumes."
