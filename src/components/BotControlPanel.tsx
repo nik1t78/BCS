@@ -83,7 +83,11 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
 
   const agentCall = useCallback(async (path: string, method: "GET" | "POST" = "GET", body?: unknown) => {
     if (!token.trim()) throw new Error("Введите локальный BOT_TOKEN из файла salutejazz-bot/.env.");
-    const response = await fetch(`${safeAgentUrl(agentUrl)}/api${path}`, {
+    const endpoint = new URL(safeAgentUrl(agentUrl));
+    if (!["http:", "https:"].includes(endpoint.protocol) || !["127.0.0.1", "localhost", "[::1]"].includes(endpoint.hostname)) {
+      throw new Error("Из соображений безопасности адрес агента должен указывать на этот компьютер (localhost или 127.0.0.1).");
+    }
+    const response = await fetch(`${endpoint.origin}/api${path}`, {
       method,
       headers: {
         Accept: "application/json",
