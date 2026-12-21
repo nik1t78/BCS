@@ -1,75 +1,90 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\\Console\\Commands;
 
-use App\Models\Meeting;
-use App\Models\Notification;
-use App\Models\User;
-use App\Services\RecurrenceService;
-use Illuminate\Console\Command;
-use Carbon\Carbon;
+use App\\Models\\Meeting;
+use App\\Models\\Notification;
+use App\\Services\\RecurrenceService;
+use Illuminate\\Console\\Command;
+use Carbon\\Carbon;
 
 class SendMeetingReminders extends Command
 {
     protected $signature = 'meetings:send-reminders';
     protected $description = 'Отправка напоминаний о предстоящих конференциях';
 
-    public function handle()
+    public function handle(): int
     {
         $this->info('Проверка напоминаний о конференциях...');
 
         $now = Carbon::now();
         $today = $now->toDateString();
-        // Формат H:i — start_time хранится как TIME и Laravel возвращает строку 'H:i:s',
-        // поэтому сравнение выполняется через Carbon (см. Meeting::isStartingAt / needsReminderAt)
         $currentTime = $now->format('H:i');
-        $todayImmutable = \Carbon\CarbonImmutable::parse($today);
+        $todayImmutable = \\Carbon\\CarbonImmutable::parse($today);
 
-        // RRULE на бэкенде: кроме встреч на сегодня подбираем повторяющиеся серии,
-        // у которых occurrence приходится на сегодня (иначе напоминания по сериям
-        // приходили бы только в день создания).
-        $meetings = Meeting::where(function ($q) use ($today, $todayImmutable) {
-                $q->where('date', $today)
-                  ->orWhere(function ($r) use ($today, $todayImmutable) {
-                      $r->where('recurring', '!=', 'none')
-                        ->whereNotNull('recurring')
-                        ->whereDate('date', '<=', $today)
-                        ->whereDate('date', '>=', $todayImmutable->subDays(RecurrenceService::HORIZON_DAYS)->toDateString());
-                  });
+        // Общие интервалы (по умолчанию 24 часа и 2 часа) плюс индивидуальный
+        // reminder_minutes каждой встречи. Положительные значения, без дублей.
+        $configuredOffsets = collect(explode(',', (string) config('vks.meeting_reminder_minutes', '1440,120')))
+            ->map(fn ($offset) => (int) trim($offset))
+            ->filter(fn ($offset) => $offset > 0)
+            ->all();
+
+        $maxMeetingOffset = (int) Meeting::max('reminder_minutes');
+        $maxOffset = min(43200, max(array_merge($configuredOffsets, [$maxMeetingOffset, 15])));
+        $rangeEnd = $todayImmutable->addDays((int) ceil($maxOffset / 1440));
+
+        // Для напоминания за сутки нужно загружать встречи не только на сегодня,
+        // но и на будущие даты. Повторяющиеся серии проверяются по occurrence.
+        $meetings = Meeting::query()
+            ->where(function ($query) use ($today, $rangeEnd, $todayImmutable) {
+                $query->whereBetween('date', [$today, $rangeEnd->toDateString()])
+                    ->orWhere(function ($series) use ($rangeEnd, $todayImmutable) {
+                        $series->where('recurring', '!=', 'none')
+                            ->whereNotNull('recurring')
+                            ->whereDate('date', '<=', $rangeEnd->toDateString())
+                            ->whereDate('date', '>=', $todayImmutable->subDays(RecurrenceService::HORIZON_DAYS)->toDateString());
+                    });
             })
             ->whereIn('status', ['scheduled', 'in-progress'])
-            ->get()
-            ->filter(fn (Meeting $m) => $m->date->toDateString() === $today
-                || RecurrenceService::occursOn($m, $todayImmutable));
+            ->get();
 
         $count = 0;
 
         foreach ($meetings as $meeting) {
-            // Проверка: конференция начинается сейчас
-            if (\App\Support\MeetingReminderPolicy::isStartingAt((string) $meeting->start_time, $currentTime)) {
-                $count += $this->sendStartingNotification($meeting);
-            }
+            $isRecurring = $meeting->recurring && $meeting->recurring !== 'none';
+            $occurrenceDates = $isRecurring
+                ? RecurrenceService::occurrencesInRange($meeting, $todayImmutable, $rangeEnd)
+                : (($meeting->date->toDateString() >= $today && $meeting->date->toDateString() <= $rangeEnd->toDateString())
+                    ? [$meeting->date->toDateString()]
+                    : []);
 
-            // Напоминания за заданные интервалы (по умолчанию 24 часа и 2 часа).
-            // Сохраняем также индивидуальный интервал встречи из reminder_minutes.
-            $configuredOffsets = collect(explode(',', (string) config('vks.meeting_reminder_minutes', '1440,120')))
-                ->map(fn ($offset) => (int) trim($offset))
-                ->filter(fn ($offset) => $offset > 0)
-                ->all();
-            $offsets = array_values(array_unique(array_merge(
-                $configuredOffsets,
-                [(int) ($meeting->reminder_minutes ?? 15)]
-            )));
+            foreach ($occurrenceDates as $occurrenceDate) {
+                $startAt = Carbon::parse($occurrenceDate . ' ' . $meeting->start_time);
 
-            foreach ($offsets as $offset) {
-                $reminderTime = Carbon::parse($today . ' ' . $meeting->start_time)->subMinutes($offset);
-                if ($reminderTime->format('H:i') === $currentTime) {
-                    $count += $this->sendReminderNotification($meeting, $offset);
+                if ($occurrenceDate === $today
+                    && \\App\\Support\\MeetingReminderPolicy::isStartingAt((string) $meeting->start_time, $currentTime)) {
+                    $count += $this->sendStartingNotification($meeting);
+                }
+
+                $offsets = array_values(array_unique(array_merge(
+                    $configuredOffsets,
+                    [(int) ($meeting->reminder_minutes ?? 15)]
+                )));
+
+                foreach ($offsets as $offset) {
+                    if ($offset <= 0) {
+                        continue;
+                    }
+
+                    if ($startAt->copy()->subMinutes($offset)->format('Y-m-d H:i') === $now->format('Y-m-d H:i')) {
+                        $count += $this->sendReminderNotification($meeting, $offset);
+                    }
                 }
             }
         }
 
         $this->info("Отправлено {$count} уведомлений.");
+        return self::SUCCESS;
     }
 
     private function sendStartingNotification(Meeting $meeting): int
