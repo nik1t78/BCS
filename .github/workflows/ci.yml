@@ -89,6 +89,37 @@ jobs:
       - name: Check local browser agent JavaScript syntax
         run: node --check salutejazz-bot/src/server.js
 
+      - name: Install local agent runtime dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: salutejazz-bot
+
+      - name: Smoke test local agent status, events, workflow and CORS
+        shell: bash
+        env:
+          BOT_HOST: 127.0.0.1
+          BOT_PORT: 4179
+          BOT_TOKEN: ci-local-agent-token-0123456789abcdef
+          SALUTEJAZZ_URL: https://salutejazz.ru/calls
+        run: |
+          node src/server.js > /tmp/salutejazz-agent.log 2>&1 &
+          AGENT_PID=$!
+          trap 'kill "$AGENT_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS -H "x-bcs-agent-token: $BOT_TOKEN" http://127.0.0.1:4179/api/status > /tmp/agent-status.json; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q '"ok":true' /tmp/agent-status.json
+          curl -fsS -H "x-bcs-agent-token: $BOT_TOKEN" http://127.0.0.1:4179/api/events | grep -q '"events"'
+          curl -fsS -H "x-bcs-agent-token: $BOT_TOKEN" http://127.0.0.1:4179/api/workflow | grep -q '"actions"'
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4179/api/status)
+          test "$code" = "401"
+          curl -si -X OPTIONS http://127.0.0.1:4179/api/status \
+            -H "Origin: http://localhost:5173" \
+            -H "Access-Control-Request-Method: GET" \
+            -H "Access-Control-Request-Headers: x-bcs-agent-token" |
+            grep -qi "Access-Control-Allow-Origin: http://localhost:5173"
   backend:
     name: Backend (Laravel)
     runs-on: ubuntu-latest
