@@ -10,6 +10,7 @@ import RoomsManager from "./RoomsManager";
 import ReportsExport from "./ReportsExport";
 import FailedJobsPanel from "./FailedJobsPanel";
 import TvScreenPreview from "./TvScreenPreview";
+import BotControlPanel from "./BotControlPanel";
 import OutlookCalendar, { OutlookView } from "./OutlookCalendar";
 import { buildJoinUrl, extractPswFromAny } from "../utils/vksLink";
 import { formatRuDate, startOfDayLocal, toDateKey } from "../utils/dateKey";
@@ -421,7 +422,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [savingVksLinkId, setSavingVksLinkId] = useState<string | null>(null);
   const [vksLinkView, setVksLinkView] = useState<"missing" | "all">("missing");
   const [activeTab, setActiveTab] = useState<
-    "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "status" | "vks-links"
+    "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "status" | "vks-links" | "bot"
   >(user.role === "admin" ? "vks-links" : "users");
   // Количество переговорных комнат — бейдж на вкладке «Комнаты» (как у
   // «Пользователи» и «Конференции»).
@@ -988,6 +989,13 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     }
   };
 
+  const handleBotLinkSaved = async (meeting: Meeting, link: string): Promise<boolean> => {
+    const saved = await updateMeeting(meeting.id, { link });
+    if (!saved) return false;
+    const refreshed = await getAllMeetingsForAdmin().catch(() => getMeetings());
+    setMeetings(refreshed);
+    return true;
+  };
   const handleDeleteMeeting = async (id: string) => {
     if (confirm("Удалить конференцию?")) {
       const ok = await deleteMeeting(id);
@@ -1163,6 +1171,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                     ).length,
                   },
+                  { id: "bot", label: "Бот ВКС", icon: "fa-robot" },
                 ]
               : []),
             { id: "rooms", label: "Комнаты", icon: "fa-door-open", count: roomsCount },
@@ -2217,6 +2226,10 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       )}
 
       {/* Stats Tab */}
+      {activeTab === "bot" && user.role === "admin" && (
+        <BotControlPanel meetings={meetings} onLinkSaved={handleBotLinkSaved} />
+      )}
+
       {activeTab === "rooms" && (
         <RoomsManager isAdmin={user.role === "admin" || user.role === "moderator"} userDepartment={user.department} />
       )}
