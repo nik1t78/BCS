@@ -294,10 +294,7 @@ async function replay(meeting) {
     if (/копир|ссыл|приглаш|copy|link|invite/.test(label)) {
       await page.waitForTimeout(700);
       lastLink = await findLink(page, baseline);
-      if (lastLink) {
-        logEvent('link_found', 'Получена ссылка SaluteJazz.', { link: lastLink });
-        break;
-      }
+      if (lastLink) break;
     }
   }
   if (!lastLink) lastLink = await findLink(page, baseline);
