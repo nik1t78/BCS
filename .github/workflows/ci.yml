@@ -95,6 +95,7 @@ jobs:
 
       - name: Smoke test local agent status, events, workflow and CORS
         shell: bash
+        working-directory: salutejazz-bot
         env:
           BOT_HOST: 127.0.0.1
           BOT_PORT: 4179
