@@ -96,6 +96,9 @@ function assertServicePage() {
 
 async function openBrowser() {
   if (context && page && !page.isClosed()) return;
+  if (context) await context.close().catch(() => {});
+  context = null;
+  page = null;
   await fs.mkdir(PROFILE_DIR, { recursive: true });
   context = await chromium.launchPersistentContext(PROFILE_DIR, {
     headless: false,
@@ -292,7 +295,7 @@ app.get('/api/status', (req, res) => {
     browserOpen: Boolean(context && page && !page.isClosed()),
     pageUrl: page && !page.isClosed() ? page.url() : null,
     training,
-    recordedActions: actions.length,
+    recordedActions: training ? actions.length : (workflow?.actions?.length || actions.length),
     workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
     lastLink
   });
