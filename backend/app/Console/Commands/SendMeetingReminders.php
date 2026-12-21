@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use App\\Models\\Meeting;
-use App\\Models\\Notification;
-use App\\Services\\RecurrenceService;
-use Illuminate\\Console\\Command;
-use Carbon\\Carbon;
+use App\Models\Meeting;
+use App\Models\Notification;
+use App\Services\RecurrenceService;
+use Illuminate\Console\Command;
+use Carbon\Carbon;
 
 class SendMeetingReminders extends Command
 {
@@ -20,7 +20,7 @@ class SendMeetingReminders extends Command
         $now = Carbon::now();
         $today = $now->toDateString();
         $currentTime = $now->format('H:i');
-        $todayImmutable = \\Carbon\\CarbonImmutable::parse($today);
+        $todayImmutable = \Carbon\CarbonImmutable::parse($today);
 
         // Общие интервалы (по умолчанию 24 часа и 2 часа) плюс индивидуальный
         // reminder_minutes каждой встречи. Положительные значения, без дублей.
@@ -62,7 +62,7 @@ class SendMeetingReminders extends Command
                 $startAt = Carbon::parse($occurrenceDate . ' ' . $meeting->start_time);
 
                 if ($occurrenceDate === $today
-                    && \\App\\Support\\MeetingReminderPolicy::isStartingAt((string) $meeting->start_time, $currentTime)) {
+                    && \App\Support\MeetingReminderPolicy::isStartingAt((string) $meeting->start_time, $currentTime)) {
                     $count += $this->sendStartingNotification($meeting);
                 }
 
