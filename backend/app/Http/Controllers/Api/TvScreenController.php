@@ -90,7 +90,7 @@ class TvScreenController extends Controller
             ->take(10)
             ->values();
 
-        $equipmentAlerts = \\App\\Models\\RoomEquipment::query()
+        $equipmentAlerts = \App\Models\RoomEquipment::query()
             ->where('room_id', $room->id)
             ->whereIn('status', ['broken', 'repair'])
             ->orderBy('name')
