@@ -196,7 +196,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         end_time: String(selectedMeeting.endTime).slice(0, 5),
       });
       const link = String(result.link || "");
-      if (!/^https:\/\/salutejazz\.ru\//i.test(link)) {
+      if (!/^https:\/\/([a-z0-9-]+\.)?salutejazz\.ru\//i.test(link)) {
         throw new Error("Агент вернул ссылку не с домена SaluteJazz. Ссылка не сохранена.");
       }
       setGeneratedLink(link);
