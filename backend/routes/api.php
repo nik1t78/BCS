@@ -345,6 +345,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
         // Дневник работы ВКС-бота + SLA-метрики (пункты 6–7 плана)
         Route::get('/admin/bot-log', [\App\Http\Controllers\Api\BotLogController::class, 'index']);
+        Route::post('/admin/bot-log', [\App\Http\Controllers\Api\BotLogController::class, 'store']);
         Route::get('/admin/bot-log/stats', [\App\Http\Controllers\Api\BotLogController::class, 'stats']);
 
         // Статус системы: uptime/MySQL/Redis/очереди/бот/экраны ТВ + журнал посещаемости ТВ
