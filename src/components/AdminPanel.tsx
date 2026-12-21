@@ -423,7 +423,17 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [savingVksLinkId, setSavingVksLinkId] = useState<string | null>(null);
   const [vksLinkView, setVksLinkView] = useState<"missing" | "all">("missing");
   const [activeTab, setActiveTab] = useState<
-    "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "status" | "vks-links" | "bot" | "vks-center"
+    | "users"
+    | "meetings"
+    | "rooms"
+    | "stats"
+    | "exports"
+    | "trash"
+    | "audit"
+    | "status"
+    | "vks-links"
+    | "bot"
+    | "vks-center"
   >(user.role === "admin" ? "vks-links" : "users");
   // Количество переговорных комнат — бейдж на вкладке «Комнаты» (как у
   // «Пользователи» и «Конференции»).
@@ -2230,7 +2240,10 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       {activeTab === "vks-center" && user.role === "admin" && (
         <VksControlCenter
           meetings={meetings}
-          onOpenLinks={() => { setVksLinkView("missing"); setActiveTab("vks-links"); }}
+          onOpenLinks={() => {
+            setVksLinkView("missing");
+            setActiveTab("vks-links");
+          }}
           onOpenRooms={() => setActiveTab("rooms")}
         />
       )}
