@@ -17,7 +17,8 @@ type RequestItem = {
   requester?: { name?: string };
 };
 
-const dateTime = (meeting: Meeting) => new Date(`${meeting.date}T${String(meeting.startTime || "00:00").slice(0, 5)}:00`);
+const dateTime = (meeting: Meeting) =>
+  new Date(`${meeting.date}T${String(meeting.startTime || "00:00").slice(0, 5)}:00`);
 const active = (meeting: Meeting) => !["cancelled", "completed"].includes(meeting.status);
 
 export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }: Props) {
@@ -35,8 +36,12 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
   }, []);
 
   const upcoming = useMemo(
-    () => now === null ? [] : meetings.filter((meeting) => active(meeting) && dateTime(meeting).getTime() >= now)
-      .sort((a, b) => dateTime(a).getTime() - dateTime(b).getTime()),
+    () =>
+      now === null
+        ? []
+        : meetings
+            .filter((meeting) => active(meeting) && dateTime(meeting).getTime() >= now)
+            .sort((a, b) => dateTime(a).getTime() - dateTime(b).getTime()),
     [meetings, now]
   );
   const missingLinks = upcoming.filter((meeting) => !meeting.link?.trim());
@@ -74,15 +79,35 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
       setLoading(false);
     };
     void load();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [upcoming]);
 
   const openCount = requests.length;
   const cards = [
     { label: "Встреч без ссылки", value: missingLinks.length, tone: "amber", icon: "fa-link", action: onOpenLinks },
-    { label: "Встреч с ожидающими ответами", value: pending.length, tone: "blue", icon: "fa-user-clock", action: undefined },
-    { label: "Нужна техподдержка", value: supportMeetings.length, tone: "purple", icon: "fa-headset", action: undefined },
-    { label: "Заявки по оборудованию", value: openCount, tone: "red", icon: "fa-screwdriver-wrench", action: onOpenRooms },
+    {
+      label: "Встреч с ожидающими ответами",
+      value: pending.length,
+      tone: "blue",
+      icon: "fa-user-clock",
+      action: undefined,
+    },
+    {
+      label: "Нужна техподдержка",
+      value: supportMeetings.length,
+      tone: "purple",
+      icon: "fa-headset",
+      action: undefined,
+    },
+    {
+      label: "Заявки по оборудованию",
+      value: openCount,
+      tone: "red",
+      icon: "fa-screwdriver-wrench",
+      action: onOpenRooms,
+    },
   ];
 
   return (
