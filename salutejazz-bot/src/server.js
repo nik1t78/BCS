@@ -174,7 +174,7 @@ async function findLink(target) {
   for (const candidate of candidates) {
     try {
       const url = new URL(candidate.replace(/[),.;]+$/, ''));
-      if (url.protocol === 'https:' && /(^|\.)salutejazz\.ru$|(^|\.)jazz\.sber\.ru$|(^|\.)sberjazz\.ru$/.test(url.hostname) && !url.pathname.endsWith('/calls')) {
+      if (url.protocol === 'https:' && /(^|\.)salutejazz\.ru$/.test(url.hostname) && !url.pathname.endsWith('/calls')) {
         return url.toString();
       }
     } catch {}
