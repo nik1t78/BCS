@@ -201,20 +201,20 @@ function resolveValue(semantic, meeting) {
   return value === undefined || value === null ? undefined : String(value);
 }
 
-async function findLink(target) {
+async function findLink(target, baseline = { clipboard: '', links: [], bodyUrls: [] }) {
   const candidates = [];
   try {
-    const clipboard = await target.evaluate(() => navigator.clipboard.readText());
-    if (clipboard) candidates.push(clipboard.trim());
+    const clipboard = (await target.evaluate(() => navigator.clipboard.readText())).trim();
+    if (clipboard && clipboard !== baseline.clipboard) candidates.push(clipboard);
   } catch {}
   try {
     const domLinks = await target.locator('a[href^="https://"]').evaluateAll((els) => els.map((el) => el.href));
-    candidates.push(...domLinks);
+    candidates.push(...domLinks.filter((url) => !baseline.links.includes(url)));
   } catch {}
   try {
     const body = await target.locator('body').innerText({ timeout: 3000 });
     const matches = body.match(/https:\/\/[^\s"'<>]+/g) || [];
-    candidates.push(...matches);
+    candidates.push(...matches.filter((url) => !baseline.bodyUrls.includes(url)));
   } catch {}
   for (const candidate of candidates) {
     try {
@@ -256,6 +256,23 @@ async function replay(meeting) {
   for (const key of required) {
     if (!meeting[key]) throw new Error('Не передано обязательное поле встречи: ' + key);
   }
+  const missingSteps = required.filter((key) => !workflow.actions.some((action) => action.kind === 'fill' && action.semantic === key));
+  if (missingSteps.length) {
+    throw new Error('Обучение не распознало поля: ' + missingSteps.join(', ') + '. Повторите обучение и используйте подписанные поля темы, даты и времени.');
+  }
+  const hasCopyStep = workflow.actions.some((action) =>
+    action.kind === 'click' && /копир|ссыл|приглаш|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))
+  );
+  if (!hasCopyStep) {
+    throw new Error('В обучении нет шага копирования ссылки. Повторите обучение и нажмите кнопку «Копировать ссылку» в SaluteJazz.');
+  }
+  const baseline = { clipboard: '', links: [], bodyUrls: [] };
+  try { baseline.clipboard = (await page.evaluate(() => navigator.clipboard.readText())).trim(); } catch {}
+  try { baseline.links = await page.locator('a[href^="https://"]').evaluateAll((els) => els.map((el) => el.href)); } catch {}
+  try {
+    const body = await page.locator('body').innerText({ timeout: 3000 });
+    baseline.bodyUrls = body.match(/https:\/\/[^\s"'<>]+/g) || [];
+  } catch {}
   lastLink = null;
   logEvent('create_started', 'Начато создание ссылки для встречи: ' + String(meeting.title || 'Без названия').slice(0, 120));
   for (let index = 0; index < workflow.actions.length; index++) {
@@ -276,14 +293,14 @@ async function replay(meeting) {
     const label = (action.name + ' ' + action.label + ' ' + action.selector).toLowerCase();
     if (/копир|ссыл|приглаш|copy|link|invite/.test(label)) {
       await page.waitForTimeout(700);
-      lastLink = await findLink(page);
+      lastLink = await findLink(page, baseline);
       if (lastLink) {
         logEvent('link_found', 'Получена ссылка SaluteJazz.', { link: lastLink });
         break;
       }
     }
   }
-  if (!lastLink) lastLink = await findLink(page);
+  if (!lastLink) lastLink = await findLink(page, baseline);
   if (!lastLink) throw new Error('Последовательность выполнена, но ссылка не найдена. Повторите обучение и покажите кнопку копирования ссылки.');
   logEvent('link_found', 'Получена ссылка SaluteJazz.', { link: lastLink });
   return lastLink;
