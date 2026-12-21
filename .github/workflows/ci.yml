@@ -105,11 +105,19 @@ jobs:
           AGENT_PID=$!
           trap 'kill "$AGENT_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS -H "x-bcs-agent-token: $BOT_TOKEN" http://127.0.0.1:4179/api/status > /tmp/agent-status.json; then
+            if ! kill -0 "$AGENT_PID" 2>/dev/null; then
+              cat /tmp/salutejazz-agent.log
+              exit 1
+            fi
+            if curl -fsS -H "x-bcs-agent-token: $BOT_TOKEN" http://127.0.0.1:4179/api/status > /tmp/agent-status.json 2>/dev/null; then
               break
             fi
             sleep 1
           done
+          if [ ! -s /tmp/agent-status.json ]; then
+            cat /tmp/salutejazz-agent.log
+            exit 1
+          fi
           grep -q '"ok":true' /tmp/agent-status.json
           curl -fsS -H "x-bcs-agent-token: $BOT_TOKEN" http://127.0.0.1:4179/api/events | grep -q '"events"'
           curl -fsS -H "x-bcs-agent-token: $BOT_TOKEN" http://127.0.0.1:4179/api/workflow | grep -q '"actions"'
