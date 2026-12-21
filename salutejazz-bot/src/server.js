@@ -27,6 +27,29 @@ if (!START_URL.startsWith('https://salutejazz.ru/')) {
 
 const app = express();
 app.disable('x-powered-by');
+
+// Разрешаем браузерной админ-панели BCS обращаться к локальному агенту.
+// Для домена production добавь его в BOT_ALLOWED_ORIGINS в локальном .env.
+const configuredOrigins = (process.env.BOT_ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((value) => value.trim())
+  .filter(Boolean);
+app.use((req, res, next) => {
+  const origin = req.get('origin');
+  const localOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\\d+)?$/i.test(origin || '');
+  const allowed = !origin || configuredOrigins.includes(origin) || localOrigin;
+  if (origin && allowed) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type, x-bcs-agent-token');
+    if (req.get('access-control-request-private-network') === 'true') {
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+    }
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(allowed ? 204 : 403);
+  next();
+});
 app.use(express.json({ limit: '32kb' }));
 app.use(express.static(path.join(root, 'public'), { index: 'index.html' }));
 
@@ -36,6 +59,19 @@ let training = false;
 let actions = [];
 let workflow = null;
 let lastLink = null;
+const events = [];
+let nextEventId = 1;
+
+function logEvent(type, message, details = {}) {
+  events.push({
+    id: nextEventId++,
+    type,
+    message: String(message).slice(0, 300),
+    timestamp: new Date().toISOString(),
+    details
+  });
+  if (events.length > 150) events.shift();
+}
 
 function safeEqual(a, b) {
   const aa = Buffer.from(String(a || ''));
@@ -59,7 +95,7 @@ function assertServicePage() {
 }
 
 async function openBrowser() {
-  if (context) return;
+  if (context && page && !page.isClosed()) return;
   await fs.mkdir(PROFILE_DIR, { recursive: true });
   context = await chromium.launchPersistentContext(PROFILE_DIR, {
     headless: false,
@@ -75,6 +111,7 @@ async function openBrowser() {
   page = context.pages()[0] || await context.newPage();
   await installRecorder(page);
   await page.goto(START_URL, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+  logEvent('browser', 'Открыт браузер SaluteJazz. Требуется ручной вход пользователя.');
 }
 
 async function installRecorder(target) {
@@ -89,6 +126,11 @@ async function installRecorder(target) {
         placeholder: String(action.placeholder || '').slice(0, 160),
         semantic: String(action.semantic || '').slice(0, 40),
         tag: String(action.tag || '').slice(0, 20)
+      });
+      const label = action.semantic || action.name || action.label || action.kind || 'элемент';
+      logEvent('training_step', 'Записан шаг обучения: ' + String(label).slice(0, 120), {
+        kind: action.kind === 'fill' ? 'fill' : 'click',
+        semantic: String(action.semantic || '').slice(0, 40)
       });
     }
   }).catch(() => {});
@@ -212,38 +254,62 @@ async function replay(meeting) {
     if (!meeting[key]) throw new Error('Не передано обязательное поле встречи: ' + key);
   }
   lastLink = null;
-  for (const action of workflow.actions) {
+  logEvent('create_started', 'Начато создание ссылки для встречи: ' + String(meeting.title || 'Без названия').slice(0, 120));
+  for (let index = 0; index < workflow.actions.length; index++) {
+    const action = workflow.actions[index];
+    const actionLabel = action.semantic || action.name || action.label || action.selector || action.kind;
+    logEvent('create_step', `Шаг ${index + 1}/${workflow.actions.length}: ${action.kind === 'fill' ? 'заполнение поля' : 'нажатие'} — ${String(actionLabel).slice(0, 100)}`);
     if (action.kind === 'fill') {
       const value = resolveValue(action.semantic, meeting);
       if (value === undefined) continue;
       const locator = await locatorFor(page, action);
       await locator.fill(value, { timeout: 10000 });
+      logEvent('create_step_done', 'Поле заполнено: ' + String(action.semantic || action.label || 'значение').slice(0, 100));
       continue;
     }
     const locator = await locatorFor(page, action);
     await locator.click({ timeout: 15000 });
+    logEvent('create_step_done', 'Нажата кнопка: ' + String(action.name || action.label || 'кнопка').slice(0, 100));
     const label = (action.name + ' ' + action.label + ' ' + action.selector).toLowerCase();
     if (/копир|ссыл|приглаш|copy|link|invite/.test(label)) {
       await page.waitForTimeout(700);
       lastLink = await findLink(page);
-      if (lastLink) break;
+      if (lastLink) {
+        logEvent('link_found', 'Получена ссылка SaluteJazz.', { link: lastLink });
+        break;
+      }
     }
   }
   if (!lastLink) lastLink = await findLink(page);
   if (!lastLink) throw new Error('Последовательность выполнена, но ссылка не найдена. Повторите обучение и покажите кнопку копирования ссылки.');
+  logEvent('link_found', 'Получена ссылка SaluteJazz.', { link: lastLink });
   return lastLink;
 }
 
 app.get('/api/status', (req, res) => {
   res.json({
     ok: true,
-    browserOpen: Boolean(context),
+    browserOpen: Boolean(context && page && !page.isClosed()),
     pageUrl: page && !page.isClosed() ? page.url() : null,
     training,
     recordedActions: actions.length,
     workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
     lastLink
   });
+});
+
+app.get('/api/events', (req, res) => {
+  const after = Number(req.query.after || 0);
+  res.json({ ok: true, events: events.filter((event) => event.id > after) });
+});
+
+app.get('/api/workflow', (req, res) => {
+  const safeActions = Array.isArray(workflow?.actions)
+    ? workflow.actions.map(({ kind, semantic, name, label, selector }) => ({
+        kind, semantic, name, label, selector
+      }))
+    : [];
+  res.json({ ok: true, ready: safeActions.length > 0, actions: safeActions });
 });
 
 app.post('/api/browser/open', async (req, res) => {
@@ -260,6 +326,7 @@ app.post('/api/training/start', async (req, res) => {
     assertServicePage();
     actions = [];
     training = true;
+    logEvent('training_started', 'Режим обучения включён. Покажите создание тестовой встречи и копирование ссылки.');
     await page.evaluate(() => {
       localStorage.setItem('bcs-salutejazz-recording', '1');
     });
@@ -279,6 +346,7 @@ app.post('/api/training/stop', async (req, res) => {
     if (actions.length < 2) throw new Error('Записано слишком мало действий. Повторите обучение после входа в аккаунт.');
     workflow = { version: 1, createdAt: new Date().toISOString(), actions };
     await fs.writeFile(WORKFLOW_FILE, JSON.stringify(workflow, null, 2), { mode: 0o600 });
+    logEvent('training_saved', 'Обучение сохранено. Записано шагов: ' + actions.length, { recordedActions: actions.length });
     res.json({ ok: true, recordedActions: actions.length, message: 'Последовательность сохранена. Значения полей и пароли не записывались.' });
   } catch (error) {
     training = false;
@@ -291,6 +359,7 @@ app.post('/api/meeting/create', async (req, res) => {
     const link = await replay(req.body || {});
     res.json({ ok: true, link, message: 'Ссылка SaluteJazz получена.' });
   } catch (error) {
+    logEvent('error', 'Ошибка создания ссылки: ' + String(error.message || error).slice(0, 250));
     res.status(422).json({ ok: false, error: error.message });
   }
 });
@@ -299,6 +368,7 @@ app.post('/api/browser/close', async (req, res) => {
   try {
     training = false;
     if (context) await context.close();
+    logEvent('browser_closed', 'Браузер закрыт. Локальный профиль авторизации сохранён.');
     context = null;
     page = null;
     res.json({ ok: true, message: 'Браузер закрыт. Профиль авторизации сохранён локально.' });
