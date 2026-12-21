@@ -190,6 +190,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
     try {
       const result = await agentCall("/meeting/create", "POST", {
         title: selectedMeeting.title,
+        description: selectedMeeting.description || "",
         date: String(selectedMeeting.date).slice(0, 10),
         start_time: String(selectedMeeting.startTime).slice(0, 5),
         end_time: String(selectedMeeting.endTime).slice(0, 5),
