@@ -18,7 +18,7 @@ class BotLogController extends Controller
      */
     public function index(Request $request)
     {
-        $query = BotLog::query()->latest()->latest('id');
+        $query = BotLog::query()->with(['meeting:id,title'])->latest()->latest('id');
 
         if (filter_var($request->query('today'), FILTER_VALIDATE_BOOLEAN)) {
             $query->whereDate('created_at', now()->toDateString());
