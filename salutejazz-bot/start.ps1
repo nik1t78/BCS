@@ -4,6 +4,10 @@ Set-Location $Root
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   throw 'Node.js 20 LTS or newer is required.'
 }
+$NodeVersion = [version](node -p "process.versions.node")
+if ($NodeVersion -lt [version]'20.0') {
+  throw 'Node.js 20 LTS or newer is required.'
+}
 if (-not (Test-Path '.env')) {
   Copy-Item '.env.example' '.env'
   $bytes = New-Object byte[] 32
