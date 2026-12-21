@@ -312,7 +312,9 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         </div>
 
         {status.pageUrl && (
-          <p className="mt-3 break-all text-xs text-gray-500 dark:text-gray-400">Открытая страница браузера: {status.pageUrl}</p>
+          <p className="mt-3 break-all text-xs text-gray-500 dark:text-gray-400">
+            Открытая страница браузера: {status.pageUrl}
+          </p>
         )}
 
         <div className="mt-4 flex flex-wrap gap-2">
