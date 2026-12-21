@@ -21,15 +21,23 @@ const dateTime = (meeting: Meeting) => new Date(`${meeting.date}T${String(meetin
 const active = (meeting: Meeting) => !["cancelled", "completed"].includes(meeting.status);
 
 export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }: Props) {
+  const [now, setNow] = useState<number | null>(null);
   const [pending, setPending] = useState<{ meeting: Meeting; count: number }[]>([]);
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
 
+  useEffect(() => {
+    const updateNow = () => setNow(Date.now());
+    updateNow();
+    const interval = window.setInterval(updateNow, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
   const upcoming = useMemo(
-    () => meetings.filter((meeting) => active(meeting) && dateTime(meeting).getTime() >= Date.now())
+    () => now === null ? [] : meetings.filter((meeting) => active(meeting) && dateTime(meeting).getTime() >= now)
       .sort((a, b) => dateTime(a).getTime() - dateTime(b).getTime()),
-    [meetings]
+    [meetings, now]
   );
   const missingLinks = upcoming.filter((meeting) => !meeting.link?.trim());
   const supportMeetings = upcoming.filter((meeting) => meeting.requiresSupport);
