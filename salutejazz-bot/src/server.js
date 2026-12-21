@@ -142,12 +142,37 @@ async function installRecorder(target) {
     window.__bcsRecorderInstalled = true;
     const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 160);
     const selectorFor = (el) => {
+      const unique = (selector) => {
+        try { return document.querySelectorAll(selector).length === 1; } catch { return false; }
+      };
       if (el.id) return '#' + CSS.escape(el.id);
       for (const attr of ['data-testid', 'name', 'aria-label', 'placeholder']) {
         const value = el.getAttribute(attr);
-        if (value) return '[' + attr + '="' + CSS.escape(value) + '"]';
+        if (value) {
+          const selector = '[' + attr + '="' + CSS.escape(value) + '"]';
+          if (unique(selector)) return selector;
+        }
       }
-      return el.tagName.toLowerCase();
+      const parts = [];
+      let node = el;
+      while (node && node.nodeType === 1 && node !== document.documentElement) {
+        let part = node.tagName.toLowerCase();
+        if (node.id) {
+          part += '#' + CSS.escape(node.id);
+          parts.unshift(part);
+          break;
+        }
+        const parent = node.parentElement;
+        if (parent) {
+          const sameTag = Array.from(parent.children).filter((child) => child.tagName === node.tagName);
+          if (sameTag.length > 1) part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
+        }
+        parts.unshift(part);
+        const selector = parts.join(' > ');
+        if (unique(selector)) return selector;
+        node = parent;
+      }
+      return parts.join(' > ');
     };
     const semanticFor = (el, label) => {
       const s = clean([label, el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.getAttribute('name')].join(' ')).toLowerCase();
