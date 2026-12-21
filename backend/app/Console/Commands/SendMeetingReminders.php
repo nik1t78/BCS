@@ -50,9 +50,22 @@ class SendMeetingReminders extends Command
                 $count += $this->sendStartingNotification($meeting);
             }
 
-            // Проверка: нужно отправить напоминание
-            if ($meeting->needsReminderAt($currentTime)) {
-                $count += $this->sendReminderNotification($meeting);
+            // Напоминания за заданные интервалы (по умолчанию 24 часа и 2 часа).
+            // Сохраняем также индивидуальный интервал встречи из reminder_minutes.
+            $configuredOffsets = collect(explode(',', (string) config('vks.meeting_reminder_minutes', '1440,120')))
+                ->map(fn ($offset) => (int) trim($offset))
+                ->filter(fn ($offset) => $offset > 0)
+                ->all();
+            $offsets = array_values(array_unique(array_merge(
+                $configuredOffsets,
+                [(int) ($meeting->reminder_minutes ?? 15)]
+            )));
+
+            foreach ($offsets as $offset) {
+                $reminderTime = Carbon::parse($today . ' ' . $meeting->start_time)->subMinutes($offset);
+                if ($reminderTime->format('H:i') === $currentTime) {
+                    $count += $this->sendReminderNotification($meeting, $offset);
+                }
             }
         }
 
@@ -87,16 +100,21 @@ class SendMeetingReminders extends Command
         return $count;
     }
 
-    private function sendReminderNotification(Meeting $meeting): int
+    private function sendReminderNotification(Meeting $meeting, int $offset): int
     {
         $participantIds = $meeting->participants ?? [];
         $participantIds[] = $meeting->organizer_id;
         $count = 0;
+        $interval = $offset >= 60 && $offset % 60 === 0
+            ? intdiv($offset, 60) . ' ч'
+            : $offset . ' мин.';
+        $message = "⏰ Напоминание: через {$interval} — \"{$meeting->title}\"";
 
         foreach (array_unique($participantIds) as $userId) {
             $exists = Notification::where('user_id', $userId)
                 ->where('meeting_id', $meeting->id)
                 ->where('type', 'reminder')
+                ->where('message', $message)
                 ->whereDate('created_at', today())
                 ->exists();
 
@@ -104,7 +122,7 @@ class SendMeetingReminders extends Command
                 Notification::create([
                     'user_id' => $userId,
                     'meeting_id' => $meeting->id,
-                    'message' => "⏰ Напоминание: через {$meeting->reminder_minutes} мин. — \"{$meeting->title}\"",
+                    'message' => $message,
                     'type' => 'reminder',
                     'read' => false,
                 ]);
