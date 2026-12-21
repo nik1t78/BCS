@@ -229,7 +229,10 @@ async function findLink(target, baseline = { clipboard: '', links: [], bodyUrls:
   const candidates = [];
   try {
     const clipboard = (await target.evaluate(() => navigator.clipboard.readText())).trim();
-    if (clipboard && clipboard !== baseline.clipboard) candidates.push(clipboard);
+    if (clipboard && clipboard !== baseline.clipboard) {
+      const copiedUrls = clipboard.match(/https:\/\/[^\s"'<>]+/g) || [clipboard];
+      candidates.push(...copiedUrls);
+    }
   } catch {}
   try {
     const domLinks = await target.locator('a[href^="https://"]').evaluateAll((els) => els.map((el) => el.href));
