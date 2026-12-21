@@ -6,8 +6,13 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
 }
 if (-not (Test-Path '.env')) {
   Copy-Item '.env.example' '.env'
-  $token = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
-  (Get-Content '.env' -Raw).Replace('change-this-to-a-long-random-secret', $token) | Set-Content '.env' -NoNewline
+  $bytes = New-Object byte[] 32
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+  $token = ([BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
+  $envText = (Get-Content '.env' -Raw).Replace('change-this-to-a-long-random-secret', $token)
+  $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText((Join-Path $Root '.env'), $envText, $utf8NoBom)
   Write-Host 'Создан .env с локальным секретом. Не публикуйте его.' -ForegroundColor Green
 }
 if (-not (Test-Path 'node_modules')) {

@@ -258,7 +258,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $files = @('START-BCS-WINDOWS.ps1') + @(Get-ChildItem -Path 'ops/windows' -Filter '*.ps1' -File | ForEach-Object { $_.FullName })
+          $files = @('START-BCS-WINDOWS.ps1', 'salutejazz-bot/start.ps1') + @(Get-ChildItem -Path 'ops/windows' -Filter '*.ps1' -File | ForEach-Object { $_.FullName })
           foreach ($file in $files) {
             $tokens = $null
             $parseErrors = $null
