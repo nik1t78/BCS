@@ -311,6 +311,10 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           </div>
         </div>
 
+        {status.pageUrl && (
+          <p className="mt-3 break-all text-xs text-gray-500 dark:text-gray-400">Открытая страница браузера: {status.pageUrl}</p>
+        )}
+
         <div className="mt-4 flex flex-wrap gap-2">
           <button
             onClick={() => void runAgentAction("/browser/open", "Браузер SaluteJazz открыт. Войди в аккаунт вручную.")}
@@ -471,7 +475,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
                     {item.success ? "Успешно" : "Ошибка"}
                   </span>
                   <span className="text-gray-500">{formatTime(item.created_at)}</span>
-                  <span className="text-gray-500">Встреча №{item.meeting_id ?? "—"}</span>
+                  <span className="text-gray-500">{item.meeting?.title || `Встреча №${item.meeting_id ?? "—"}`}</span>
                   {item.duration_ms ? <span className="text-gray-500">{item.duration_ms} мс</span> : null}
                 </div>
                 {item.link && (
