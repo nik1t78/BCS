@@ -136,6 +136,9 @@ jobs:
       - name: Verify permanent meeting link route
         run: php artisan route:list --name=meetings.permanent-link
 
+      - name: Verify admin bot history routes
+        run: php artisan route:list --path=admin/bot-log
+
       - name: Verify public TV screen routes
         run: php artisan route:list --path=tv
 
