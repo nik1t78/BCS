@@ -181,7 +181,6 @@ async function installRecorder(target) {
       if (/дата/.test(s)) return 'date';
       if (/начал|start.?time/.test(s)) return 'start_time';
       if (/окончан|завершен|конец|end.?time/.test(s)) return 'end_time';
-      if (/участник|приглашенн|participant/.test(s)) return 'participants';
       return '';
     };
     const describe = (el, kind) => {
