@@ -32,7 +32,8 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
     const updateNow = () => setNow(Date.now());
     updateNow();
     const interval = window.setInterval(updateNow, 60_000);
-    return () => window.clearInterval(interval);
+    // prettier-ignore
+  return () => window.clearInterval(interval);
   }, []);
 
   const upcoming = useMemo(
