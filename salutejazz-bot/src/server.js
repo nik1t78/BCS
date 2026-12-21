@@ -36,7 +36,7 @@ const configuredOrigins = (process.env.BOT_ALLOWED_ORIGINS || '')
   .filter(Boolean);
 app.use((req, res, next) => {
   const origin = req.get('origin');
-  const localOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\\d+)?$/i.test(origin || '');
+  const localOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin || '');
   const allowed = !origin || configuredOrigins.includes(origin) || localOrigin;
   if (origin && allowed) {
     res.setHeader('Access-Control-Allow-Origin', origin);
