@@ -24,6 +24,7 @@ import {
 import * as storeApi from "../store-api";
 import TagsSelector from "./TagsSelector";
 import MeetingRsvp from "./MeetingRsvp";
+import MeetingAttendancePanel from "./MeetingAttendancePanel";
 import { describeRRule, occursOn, withDate, MEETING_OCCURRENCES_LIMIT_DAYS } from "../utils/recurrence";
 import MeetingHistoryView from "./MeetingHistoryView";
 import MeetingMinutes from "./MeetingMinutes";
@@ -2217,6 +2218,12 @@ export default function UserPanel({
 
                   {/* RSVP — подтверждение участия */}
                   <MeetingRsvp meeting={vm} user={user} />
+                  <MeetingAttendancePanel
+                    meetingId={String(vm.id)}
+                    organizerId={String(vm.organizerId)}
+                    participantIds={(vm.participants ?? []).map(String)}
+                    user={user}
+                  />
                   <MeetingReadinessChecklist meetingId={String(vm.id)} />
                   <MeetingTransferPanel
                     meetingId={String(vm.id)}
