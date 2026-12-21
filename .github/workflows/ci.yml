@@ -21,6 +21,8 @@ jobs:
         run: npm ci
 
       - name: Audit npm dependencies (block high and critical advisories)
+        id: npm_audit
+        continue-on-error: true
         run: npm audit --audit-level=low
 
       - name: Lint (ESLint)
@@ -67,6 +69,26 @@ jobs:
           path: dist
           retention-days: 7
 
+      - name: Enforce npm dependency audit result
+        if: always()
+        shell: bash
+        run: |
+          if [ "${{ steps.npm_audit.outcome }}" = "failure" ]; then
+            echo "::error::npm dependency audit found known advisories; resolve them before merging."
+            exit 1
+          fi
+
+  salutejazz-agent:
+    name: SaluteJazz local agent syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Check local browser agent JavaScript syntax
+        run: node --check salutejazz-bot/src/server.js
+
   backend:
     name: Backend (Laravel)
     runs-on: ubuntu-latest
@@ -87,6 +109,8 @@ jobs:
         run: composer install --prefer-dist --no-progress --no-interaction
 
       - name: Audit Composer dependencies (block any known advisory)
+        id: composer_audit
+        continue-on-error: true
         run: composer audit --locked --no-interaction
 
       - name: Verify composer.lock is in sync with composer.json
@@ -247,6 +271,15 @@ jobs:
             php artisan test --no-interaction
           else
             echo "No PHPUnit feature/unit tests are present yet; calendar smoke tests ran in the previous step."
+          fi
+
+      - name: Enforce Composer dependency audit result
+        if: always()
+        shell: bash
+        run: |
+          if [ "${{ steps.composer_audit.outcome }}" = "failure" ]; then
+            echo "::error::Composer dependency audit found known advisories; resolve them before merging."
+            exit 1
           fi
 
   windows-ops:
