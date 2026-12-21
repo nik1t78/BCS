@@ -17,7 +17,7 @@ type RequestItem = {
   requester?: { name?: string };
 };
 
-const dateTime = (meeting: Meeting) => new Date(`${meeting.date}T${meeting.startTime || "00:00"}:00`);
+const dateTime = (meeting: Meeting) => new Date(`${meeting.date}T${String(meeting.startTime || "00:00").slice(0, 5)}:00`);
 const active = (meeting: Meeting) => !["cancelled", "completed"].includes(meeting.status);
 
 export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }: Props) {
@@ -72,7 +72,7 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
   const openCount = requests.length;
   const cards = [
     { label: "Встреч без ссылки", value: missingLinks.length, tone: "amber", icon: "fa-link", action: onOpenLinks },
-    { label: "Ожидают подтверждения", value: pending.length, tone: "blue", icon: "fa-user-clock", action: undefined },
+    { label: "Встреч с ожидающими ответами", value: pending.length, tone: "blue", icon: "fa-user-clock", action: undefined },
     { label: "Нужна техподдержка", value: supportMeetings.length, tone: "purple", icon: "fa-headset", action: undefined },
     { label: "Заявки по оборудованию", value: openCount, tone: "red", icon: "fa-screwdriver-wrench", action: onOpenRooms },
   ];
