@@ -30,7 +30,7 @@ jobs:
 
       - name: Diagnose touched frontend Prettier diffs
         run: |
-          for file in src/components/AdminPanel.tsx src/components/Dashboard.tsx src/components/Schedule.tsx src/components/UserPanel.tsx src/components/OutlookCalendar.tsx; do
+          for file in src/components/AdminPanel.tsx src/components/Dashboard.tsx src/components/Schedule.tsx src/components/UserPanel.tsx src/components/OutlookCalendar.tsx src/components/BotControlPanel.tsx; do
             echo "### Prettier diff: $file"
             npx prettier "$file" | diff -u "$file" - || true
           done
