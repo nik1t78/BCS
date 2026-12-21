@@ -254,7 +254,8 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
               SaluteJazz.
             </p>
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Перед подключением запусти агент в отдельном PowerShell: <code>cd D:\server\BCS\salutejazz-bot</code>, затем
+              Перед подключением запусти агент в отдельном PowerShell: <code>cd D:\server\BCS\salutejazz-bot</code>,
+              затем
               <code>powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1</code>.
             </p>
           </div>
