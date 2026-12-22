@@ -134,14 +134,19 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         }
         const freshEvents = incomingEvents.filter((event: AgentEvent) => event.id > persistedCursor.current.eventId);
         if (freshEvents.length) {
-          await apiRequest("/admin/bot-agent-events", {
-            method: "POST",
-            body: JSON.stringify({
-              agent_id: nextEvents.agentId,
-              events: freshEvents.map((event: AgentEvent) => ({ id: event.id, type: event.type, message: event.message, timestamp: event.timestamp })),
-            }),
-          });
-          persistedCursor.current.eventId = Math.max(...freshEvents.map((event: AgentEvent) => event.id));
+          try {
+            await apiRequest("/admin/bot-agent-events", {
+              method: "POST",
+              body: JSON.stringify({
+                agent_id: nextEvents.agentId,
+                events: freshEvents.map((event: AgentEvent) => ({ id: event.id, type: event.type, message: event.message, timestamp: event.timestamp })),
+              }),
+            });
+            persistedCursor.current.eventId = Math.max(...freshEvents.map((event: AgentEvent) => event.id));
+            setAgentHistoryError("");
+          } catch (persistError) {
+            setAgentHistoryError(persistError instanceof Error ? persistError.message : "Не удалось сохранить события в журнал BCS.");
+          }
         }
       }
       setConnected(true);
