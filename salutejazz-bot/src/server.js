@@ -59,6 +59,7 @@ let training = false;
 let actions = [];
 let workflow = null;
 let lastLink = null;
+let lastInvite = null;
 const events = [];
 let nextEventId = 1;
 
@@ -209,13 +210,20 @@ async function installRecorder(target) {
       const action = describe(el, 'click');
       if (action) window.__bcsRecordAction(action);
     }, true);
-    document.addEventListener('change', (event) => {
+    const recordField = (event) => {
       if (!localStorage.getItem('bcs-salutejazz-recording')) return;
       const el = event.target;
-      if (!el || !el.matches || !el.matches('input,textarea,select')) return;
+      if (!el || !el.matches || !el.matches('input,textarea,select,[contenteditable="true"]')) return;
       const action = describe(el, 'fill');
-      if (action) window.__bcsRecordAction(action);
-    }, true);
+      if (!action) return;
+      const key = [action.selector, action.semantic].join('|');
+      if (el.__bcsLastRecordedKey === key) return;
+      el.__bcsLastRecordedKey = key;
+      window.__bcsRecordAction(action);
+    };
+    document.addEventListener('input', recordField, true);
+    document.addEventListener('change', recordField, true);
+    document.addEventListener('focusout', recordField, true);
   });
 }
 
@@ -225,32 +233,40 @@ function resolveValue(semantic, meeting) {
   return value === undefined || value === null ? undefined : String(value);
 }
 
-async function findLink(target, baseline = { clipboard: '', links: [], bodyUrls: [] }) {
-  const candidates = [];
+function parseInviteText(text) {
+  const value = String(text || '').trim();
+  const urls = value.match(/https:\/\/[^\s"'<>]+/g) || [];
+  const url = urls.map((item) => item.replace(/[),.;]+$/, '')).find((item) => {
+    try {
+      const parsed = new URL(item);
+      return parsed.protocol === 'https:' && /(^|\.)salutejazz\.ru$/.test(parsed.hostname);
+    } catch { return false; }
+  }) || '';
+  const codeMatch = value.match(/(?:код\s+(?:видео)?встречи|код\s+встречи|meeting\s+code)\s*[:：]?\s*([A-Za-z0-9-]+)/i);
+  const passwordMatch = value.match(/(?:пароль|password)\s*[:：]?\s*([^\s]+)/i);
+  return { url, meetingCode: codeMatch?.[1] || '', meetingPassword: passwordMatch?.[1] || '', inviteText: value.slice(0, 5000) };
+}
+
+async function findInvite(target, baselineClipboard = '') {
   try {
     const clipboard = (await target.evaluate(() => navigator.clipboard.readText())).trim();
-    if (clipboard && clipboard !== baseline.clipboard) {
-      const copiedUrls = clipboard.match(/https:\/\/[^\s"'<>]+/g) || [clipboard];
-      candidates.push(...copiedUrls);
+    if (clipboard && clipboard !== baselineClipboard) {
+      const invite = parseInviteText(clipboard);
+      if (invite.url) return invite;
     }
   } catch {}
   try {
-    const domLinks = await target.locator('a[href^="https://"]').evaluateAll((els) => els.map((el) => el.href));
-    candidates.push(...domLinks.filter((url) => !baseline.links.includes(url)));
+    const body = await target.locator('body').innerText({ timeout: 3000 });
+    const invite = parseInviteText(body);
+    if (invite.url) return invite;
   } catch {}
   try {
-    const body = await target.locator('body').innerText({ timeout: 3000 });
-    const matches = body.match(/https:\/\/[^\s"'<>]+/g) || [];
-    candidates.push(...matches.filter((url) => !baseline.bodyUrls.includes(url)));
+    const links = await target.locator('a[href^="https://"]').evaluateAll((els) => els.map((el) => el.href));
+    for (const href of links) {
+      const invite = parseInviteText(href);
+      if (invite.url) return invite;
+    }
   } catch {}
-  for (const candidate of candidates) {
-    try {
-      const url = new URL(candidate.replace(/[),.;]+$/, ''));
-      if (url.protocol === 'https:' && /(^|\.)salutejazz\.ru$/.test(url.hostname) && !url.pathname.endsWith('/calls')) {
-        return url.toString();
-      }
-    } catch {}
-  }
   return null;
 }
 
@@ -293,14 +309,10 @@ async function replay(meeting) {
   if (!hasCopyStep) {
     throw new Error('В обучении нет шага копирования ссылки. Повторите обучение и нажмите кнопку «Копировать ссылку» в SaluteJazz.');
   }
-  const baseline = { clipboard: '', links: [], bodyUrls: [] };
-  try { baseline.clipboard = (await page.evaluate(() => navigator.clipboard.readText())).trim(); } catch {}
-  try { baseline.links = await page.locator('a[href^="https://"]').evaluateAll((els) => els.map((el) => el.href)); } catch {}
-  try {
-    const body = await page.locator('body').innerText({ timeout: 3000 });
-    baseline.bodyUrls = body.match(/https:\/\/[^\s"'<>]+/g) || [];
-  } catch {}
+  let baselineClipboard = '';
+  try { baselineClipboard = (await page.evaluate(() => navigator.clipboard.readText())).trim(); } catch {}
   lastLink = null;
+  lastInvite = null;
   logEvent('create_started', 'Начато создание ссылки для встречи: ' + String(meeting.title || 'Без названия').slice(0, 120));
   for (let index = 0; index < workflow.actions.length; index++) {
     const action = workflow.actions[index];
@@ -320,14 +332,16 @@ async function replay(meeting) {
     const label = (action.name + ' ' + action.label + ' ' + action.selector).toLowerCase();
     if (/копир|ссыл|приглаш|copy|link|invite/.test(label)) {
       await page.waitForTimeout(700);
-      lastLink = await findLink(page, baseline);
+      lastInvite = await findInvite(page, baselineClipboard);
+      lastLink = lastInvite?.url || null;
       if (lastLink) break;
     }
   }
-  if (!lastLink) lastLink = await findLink(page, baseline);
-  if (!lastLink) throw new Error('Последовательность выполнена, но ссылка не найдена. Повторите обучение и покажите кнопку копирования ссылки.');
-  logEvent('link_found', 'Получена ссылка SaluteJazz.', { link: lastLink });
-  return lastLink;
+  if (!lastInvite) lastInvite = await findInvite(page, baselineClipboard);
+  lastLink = lastInvite?.url || null;
+  if (!lastLink) throw new Error('Не удалось получить приглашение. Проверьте, что сценарий нажимает «Скопировать приглашение», затем повторите тест.');
+  logEvent('link_found', 'Приглашение SaluteJazz получено.', { hasCode: Boolean(lastInvite.meetingCode), hasPassword: Boolean(lastInvite.meetingPassword) });
+  return lastInvite;
 }
 
 app.get('/api/status', (req, res) => {
@@ -388,7 +402,17 @@ app.post('/api/training/stop', async (req, res) => {
     }
     training = false;
     if (actions.length < 2) throw new Error('Записано слишком мало действий. Повторите обучение после входа в аккаунт.');
-    workflow = { version: 1, createdAt: new Date().toISOString(), actions };
+    const required = ['title', 'date', 'start_time', 'end_time'];
+    const missing = required.filter((key) => !actions.some((action) => action.kind === 'fill' && action.semantic === key));
+    const hasCopy = actions.some((action) => action.kind === 'click' && /копир|приглаш|copy|invite/i.test([action.name, action.label, action.selector].join(' ')));
+    if (missing.length || !hasCopy) {
+      const parts = [];
+      if (missing.length) parts.push('не распознаны поля: ' + missing.join(', '));
+      if (!hasCopy) parts.push('не записано нажатие «Скопировать приглашение»');
+      logEvent('training_invalid', 'Обучение неполное: ' + parts.join('; '), { missing, hasCopy });
+      return res.status(422).json({ ok: false, recordedActions: actions.length, missing, hasCopy, error: 'Обучение записало действия, но сценарий пока непригоден: ' + parts.join('; ') + '. Измените поля темы, даты и времени, затем нажмите «Скопировать приглашение».' });
+    }
+    workflow = { version: 2, createdAt: new Date().toISOString(), actions };
     await fs.writeFile(WORKFLOW_FILE, JSON.stringify(workflow, null, 2), { mode: 0o600 });
     logEvent('training_saved', 'Обучение сохранено. Записано шагов: ' + actions.length, { recordedActions: actions.length });
     res.json({ ok: true, recordedActions: actions.length, message: 'Последовательность сохранена. Значения полей и пароли не записывались.' });
@@ -400,8 +424,8 @@ app.post('/api/training/stop', async (req, res) => {
 
 app.post('/api/meeting/create', async (req, res) => {
   try {
-    const link = await replay(req.body || {});
-    res.json({ ok: true, link, message: 'Ссылка SaluteJazz получена.' });
+    const invite = await replay(req.body || {});
+    res.json({ ok: true, link: invite.url, meetingCode: invite.meetingCode || null, meetingPassword: invite.meetingPassword || null, inviteText: invite.inviteText || null, inviteComplete: Boolean(invite.meetingCode && invite.meetingPassword), message: invite.meetingCode && invite.meetingPassword ? 'Приглашение получено: ссылка, код и пароль.' : 'Ссылка получена, но код или пароль не извлечён из приглашения.' });
   } catch (error) {
     logEvent('error', 'Ошибка создания ссылки: ' + String(error.message || error).slice(0, 250));
     res.status(422).json({ ok: false, error: error.message });

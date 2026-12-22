@@ -61,6 +61,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
   const [history, setHistory] = useState<any[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [generatedLink, setGeneratedLink] = useState("");
+  const [generatedInviteText, setGeneratedInviteText] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -186,6 +187,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
     setError("");
     setMessage("Бот выполняет записанный сценарий SaluteJazz…");
     setGeneratedLink("");
+    setGeneratedInviteText("");
     const started = Date.now();
     try {
       const result = await agentCall("/meeting/create", "POST", {
@@ -200,6 +202,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         throw new Error("Агент вернул ссылку не с домена SaluteJazz. Ссылка не сохранена.");
       }
       setGeneratedLink(link);
+      setGeneratedInviteText(String(result.inviteText || ""));
       const saved = await onLinkSaved(selectedMeeting, link);
       await saveAttempt({
         meeting_id: Number(selectedMeeting.id),
@@ -356,7 +359,8 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         <div className="rounded-xl border bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
           <h4 className="font-bold text-gray-900 dark:text-white">Создание ссылки для встречи BCS</h4>
           <p className="mt-1 text-sm text-gray-500">
-            Выбери встречу без ссылки. Бот подставит тему, дату и время, повторит обучение и вернёт готовую ссылку.
+            Выбери встречу без ссылки. Бот подставит тему, дату и время, нажмёт «Скопировать приглашение» и проверит,
+            что SaluteJazz вернул ссылку, код и пароль.
           </p>
           <select
             value={selectedId}
@@ -396,11 +400,17 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
               >
                 {generatedLink}
               </a>
+              {generatedInviteText && (
+                <div className="mt-3 rounded-md border bg-white p-3 text-sm whitespace-pre-wrap break-words text-gray-800 dark:bg-gray-900 dark:text-gray-100">
+                  <div className="mb-1 font-semibold">Приглашение SaluteJazz</div>
+                  {generatedInviteText}
+                </div>
+              )}
               <button
-                onClick={() => void navigator.clipboard.writeText(generatedLink)}
+                onClick={() => void navigator.clipboard.writeText(generatedInviteText || generatedLink)}
                 className="mt-2 rounded-md border px-3 py-1.5 text-xs"
               >
-                Копировать ссылку
+                {generatedInviteText ? "Копировать приглашение целиком" : "Копировать ссылку"}
               </button>
             </div>
           )}
