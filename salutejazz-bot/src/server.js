@@ -58,6 +58,7 @@ let page = null;
 let training = false;
 let actions = [];
 let workflow = null;
+const recorderInstalledPages = new WeakSet();
 let lastLink = null;
 let lastInvite = null;
 const events = [];
@@ -118,115 +119,165 @@ async function openBrowser() {
   logEvent('browser', 'Открыт браузер SaluteJazz. Требуется ручной вход пользователя.');
 }
 
-async function installRecorder(target) {
-  await target.exposeFunction('__bcsRecordAction', (action) => {
-    if (training && action && typeof action === 'object') {
-      actions.push({
-        kind: action.kind === 'fill' ? 'fill' : 'click',
-        selector: String(action.selector || '').slice(0, 500),
-        role: String(action.role || '').slice(0, 40),
-        name: String(action.name || '').slice(0, 160),
-        label: String(action.label || '').slice(0, 160),
-        placeholder: String(action.placeholder || '').slice(0, 160),
-        semantic: String(action.semantic || '').slice(0, 40),
-        tag: String(action.tag || '').slice(0, 20)
-      });
-      const label = action.semantic || action.name || action.label || action.kind || 'элемент';
-      logEvent('training_step', 'Записан шаг обучения: ' + String(label).slice(0, 120), {
-        kind: action.kind === 'fill' ? 'fill' : 'click',
-        semantic: String(action.semantic || '').slice(0, 40)
-      });
+function recorderInit() {
+  if (window.__bcsRecorderInstalled) return;
+  window.__bcsRecorderInstalled = true;
+  window.__bcsSeenFields = new Set();
+  const clean = (value) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+  const uniqueSelector = (selector) => {
+    try { return document.querySelectorAll(selector).length === 1; } catch { return false; }
+  };
+  const cssEscape = (value) => {
+    try { return CSS.escape(String(value)); } catch { return String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&'); }
+  };
+  const selectorFor = (el) => {
+    if (el.id && uniqueSelector('#' + cssEscape(el.id))) return '#' + cssEscape(el.id);
+    for (const attr of ['data-testid', 'name', 'aria-label', 'placeholder']) {
+      const value = el.getAttribute(attr);
+      if (value) {
+        const selector = '[' + attr + '="' + cssEscape(value) + '"]';
+        if (uniqueSelector(selector)) return selector;
+      }
     }
-  }).catch(() => {});
-  await target.addInitScript(() => {
-    if (window.__bcsRecorderInstalled) return;
-    window.__bcsRecorderInstalled = true;
-    const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-    const selectorFor = (el) => {
-      const unique = (selector) => {
-        try { return document.querySelectorAll(selector).length === 1; } catch { return false; }
-      };
-      if (el.id) return '#' + CSS.escape(el.id);
-      for (const attr of ['data-testid', 'name', 'aria-label', 'placeholder']) {
-        const value = el.getAttribute(attr);
-        if (value) {
-          const selector = '[' + attr + '="' + CSS.escape(value) + '"]';
-          if (unique(selector)) return selector;
-        }
-      }
-      const parts = [];
-      let node = el;
-      while (node && node.nodeType === 1 && node !== document.documentElement) {
-        let part = node.tagName.toLowerCase();
-        if (node.id) {
-          part += '#' + CSS.escape(node.id);
-          parts.unshift(part);
-          break;
-        }
-        const parent = node.parentElement;
-        if (parent) {
-          const sameTag = Array.from(parent.children).filter((child) => child.tagName === node.tagName);
-          if (sameTag.length > 1) part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
-        }
+    const parts = [];
+    let node = el;
+    while (node && node.nodeType === 1 && node !== document.documentElement) {
+      let part = node.tagName.toLowerCase();
+      if (node.id) {
+        part += '#' + cssEscape(node.id);
         parts.unshift(part);
-        const selector = parts.join(' > ');
-        if (unique(selector)) return selector;
-        node = parent;
+        break;
       }
-      return parts.join(' > ');
+      const parent = node.parentElement;
+      if (parent) {
+        const sameTag = Array.from(parent.children).filter((child) => child.tagName === node.tagName);
+        if (sameTag.length > 1) part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
+      }
+      parts.unshift(part);
+      const candidate = parts.join(' > ');
+      if (uniqueSelector(candidate)) return candidate;
+      node = parent;
+    }
+    return parts.join(' > ');
+  };
+  const fieldLabel = (el) => {
+    const labelledBy = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean)
+      .map((id) => document.getElementById(id)?.innerText || '').join(' ');
+    const nativeLabel = el.labels ? Array.from(el.labels).map((item) => item.innerText).join(' ') : '';
+    const wrapper = el.closest('label')?.innerText || '';
+    const described = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
+      .map((id) => document.getElementById(id)?.innerText || '').join(' ');
+    return clean([nativeLabel, wrapper, labelledBy, el.getAttribute('aria-label'),
+      el.getAttribute('placeholder'), el.getAttribute('name'), el.getAttribute('id'), described].join(' '));
+  };
+  const semanticFor = (el, label) => {
+    const text = clean([label, el.getAttribute('type')].join(' ')).toLowerCase();
+    const type = (el.getAttribute('type') || '').toLowerCase();
+    if (/парол|password|одноразов|подтвержден|verification|otp|sms|телефон|e-mail|электронн.*почт/.test(text)) return '';
+    if (/назван|тема|subject|title|имя встречи/.test(text)) return 'title';
+    if (/описан|description/.test(text)) return 'description';
+    if (type === 'date' || /дата|date/.test(text)) return 'date';
+    if (type === 'time') {
+      if (/оконч|заверш|конец|до |end|finish/.test(text)) return 'end_time';
+      if (/начал|с |from|start/.test(text)) return 'start_time';
+      const times = Array.from(document.querySelectorAll('input[type="time"]'));
+      const index = times.indexOf(el);
+      if (index === 0) return 'start_time';
+      if (index === 1) return 'end_time';
+    }
+    if (/время.*начал|начал.*врем|начал|start.?time/.test(text)) return 'start_time';
+    if (/время.*оконч|оконч.*врем|заверш|конец|end.?time/.test(text)) return 'end_time';
+    return '';
+  };
+  const describe = (el, kind) => {
+    if (!el || !el.tagName) return null;
+    const tag = el.tagName.toLowerCase();
+    const type = (el.getAttribute('type') || '').toLowerCase();
+    if (['password', 'email', 'tel', 'hidden', 'file'].includes(type)) return null;
+    if (el.getAttribute('autocomplete') === 'one-time-code') return null;
+    const label = fieldLabel(el);
+    if (kind === 'fill' && /парол|password|одноразов|код подтверж|verification|otp|sms|телефон|e-mail|почт/.test(label.toLowerCase())) return null;
+    const role = el.getAttribute('role') || (tag === 'button' ? 'button' : tag === 'a' ? 'link' : '');
+    const name = clean(el.getAttribute('aria-label') || el.getAttribute('title') ||
+      (['button', 'a'].includes(tag) ? el.innerText : ''));
+    return {
+      kind, selector: selectorFor(el), role, name, label,
+      placeholder: clean(el.getAttribute('placeholder')),
+      semantic: kind === 'fill' ? semanticFor(el, label) : '',
+      tag
     };
-    const semanticFor = (el, label) => {
-      const s = clean([label, el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.getAttribute('name')].join(' ')).toLowerCase();
-      if (/назван|тема|title/.test(s)) return 'title';
-      if (/описан|description/.test(s)) return 'description';
-      if (/дата/.test(s)) return 'date';
-      if (/начал|start.?time/.test(s)) return 'start_time';
-      if (/окончан|завершен|конец|end.?time/.test(s)) return 'end_time';
-      return '';
-    };
-    const describe = (el, kind) => {
-      const tag = el.tagName.toLowerCase();
-      const type = (el.getAttribute('type') || '').toLowerCase();
-      if (['password', 'email', 'tel', 'hidden', 'file'].includes(type)) return null;
-      if (el.closest('form') && /парол|password|код подтверж|одноразов|otp|sms|телефон|e-mail|почт/.test(clean(el.closest('form').innerText).toLowerCase()) && kind === 'fill') return null;
-      const label = el.labels && el.labels.length ? clean(el.labels[0].innerText) : '';
-      const role = el.getAttribute('role') || (tag === 'button' ? 'button' : tag === 'a' ? 'link' : '');
-      const name = clean(el.getAttribute('aria-label') || el.getAttribute('title') || (['button', 'a'].includes(tag) ? el.innerText : ''));
-      return {
-        kind,
-        selector: selectorFor(el),
-        role,
-        name,
-        label,
-        placeholder: clean(el.getAttribute('placeholder')),
-        semantic: semanticFor(el, label),
-        tag
-      };
-    };
-    document.addEventListener('click', (event) => {
-      if (!localStorage.getItem('bcs-salutejazz-recording')) return;
-      const el = event.target && event.target.closest ? event.target.closest('button,a,[role="button"],input[type="submit"]') : null;
-      if (!el) return;
-      const action = describe(el, 'click');
-      if (action) window.__bcsRecordAction(action);
-    }, true);
-    const recordField = (event) => {
-      if (!localStorage.getItem('bcs-salutejazz-recording')) return;
-      const el = event.target;
-      if (!el || !el.matches || !el.matches('input,textarea,select,[contenteditable="true"]')) return;
-      const action = describe(el, 'fill');
-      if (!action) return;
-      const key = [action.selector, action.semantic].join('|');
-      if (el.__bcsLastRecordedKey === key) return;
-      el.__bcsLastRecordedKey = key;
-      window.__bcsRecordAction(action);
-    };
-    document.addEventListener('input', recordField, true);
-    document.addEventListener('change', recordField, true);
-    document.addEventListener('focusout', recordField, true);
-  });
+  };
+  const send = (action) => {
+    if (action && typeof window.__bcsRecordAction === 'function') {
+      try { window.__bcsRecordAction(action); } catch {}
+    }
+  };
+  document.addEventListener('click', (event) => {
+    if (!localStorage.getItem('bcs-salutejazz-recording')) return;
+    const target = event.target;
+    const el = target && target.closest ? target.closest(
+      'button,a,[role="button"],[role="menuitem"],input[type="submit"],[data-testid]'
+    ) : null;
+    if (!el) return;
+    const action = describe(el, 'click');
+    if (action) send(action);
+  }, true);
+  const recordField = (event) => {
+    if (!localStorage.getItem('bcs-salutejazz-recording')) return;
+    const el = event.target;
+    if (!el || !el.matches || !el.matches('input,textarea,select,[contenteditable="true"]')) return;
+    const action = describe(el, 'fill');
+    if (!action) return;
+    const key = [action.selector, action.semantic, action.label].join('|');
+    if (window.__bcsSeenFields.has(key)) return;
+    window.__bcsSeenFields.add(key);
+    send(action);
+  };
+  document.addEventListener('input', recordField, true);
+  document.addEventListener('change', recordField, true);
+  document.addEventListener('focusout', recordField, true);
 }
 
+async function installRecorder(target) {
+  // openBrowser() installs the recorder once; training/start may call this again.
+  // Playwright cannot expose the same binding twice on one Page.
+  if (recorderInstalledPages.has(target)) return;
+  recorderInstalledPages.add(target);
+  try {
+  await target.exposeFunction('__bcsRecordAction', (action) => {
+    if (!training || !action || typeof action !== 'object') return;
+    const normalized = {
+      kind: action.kind === 'fill' ? 'fill' : 'click',
+      selector: String(action.selector || '').slice(0, 500),
+      role: String(action.role || '').slice(0, 40),
+      name: String(action.name || '').slice(0, 160),
+      label: String(action.label || '').slice(0, 180),
+      placeholder: String(action.placeholder || '').slice(0, 160),
+      semantic: String(action.semantic || '').slice(0, 40),
+      tag: String(action.tag || '').slice(0, 20)
+    };
+    // Поля фиксируем один раз, а клики сохраняем каждый раз: в мастере
+    // создания встречи одна и та же кнопка «Далее» может нажиматься несколько раз.
+    const duplicateField = normalized.kind === 'fill' && actions.some((item) =>
+      item.kind === 'fill' && item.selector === normalized.selector &&
+      item.semantic === normalized.semantic
+    );
+    if (duplicateField) return;
+    actions.push(normalized);
+    const label = normalized.semantic || normalized.name || normalized.label || normalized.kind || 'элемент';
+    logEvent('training_step', 'Записан шаг обучения: ' + String(label).slice(0, 120), {
+      kind: normalized.kind, semantic: normalized.semantic, count: actions.length
+    });
+  }).catch(() => {});
+  await target.addInitScript(recorderInit);
+  // addInitScript действует только на последующие загрузки. Подключаем обработчики
+  // также к уже открытому документу, иначе пользовательские действия теряются.
+  await target.evaluate(recorderInit).catch(() => {});
+  } catch (error) {
+    recorderInstalledPages.delete(target);
+    throw error;
+  }
+}
 function resolveValue(semantic, meeting) {
   if (!semantic) return undefined;
   const value = meeting[semantic];
@@ -385,10 +436,13 @@ app.post('/api/training/start', async (req, res) => {
     actions = [];
     training = true;
     logEvent('training_started', 'Режим обучения включён. Покажите создание тестовой встречи и копирование ссылки.');
+    await installRecorder(page);
     await page.evaluate(() => {
       localStorage.setItem('bcs-salutejazz-recording', '1');
+      window.__bcsSeenFields = new Set();
     });
-    res.json({ ok: true, message: 'Обучение начато. Покажите создание встречи и копирование ссылки.' });
+    logEvent('training_ready', 'Запись подключена к текущей странице. Действия будут отображаться в журнале сразу.');
+    res.json({ ok: true, message: 'Обучение начато. Проверьте, что счётчик шагов меняется после каждого действия.' });
   } catch (error) {
     training = false;
     res.status(400).json({ ok: false, error: error.message });
@@ -404,7 +458,7 @@ app.post('/api/training/stop', async (req, res) => {
     if (actions.length < 2) throw new Error('Записано слишком мало действий. Повторите обучение после входа в аккаунт.');
     const required = ['title', 'date', 'start_time', 'end_time'];
     const missing = required.filter((key) => !actions.some((action) => action.kind === 'fill' && action.semantic === key));
-    const hasCopy = actions.some((action) => action.kind === 'click' && /копир|приглаш|copy|invite/i.test([action.name, action.label, action.selector].join(' ')));
+    const hasCopy = actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')));
     if (missing.length || !hasCopy) {
       const parts = [];
       if (missing.length) parts.push('не распознаны поля: ' + missing.join(', '));
