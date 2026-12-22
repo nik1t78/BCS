@@ -58,6 +58,7 @@ let page = null;
 let training = false;
 let actions = [];
 let workflow = null;
+const recorderInstalledPages = new WeakSet();
 let lastLink = null;
 let lastInvite = null;
 const events = [];
@@ -238,6 +239,11 @@ function recorderInit() {
 }
 
 async function installRecorder(target) {
+  // openBrowser() installs the recorder once; training/start may call this again.
+  // Playwright cannot expose the same binding twice on one Page.
+  if (recorderInstalledPages.has(target)) return;
+  recorderInstalledPages.add(target);
+  try {
   await target.exposeFunction('__bcsRecordAction', (action) => {
     if (!training || !action || typeof action !== 'object') return;
     const normalized = {
@@ -267,6 +273,10 @@ async function installRecorder(target) {
   // addInitScript действует только на последующие загрузки. Подключаем обработчики
   // также к уже открытому документу, иначе пользовательские действия теряются.
   await target.evaluate(recorderInit).catch(() => {});
+  } catch (error) {
+    recorderInstalledPages.delete(target);
+    throw error;
+  }
 }
 function resolveValue(semantic, meeting) {
   if (!semantic) return undefined;
