@@ -120,7 +120,7 @@ async function openBrowser() {
 async function installRecorder(target) {
   await target.exposeFunction('__bcsRecordAction', (action) => {
     if (training && action && typeof action === 'object') {
-      actions.push({
+      const normalized = {
         kind: action.kind === 'fill' ? 'fill' : 'click',
         selector: String(action.selector || '').slice(0, 500),
         role: String(action.role || '').slice(0, 40),
@@ -129,7 +129,10 @@ async function installRecorder(target) {
         placeholder: String(action.placeholder || '').slice(0, 160),
         semantic: String(action.semantic || '').slice(0, 40),
         tag: String(action.tag || '').slice(0, 20)
-      });
+      };
+      // Deduplicate input/change/focusout events for the same unchanged descriptor.
+      const previous = actions[actions.length - 1];
+      if (!previous || JSON.stringify(previous) !== JSON.stringify(normalized)) actions.push(normalized);
       const label = action.semantic || action.name || action.label || action.kind || 'элемент';
       logEvent('training_step', 'Записан шаг обучения: ' + String(label).slice(0, 120), {
         kind: action.kind === 'fill' ? 'fill' : 'click',
@@ -176,11 +179,11 @@ async function installRecorder(target) {
     };
     const semanticFor = (el, label) => {
       const s = clean([label, el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.getAttribute('name')].join(' ')).toLowerCase();
-      if (/назван|тема|title/.test(s)) return 'title';
+      if (/назван|тема|title|subject/.test(s)) return 'title';
       if (/описан|description/.test(s)) return 'description';
       if (/дата/.test(s)) return 'date';
-      if (/начал|start.?time/.test(s)) return 'start_time';
-      if (/окончан|завершен|конец|end.?time/.test(s)) return 'end_time';
+      if (/врем.*начал|начал.*врем|начал|start.?time|from/.test(s)) return 'start_time';
+      if (/врем.*оконч|оконч.*врем|окончан|завершен|конец|end.?time|to/.test(s)) return 'end_time';
       return '';
     };
     const describe = (el, kind) => {
@@ -209,13 +212,17 @@ async function installRecorder(target) {
       const action = describe(el, 'click');
       if (action) window.__bcsRecordAction(action);
     }, true);
-    document.addEventListener('change', (event) => {
+    const recordField = (event) => {
       if (!localStorage.getItem('bcs-salutejazz-recording')) return;
       const el = event.target;
-      if (!el || !el.matches || !el.matches('input,textarea,select')) return;
+      if (!el || !el.matches || !el.matches('input:not([type="password"]):not([type="email"]):not([type="tel"]):not([type="hidden"]):not([type="file"]),textarea,select,[contenteditable="true"]')) return;
       const action = describe(el, 'fill');
       if (action) window.__bcsRecordAction(action);
-    }, true);
+    };
+    // Framework controls may dispatch input before change; values are never read.
+    document.addEventListener('input', recordField, true);
+    document.addEventListener('change', recordField, true);
+    document.addEventListener('focusout', recordField, true);
   });
 }
 
@@ -337,7 +344,9 @@ app.get('/api/status', (req, res) => {
     pageUrl: page && !page.isClosed() ? page.url() : null,
     training,
     recordedActions: training ? actions.length : (workflow?.actions?.length || actions.length),
-    workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
+    workflowReady: Boolean(workflow && Array.isArray(workflow.actions)
+      && ['title', 'date', 'start_time', 'end_time'].every((key) => workflow.actions.some((action) => action.kind === 'fill' && action.semantic === key))
+      && workflow.actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')))),
     lastLink
   });
 });
@@ -353,7 +362,10 @@ app.get('/api/workflow', (req, res) => {
         kind, semantic, name, label, selector
       }))
     : [];
-  res.json({ ok: true, ready: safeActions.length > 0, actions: safeActions });
+  const required = ['title', 'date', 'start_time', 'end_time'];
+  const missingFields = required.filter((key) => !safeActions.some((action) => action.kind === 'fill' && action.semantic === key));
+  const hasCopyStep = safeActions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')));
+  res.json({ ok: true, ready: safeActions.length > 0 && missingFields.length === 0 && hasCopyStep, actions: safeActions, missingFields, hasCopyStep });
 });
 
 app.post('/api/browser/open', async (req, res) => {
@@ -388,10 +400,20 @@ app.post('/api/training/stop', async (req, res) => {
     }
     training = false;
     if (actions.length < 2) throw new Error('Записано слишком мало действий. Повторите обучение после входа в аккаунт.');
-    workflow = { version: 1, createdAt: new Date().toISOString(), actions };
+    const required = ['title', 'date', 'start_time', 'end_time'];
+    const missingFields = required.filter((key) => !actions.some((action) => action.kind === 'fill' && action.semantic === key));
+    const hasCopyStep = actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')));
+    if (missingFields.length || !hasCopyStep) {
+      const details = [];
+      if (missingFields.length) details.push('не распознаны поля: ' + missingFields.join(', '));
+      if (!hasCopyStep) details.push('не распознано нажатие кнопки копирования/получения ссылки');
+      logEvent('training_incomplete', 'Обучение не завершено: ' + details.join('; '), { recordedActions: actions.length, missingFields, hasCopyStep });
+      return res.status(422).json({ ok: false, ready: false, recordedActions: actions.length, missingFields, hasCopyStep, message: 'Шаги записаны, но бот пока не готов: ' + details.join('; ') + '. Поля должны иметь понятные подписи; нажмите кнопку копирования ссылки.' });
+    }
+    workflow = { version: 2, createdAt: new Date().toISOString(), actions };
     await fs.writeFile(WORKFLOW_FILE, JSON.stringify(workflow, null, 2), { mode: 0o600 });
-    logEvent('training_saved', 'Обучение сохранено. Записано шагов: ' + actions.length, { recordedActions: actions.length });
-    res.json({ ok: true, recordedActions: actions.length, message: 'Последовательность сохранена. Значения полей и пароли не записывались.' });
+    logEvent('training_saved', 'Обучение сохранено и проверено. Шагов: ' + actions.length, { recordedActions: actions.length });
+    res.json({ ok: true, ready: true, recordedActions: actions.length, message: 'Обучение сохранено и проверено. Значения полей и пароли не записывались.' });
   } catch (error) {
     training = false;
     res.status(400).json({ ok: false, error: error.message });
