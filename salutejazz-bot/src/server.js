@@ -209,13 +209,20 @@ async function installRecorder(target) {
       const action = describe(el, 'click');
       if (action) window.__bcsRecordAction(action);
     }, true);
-    document.addEventListener('change', (event) => {
+    const recordField = (event) => {
       if (!localStorage.getItem('bcs-salutejazz-recording')) return;
       const el = event.target;
-      if (!el || !el.matches || !el.matches('input,textarea,select')) return;
+      if (!el || !el.matches || !el.matches('input,textarea,select,[contenteditable="true"]')) return;
       const action = describe(el, 'fill');
-      if (action) window.__bcsRecordAction(action);
-    }, true);
+      if (!action) return;
+      const key = [action.selector, action.semantic].join('|');
+      if (el.__bcsLastRecordedKey === key) return;
+      el.__bcsLastRecordedKey = key;
+      window.__bcsRecordAction(action);
+    };
+    document.addEventListener('input', recordField, true);
+    document.addEventListener('change', recordField, true);
+    document.addEventListener('focusout', recordField, true);
   });
 }
 
@@ -388,7 +395,17 @@ app.post('/api/training/stop', async (req, res) => {
     }
     training = false;
     if (actions.length < 2) throw new Error('Записано слишком мало действий. Повторите обучение после входа в аккаунт.');
-    workflow = { version: 1, createdAt: new Date().toISOString(), actions };
+    const required = ['title', 'date', 'start_time', 'end_time'];
+    const missing = required.filter((key) => !actions.some((action) => action.kind === 'fill' && action.semantic === key));
+    const hasCopy = actions.some((action) => action.kind === 'click' && /копир|приглаш|copy|invite/i.test([action.name, action.label, action.selector].join(' ')));
+    if (missing.length || !hasCopy) {
+      const parts = [];
+      if (missing.length) parts.push('не распознаны поля: ' + missing.join(', '));
+      if (!hasCopy) parts.push('не записано нажатие «Скопировать приглашение»');
+      logEvent('training_invalid', 'Обучение неполное: ' + parts.join('; '), { missing, hasCopy });
+      return res.status(422).json({ ok: false, recordedActions: actions.length, missing, hasCopy, error: 'Обучение записало действия, но сценарий пока непригоден: ' + parts.join('; ') + '. Измените поля темы, даты и времени, затем нажмите «Скопировать приглашение».' });
+    }
+    workflow = { version: 2, createdAt: new Date().toISOString(), actions };
     await fs.writeFile(WORKFLOW_FILE, JSON.stringify(workflow, null, 2), { mode: 0o600 });
     logEvent('training_saved', 'Обучение сохранено. Записано шагов: ' + actions.length, { recordedActions: actions.length });
     res.json({ ok: true, recordedActions: actions.length, message: 'Последовательность сохранена. Значения полей и пароли не записывались.' });
