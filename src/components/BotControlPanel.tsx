@@ -359,7 +359,8 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         <div className="rounded-xl border bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
           <h4 className="font-bold text-gray-900 dark:text-white">Создание ссылки для встречи BCS</h4>
           <p className="mt-1 text-sm text-gray-500">
-            Выбери встречу без ссылки. Бот подставит тему, дату и время, нажмёт «Скопировать приглашение» и проверит, что SaluteJazz вернул ссылку, код и пароль.
+            Выбери встречу без ссылки. Бот подставит тему, дату и время, нажмёт «Скопировать приглашение» и проверит,
+            что SaluteJazz вернул ссылку, код и пароль.
           </p>
           <select
             value={selectedId}
