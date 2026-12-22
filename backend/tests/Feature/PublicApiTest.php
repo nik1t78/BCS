@@ -16,15 +16,16 @@ class PublicApiTest extends TestCase
 
     public function test_time_endpoint_is_not_cacheable_and_echoes_cache_buster(): void
     {
-        $this->getJson('/api/time?_=12345')
-            ->assertOk()
+        $response = $this->getJson('/api/time?_=12345');
+
+        $response->assertOk()
             ->assertJsonPath('echo', 12345)
-            ->assertHeader('Cache-Control', function (string $value): bool {
-                return str_contains($value, 'no-store')
-                    && str_contains($value, 'no-cache')
-                    && str_contains($value, 'max-age=0');
-            })
             ->assertHeader('Pragma', 'no-cache');
+
+        $cacheControl = (string) $response->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('no-cache', $cacheControl);
+        $this->assertStringContainsString('max-age=0', $cacheControl);
     }
 
     public function test_authenticated_user_directory_rejects_guests(): void
