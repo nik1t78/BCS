@@ -10,6 +10,8 @@ import RoomsManager from "./RoomsManager";
 import ReportsExport from "./ReportsExport";
 import FailedJobsPanel from "./FailedJobsPanel";
 import TvScreenPreview from "./TvScreenPreview";
+import BotControlPanel from "./BotControlPanel";
+import VksControlCenter from "./VksControlCenter";
 import OutlookCalendar, { OutlookView } from "./OutlookCalendar";
 import { buildJoinUrl, extractPswFromAny } from "../utils/vksLink";
 import { formatRuDate, startOfDayLocal, toDateKey } from "../utils/dateKey";
@@ -421,7 +423,17 @@ export default function AdminPanel({ user }: AdminPanelProps) {
   const [savingVksLinkId, setSavingVksLinkId] = useState<string | null>(null);
   const [vksLinkView, setVksLinkView] = useState<"missing" | "all">("missing");
   const [activeTab, setActiveTab] = useState<
-    "users" | "meetings" | "rooms" | "stats" | "exports" | "trash" | "audit" | "status" | "vks-links"
+    | "users"
+    | "meetings"
+    | "rooms"
+    | "stats"
+    | "exports"
+    | "trash"
+    | "audit"
+    | "status"
+    | "vks-links"
+    | "bot"
+    | "vks-center"
   >(user.role === "admin" ? "vks-links" : "users");
   // Количество переговорных комнат — бейдж на вкладке «Комнаты» (как у
   // «Пользователи» и «Конференции»).
@@ -988,6 +1000,13 @@ export default function AdminPanel({ user }: AdminPanelProps) {
     }
   };
 
+  const handleBotLinkSaved = async (meeting: Meeting, link: string): Promise<boolean> => {
+    const saved = await updateMeeting(meeting.id, { link });
+    if (!saved) return false;
+    const refreshed = await getAllMeetingsForAdmin().catch(() => getMeetings());
+    setMeetings(refreshed);
+    return true;
+  };
   const handleDeleteMeeting = async (id: string) => {
     if (confirm("Удалить конференцию?")) {
       const ok = await deleteMeeting(id);
@@ -1148,6 +1167,7 @@ export default function AdminPanel({ user }: AdminPanelProps) {
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-2">
         <div className="flex flex-wrap gap-1">
           {[
+            ...(user.role === "admin" ? [{ id: "vks-center", label: "Центр ВКС", icon: "fa-gauge-high" }] : []),
             { id: "users", label: "Пользователи", icon: "fa-users", count: users.length },
             { id: "meetings", label: "Конференции", icon: "fa-video", count: meetings.length },
             ...(user.role === "admin"
@@ -1163,11 +1183,14 @@ export default function AdminPanel({ user }: AdminPanelProps) {
                         startOfDayLocal(m.date) >= startOfDayLocal(new Date())
                     ).length,
                   },
+                  { id: "bot", label: "Бот ВКС", icon: "fa-robot" },
                 ]
               : []),
             { id: "rooms", label: "Комнаты", icon: "fa-door-open", count: roomsCount },
             { id: "stats", label: "Статистика", icon: "fa-chart-bar" },
-            { id: "exports", label: "Экспорт", icon: "fa-file-export" },
+            ...(user.role === "admin" || user.role === "moderator"
+              ? [{ id: "exports", label: "Экспорт", icon: "fa-file-export" }]
+              : []),
             ...(user.role === "admin" ? [{ id: "trash", label: "Корзина", icon: "fa-trash-restore" }] : []),
             ...(user.role === "admin" ? [{ id: "audit", label: "Аудит", icon: "fa-shield-alt" }] : []),
             ...(user.role === "admin" ? [{ id: "status", label: "Статус системы", icon: "fa-heartbeat" }] : []),
@@ -2216,7 +2239,22 @@ export default function AdminPanel({ user }: AdminPanelProps) {
         </div>
       )}
 
+      {activeTab === "vks-center" && user.role === "admin" && (
+        <VksControlCenter
+          meetings={meetings}
+          onOpenLinks={() => {
+            setVksLinkView("missing");
+            setActiveTab("vks-links");
+          }}
+          onOpenRooms={() => setActiveTab("rooms")}
+        />
+      )}
+
       {/* Stats Tab */}
+      {activeTab === "bot" && user.role === "admin" && (
+        <BotControlPanel meetings={meetings} onLinkSaved={handleBotLinkSaved} />
+      )}
+
       {activeTab === "rooms" && (
         <RoomsManager isAdmin={user.role === "admin" || user.role === "moderator"} userDepartment={user.department} />
       )}

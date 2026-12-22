@@ -1,0 +1,5 @@
+node_modules/
+.env
+.browser-profile/
+workflow.json
+*.log

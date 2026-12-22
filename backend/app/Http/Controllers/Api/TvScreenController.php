@@ -90,11 +90,24 @@ class TvScreenController extends Controller
             ->take(10)
             ->values();
 
+        $equipmentAlerts = \App\Models\RoomEquipment::query()
+            ->where('room_id', $room->id)
+            ->whereIn('status', ['broken', 'repair'])
+            ->orderBy('name')
+            ->get(['name', 'status'])
+            ->map(fn ($item) => [
+                'name' => $item->name,
+                'status' => $item->status,
+                'label' => $item->status === 'broken' ? 'Неисправно' : 'На ремонте',
+            ])
+            ->values();
+
         return response()->json([
             'room' => ['id' => $room->id, 'name' => $room->name, 'capacity' => $room->capacity],
             'server_time' => $now->toIso8601String(),
             'next' => $meetings->first(),
             'upcoming' => $meetings,
+            'equipment_alerts' => $equipmentAlerts,
         ]);
     }
 

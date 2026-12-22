@@ -37,6 +37,9 @@
     "uuid": "^11.0.0",
     "workbox-build": {
       "glob": "^14.0.3"
+    },
+    "exceljs": {
+      "unzipper": "^0.12.5"
     }
   }
 }

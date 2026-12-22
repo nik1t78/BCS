@@ -1,6 +1,10 @@
 # ВКС Расписание — система управления видеоконференциями
 
-> ## ⚠️ АВТОРСКИЕ ПРАВА / ALL RIGHTS RESERVED
+> ## Бот SaluteJazz для администраторов
+
+Инструкция по запуску локального агента, обучению и созданию ссылок из админ-панели: [docs/VKS-BOT-ADMIN-RU.md](docs/VKS-BOT-ADMIN-RU.md).
+
+## ⚠️ АВТОРСКИЕ ПРАВА / ALL RIGHTS RESERVED
 >
 > **© 2026 Автор проекта BCS. Все права защищены.**
 >
@@ -21,7 +25,7 @@
 | -------------- | ---------------------------------------------------------------------------------- |
 | Frontend       | React 19 + TypeScript, Vite 8, Tailwind CSS 4 (PWA; ExcelJS — ленивая загрузка)    |
 | Backend        | PHP 8.4 / Laravel, Sanctum (Bearer-токены + refresh), MySQL 8, Redis (queue/cache) |
-| Видеосвязь     | Ручное добавление HTTPS-ссылок на доступные видеоплатформы; автоматическое создание отключено |
+| Видеосвязь     | Готовые HTTPS-ссылки вручную или через локальный browser-agent SaluteJazz; API/OAuth платформ не используются |
 | Инфраструктура | Docker Compose: nginx, php-fpm, mysql, redis, queue-worker, scheduler                 |
 | Языки проекта  | **TypeScript** (фронт), **PHP** (бэк), YAML/shell (конфиги). Других языков нет. |
 | Качество       | ESLint + Prettier, `tsc --noEmit`, GitHub Actions CI                               |

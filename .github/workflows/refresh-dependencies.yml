@@ -1,0 +1,63 @@
+name: Refresh vulnerable dependencies
+
+on:
+  push:
+    branches: [feature/vks-complete]
+    paths:
+      - .github/workflows/refresh-dependencies.yml
+      - backend/composer.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Refresh npm lockfile without forced major downgrades
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm pkg set 'overrides.exceljs.unzipper=^0.12.5'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --ignore-scripts
+          npm audit --audit-level=low
+
+      - name: Refresh Composer lockfile within declared constraints
+        working-directory: backend
+        run: |
+          composer update --with-all-dependencies --prefer-dist --no-interaction
+          composer validate --no-check-publish --strict
+          composer audit --locked --no-interaction
+
+      - name: Commit refreshed lockfiles
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- package.json package-lock.json backend/composer.json backend/composer.lock; then
+            git add package.json package-lock.json backend/composer.json backend/composer.lock
+            git commit -m "chore(deps): refresh npm and Composer security fixes"
+            git push origin HEAD:${{ github.ref_name }}
+          else
+            echo "Dependency manifests and lockfiles are already current."
+          fi

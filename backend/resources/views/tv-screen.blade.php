@@ -25,6 +25,9 @@
         .empty { color: #64748b; text-align: center; margin-top: 2rem }
         ul.list li { flex-direction: column; align-items: stretch; gap: .5rem }
         ul.list .row { display: flex; justify-content: space-between; gap: 1rem }
+        .equipment-alerts { display: none; margin: 0 0 1.2rem; padding: 1rem 1.2rem; border: 1px solid #92400e; border-radius: 12px; background: #451a03; color: #fde68a }
+        .equipment-alerts strong { display: block; margin-bottom: .35rem }
+        .equipment-alerts p { margin: .2rem 0 }
         .joinbtn { display: block; text-align: center; background: #0ea5e9; color: #fff; text-decoration: none; border-radius: 10px; padding: .55rem 1rem; font-weight: 700; font-size: 1.05rem }
         .joinbtn.live { background: #16a34a }
         /* Полноэкранное приглашение (за 2 минуты до старта) */
@@ -59,6 +62,7 @@
         <div style="display:flex;justify-content:flex-end;margin:-1rem 0 1rem">
             <a class="joinbtn" style="background:#334155;max-width:220px" href="{{ url('/tv/' . $roomId . '/all') }}?token={{ urlencode((string) request()->query('token', '')) }}">Все ВКС этого зала →</a>
         </div>
+        <div class="equipment-alerts" id="equipmentAlerts" role="status" aria-live="polite"></div>
         <ul class="list" id="upcoming"></ul>
         <div class="empty" id="empty" style="display:none">Свободно. Следующая встреча появится здесь автоматически.</div>
     @endisset
@@ -132,6 +136,24 @@
             t.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
     }, 500);
 
+    function renderEquipmentAlerts(items) {
+        var box = document.getElementById('equipmentAlerts');
+        box.replaceChildren();
+        if (!Array.isArray(items) || items.length === 0) {
+            box.style.display = 'none';
+            return;
+        }
+        var heading = document.createElement('strong');
+        heading.textContent = '⚠ Внимание: оборудование зала';
+        box.appendChild(heading);
+        items.forEach(function (item) {
+            var line = document.createElement('p');
+            line.textContent = (item.name || 'Оборудование') + ': ' + (item.label || 'требует проверки');
+            box.appendChild(line);
+        });
+        box.style.display = 'block';
+    }
+
     function renderList(rows) {
         var ul = document.getElementById('upcoming');
         ul.innerHTML = '';
@@ -192,6 +214,7 @@
                 document.getElementById('status').textContent = j.next ? 'Далее: ' + j.next.title + ' в ' + hhmm(j.next.start) : '';
                 nextMeeting = j.next || null;
                 if (nextMeeting && new Date(nextMeeting.start).getTime() > now().getTime()) joined = false;
+                renderEquipmentAlerts(j.equipment_alerts || []);
                 renderList(j.upcoming || []);
             })
             .catch(function (e) { document.getElementById('status').textContent = e.message; });

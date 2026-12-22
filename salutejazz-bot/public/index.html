@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BCS — обучение бота SaluteJazz</title>
+  <style>
+    :root{font-family:Segoe UI,Arial,sans-serif;color:#182230;background:#f3f5f8}
+    body{margin:0;padding:32px}.wrap{max-width:820px;margin:auto}.card{background:#fff;border:1px solid #dfe4eb;border-radius:16px;padding:24px;margin:16px 0;box-shadow:0 6px 24px #1720330b}
+    h1{font-size:26px;margin:0 0 8px}h2{font-size:18px;margin:0 0 14px}.muted{color:#667085}.row{display:flex;gap:10px;flex-wrap:wrap}
+    input{width:min(100%,520px);box-sizing:border-box;padding:12px;border:1px solid #cbd3df;border-radius:9px;font:inherit}
+    button{border:0;border-radius:9px;padding:12px 16px;background:#175cd3;color:white;font:600 14px inherit;cursor:pointer}
+    button.secondary{background:#344054}button.warn{background:#b54708}button:disabled{opacity:.45;cursor:not-allowed}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101828;color:#e6edf7;padding:14px;border-radius:10px;min-height:54px}
+    .step{padding:10px 0;border-bottom:1px solid #eef0f3}.step:last-child{border:0}.status{font-weight:600}
+  </style>
+</head>
+<body><main class="wrap">
+  <h1>Бот SaluteJazz для BCS</h1>
+  <p class="muted">Локальный режим обучения: ты показываешь шаги в браузере, агент сохраняет только действия и признаки полей.</p>
+  <section class="card">
+    <h2>Подключение</h2>
+    <p class="muted">Вставь BOT_TOKEN из файла salutejazz-bot/.env. Пароль SaluteJazz сюда не вводится.</p>
+    <input id="token" type="password" autocomplete="off" placeholder="BOT_TOKEN">
+    <div class="row" style="margin-top:12px"><button id="open">Открыть SaluteJazz</button><button class="secondary" id="status">Обновить статус</button></div>
+  </section>
+  <section class="card">
+    <h2>Обучение</h2>
+    <div class="step">1. Нажми «Открыть SaluteJazz» и самостоятельно войди в аккаунт.</div>
+    <div class="step">2. Вернись сюда и нажми «Начать обучение».</div>
+    <div class="step">3. Покажи создание встречи, заполни поля и нажми копирование ссылки.</div>
+    <div class="step">4. Вернись сюда и нажми «Завершить обучение».</div>
+    <div class="row" style="margin-top:14px"><button id="start" class="secondary">Начать обучение</button><button id="stop" class="warn">Завершить обучение</button></div>
+  </section>
+  <section class="card">
+    <h2>Статус агента</h2>
+    <p id="statusText" class="status">Не проверен</p>
+    <pre id="output">Ожидаю команду.</pre>
+  </section>
+  <p class="muted">Важно: это первый локальный прототип. Он не регистрирует новый аккаунт, не обходит CAPTCHA/Сбер ID и пока не подключён к форме создания встречи BCS. Сначала проверим запись и повторение шагов на тестовой встрече.</p>
+</main>
+<script>
+const tokenInput=document.getElementById('token'), output=document.getElementById('output'), statusText=document.getElementById('statusText');
+const token=()=>tokenInput.value.trim();
+async function call(path,method='POST',body={}){if(!token())throw new Error('Сначала вставь BOT_TOKEN из .env');const r=await fetch('/api'+path,{method,headers:{'content-type':'application/json','x-bcs-agent-token':token()},body:method==='GET'?undefined:JSON.stringify(body)});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Ошибка агента');return d;}
+async function run(path){try{const d=await call(path);output.textContent=JSON.stringify(d,null,2);await refresh();}catch(e){output.textContent=e.message;}}
+async function refresh(){try{const d=await call('/status','GET');statusText.textContent='Браузер: '+(d.browserOpen?'открыт':'не открыт')+' · обучение: '+(d.training?'идёт':'выключено')+' · шагов: '+d.recordedActions+' · сценарий: '+(d.workflowReady?'сохранён':'не сохранён');}catch(e){statusText.textContent=e.message;}}
+document.getElementById('open').onclick=()=>run('/browser/open');
+document.getElementById('start').onclick=()=>run('/training/start');
+document.getElementById('stop').onclick=()=>run('/training/stop');
+document.getElementById('status').onclick=refresh;
+</script></body></html>

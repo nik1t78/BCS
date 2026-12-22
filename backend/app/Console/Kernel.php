@@ -15,6 +15,12 @@ class Kernel extends ConsoleKernel
 
     protected function schedule(Schedule $schedule): void
     {
+        // Напоминание администраторам за 2 дня о встречах без ссылки ВКС.
+        // Команда сама дедуплицирует уведомления в пределах календарного дня.
+        $schedule->command('vks:remind-missing-links')
+                 ->everyMinute()
+                 ->withoutOverlapping();
+
         // Напоминания о предстоящих конференциях каждую минуту
         $schedule->command('meetings:send-reminders')
                  ->everyMinute()

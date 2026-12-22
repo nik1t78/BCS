@@ -18,7 +18,7 @@ class BotLogController extends Controller
      */
     public function index(Request $request)
     {
-        $query = BotLog::query()->latest()->latest('id');
+        $query = BotLog::query()->with(['meeting:id,title'])->latest()->latest('id');
 
         if (filter_var($request->query('today'), FILTER_VALIDATE_BOOLEAN)) {
             $query->whereDate('created_at', now()->toDateString());
@@ -39,6 +39,39 @@ class BotLogController extends Controller
         $perPage = min(max((int) $request->query('per_page', 50), 10), 200);
 
         return $query->paginate($perPage);
+    }
+
+    /**
+     * Сохраняет итог попытки локального браузерного агента.
+     * Публикуются только статус, длительность и полученная ссылка — не данные авторизации.
+     */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'meeting_id' => ['nullable', 'integer', 'exists:meetings,id'],
+            'action' => ['required', 'in:create,check'],
+            'trigger' => ['nullable', 'in:manual,queue,cron'],
+            'success' => ['required', 'boolean'],
+            'link' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\/([a-z0-9-]+\.)?salutejazz\.ru\//i'],
+            'error' => ['nullable', 'string', 'max:4000'],
+            'duration_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
+        ]);
+
+        if ($data['success'] && blank($data['link'])) {
+            return response()->json(['message' => 'Для успешной попытки необходимо передать ссылку.'], 422);
+        }
+
+        $log = BotLog::create([
+            'meeting_id' => $data['meeting_id'] ?? null,
+            'action' => $data['action'],
+            'trigger' => $data['trigger'] ?? 'manual',
+            'success' => $data['success'],
+            'link' => $data['link'] ?? null,
+            'error' => $data['error'] ?? null,
+            'duration_ms' => $data['duration_ms'] ?? 0,
+        ]);
+
+        return response()->json(['data' => $log], 201);
     }
 
     /**
