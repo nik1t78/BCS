@@ -117,7 +117,7 @@ async function openBrowser() {
       if (frame !== newPage.mainFrame()) return;
       let url;
       try { url = new URL(newPage.url()); } catch { return; }
-      if (url.protocol === 'https:' && /(^|\\.)salutejazz\\.ru$/.test(url.hostname)) {
+      if (url.protocol === 'https:' && (url.hostname === 'salutejazz.ru' || url.hostname.endsWith('.salutejazz.ru'))) {
         page = newPage;
         logEvent('navigation', 'Открыта страница SaluteJazz: ' + (url.pathname || '/'));
       }
