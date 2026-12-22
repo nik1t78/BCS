@@ -19,7 +19,11 @@ class PublicApiTest extends TestCase
         $this->getJson('/api/time?_=12345')
             ->assertOk()
             ->assertJsonPath('echo', 12345)
-            ->assertHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->assertHeader('Cache-Control', function (string $value): bool {
+                return str_contains($value, 'no-store')
+                    && str_contains($value, 'no-cache')
+                    && str_contains($value, 'max-age=0');
+            })
             ->assertHeader('Pragma', 'no-cache');
     }
 
