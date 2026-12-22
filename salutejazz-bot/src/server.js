@@ -344,7 +344,9 @@ app.get('/api/status', (req, res) => {
     pageUrl: page && !page.isClosed() ? page.url() : null,
     training,
     recordedActions: training ? actions.length : (workflow?.actions?.length || actions.length),
-    workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
+    workflowReady: Boolean(workflow && Array.isArray(workflow.actions)
+      && ['title', 'date', 'start_time', 'end_time'].every((key) => workflow.actions.some((action) => action.kind === 'fill' && action.semantic === key))
+      && workflow.actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')))),
     lastLink
   });
 });
