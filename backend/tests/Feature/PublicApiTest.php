@@ -32,4 +32,24 @@ class PublicApiTest extends TestCase
     {
         $this->getJson('/api/meta/stamps')->assertUnauthorized();
     }
+
+    public function test_core_vks_and_admin_endpoints_reject_guests(): void
+    {
+        $this->getJson('/api/meetings')->assertUnauthorized();
+        $this->getJson('/api/notifications')->assertUnauthorized();
+        $this->getJson('/api/room-maintenance-requests')->assertUnauthorized();
+        $this->getJson('/api/admin/users')->assertUnauthorized();
+        $this->getJson('/api/admin/bot-log')->assertUnauthorized();
+        $this->getJson('/api/admin/bot-log/stats')->assertUnauthorized();
+    }
+
+    public function test_guest_cannot_submit_salutejazz_bot_history(): void
+    {
+        $this->postJson('/api/admin/bot-log', [
+            'action' => 'create',
+            'trigger' => 'manual',
+            'success' => true,
+            'link' => 'https://salutejazz.ru/calls/test',
+        ])->assertUnauthorized();
+    }
 }
