@@ -110,8 +110,18 @@ async function openBrowser() {
   });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://salutejazz.ru' });
   context.on('page', (newPage) => {
-    page = newPage;
-    installRecorder(newPage).catch(() => {});
+    installRecorder(newPage).catch((error) => {
+      logEvent('recorder_error', 'Не удалось подключить запись действий к новой вкладке: ' + String(error.message || error).slice(0, 180));
+    });
+    newPage.on('framenavigated', (frame) => {
+      if (frame !== newPage.mainFrame()) return;
+      let url;
+      try { url = new URL(newPage.url()); } catch { return; }
+      if (url.protocol === 'https:' && /(^|\\.)salutejazz\\.ru$/.test(url.hostname)) {
+        page = newPage;
+        logEvent('navigation', 'Открыта страница SaluteJazz: ' + (url.pathname || '/'));
+      }
+    });
   });
   page = context.pages()[0] || await context.newPage();
   await installRecorder(page);
@@ -244,7 +254,9 @@ async function installRecorder(target) {
   if (recorderInstalledPages.has(target)) return;
   recorderInstalledPages.add(target);
   try {
-  await target.exposeFunction('__bcsRecordAction', (action) => {
+  const bindingReady = await target.evaluate(() => typeof window.__bcsRecordAction === 'function').catch(() => false);
+  if (!bindingReady) {
+    await target.exposeFunction('__bcsRecordAction', (action) => {
     if (!training || !action || typeof action !== 'object') return;
     const normalized = {
       kind: action.kind === 'fill' ? 'fill' : 'click',
@@ -268,7 +280,8 @@ async function installRecorder(target) {
     logEvent('training_step', 'Записан шаг обучения: ' + String(label).slice(0, 120), {
       kind: normalized.kind, semantic: normalized.semantic, count: actions.length
     });
-  }).catch(() => {});
+    });
+  }
   await target.addInitScript(recorderInit);
   // addInitScript действует только на последующие загрузки. Подключаем обработчики
   // также к уже открытому документу, иначе пользовательские действия теряются.
@@ -408,8 +421,12 @@ app.get('/api/status', (req, res) => {
 });
 
 app.get('/api/events', (req, res) => {
-  const after = Number(req.query.after || 0);
-  res.json({ ok: true, events: events.filter((event) => event.id > after) });
+  const after = Math.max(0, Number(req.query.after || 0));
+  res.json({
+    ok: true,
+    events: events.filter((event) => event.id > after),
+    lastEventId: nextEventId - 1
+  });
 });
 
 app.get('/api/workflow', (req, res) => {
@@ -437,6 +454,8 @@ app.post('/api/training/start', async (req, res) => {
     training = true;
     logEvent('training_started', 'Режим обучения включён. Покажите создание тестовой встречи и копирование ссылки.');
     await installRecorder(page);
+    const recorderReady = await page.evaluate(() => typeof window.__bcsRecordAction === 'function');
+    if (!recorderReady) throw new Error('Обработчик записи не подключён к браузеру. Закройте окно SaluteJazz, перезапустите локальный агент и повторите попытку.');
     await page.evaluate(() => {
       localStorage.setItem('bcs-salutejazz-recording', '1');
       window.__bcsSeenFields = new Set();
@@ -445,6 +464,7 @@ app.post('/api/training/start', async (req, res) => {
     res.json({ ok: true, message: 'Обучение начато. Проверьте, что счётчик шагов меняется после каждого действия.' });
   } catch (error) {
     training = false;
+    logEvent('training_error', 'Не удалось начать обучение: ' + String(error.message || error).slice(0, 220));
     res.status(400).json({ ok: false, error: error.message });
   }
 });
@@ -455,7 +475,10 @@ app.post('/api/training/stop', async (req, res) => {
       await page.evaluate(() => localStorage.removeItem('bcs-salutejazz-recording')).catch(() => {});
     }
     training = false;
-    if (actions.length < 2) throw new Error('Записано слишком мало действий. Повторите обучение после входа в аккаунт.');
+    if (actions.length < 2) {
+      logEvent('training_invalid', 'Обучение не сохранено: записано слишком мало действий.', { recordedActions: actions.length });
+      throw new Error('Записано слишком мало действий. Проверьте журнал: если шаги не появляются, запись не подключена к текущей вкладке SaluteJazz.');
+    }
     const required = ['title', 'date', 'start_time', 'end_time'];
     const missing = required.filter((key) => !actions.some((action) => action.kind === 'fill' && action.semantic === key));
     const hasCopy = actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')));
