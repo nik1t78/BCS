@@ -105,7 +105,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
-        throw new Error(data.error || `Локальный агент ответил HTTP ${response.status}.`);
+        throw new Error(data.error || data.message || `Локальный агент ответил HTTP ${response.status}.`);
       }
       return data;
     },
