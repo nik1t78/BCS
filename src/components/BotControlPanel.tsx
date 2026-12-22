@@ -139,13 +139,20 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
               method: "POST",
               body: JSON.stringify({
                 agent_id: nextEvents.agentId,
-                events: freshEvents.map((event: AgentEvent) => ({ id: event.id, type: event.type, message: event.message, timestamp: event.timestamp })),
+                events: freshEvents.map((event: AgentEvent) => ({
+                  id: event.id,
+                  type: event.type,
+                  message: event.message,
+                  timestamp: event.timestamp,
+                })),
               }),
             });
             persistedCursor.current.eventId = Math.max(...freshEvents.map((event: AgentEvent) => event.id));
             setAgentHistoryError("");
           } catch (persistError) {
-            setAgentHistoryError(persistError instanceof Error ? persistError.message : "Не удалось сохранить события в журнал BCS.");
+            setAgentHistoryError(
+              persistError instanceof Error ? persistError.message : "Не удалось сохранить события в журнал BCS."
+            );
           }
         }
       }
@@ -163,7 +170,9 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
       setAgentHistory(Array.isArray(response?.data) ? response.data : []);
       setAgentHistoryError("");
     } catch (reason) {
-      setAgentHistoryError(reason instanceof Error ? reason.message : "Не удалось загрузить сохранённый журнал действий бота.");
+      setAgentHistoryError(
+        reason instanceof Error ? reason.message : "Не удалось загрузить сохранённый журнал действий бота."
+      );
     }
   }, []);
 
@@ -531,13 +540,18 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
       <div className="rounded-xl border bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-bold text-gray-900 dark:text-white">Сохранённый журнал действий бота</h4>
-          <button onClick={() => void refreshAgentHistory()} className="rounded-md border px-3 py-1.5 text-xs">Обновить журнал</button>
+          <button onClick={() => void refreshAgentHistory()} className="rounded-md border px-3 py-1.5 text-xs">
+            Обновить журнал
+          </button>
         </div>
         {agentHistoryError && <p className="mt-2 text-sm text-red-600">{agentHistoryError}</p>}
         {agentHistory.length ? (
           <ol className="mt-3 max-h-80 space-y-2 overflow-auto">
             {agentHistory.map((event) => (
-              <li key={event.id} className="flex flex-wrap gap-2 border-b border-gray-100 pb-2 text-sm dark:border-gray-700">
+              <li
+                key={event.id}
+                className="flex flex-wrap gap-2 border-b border-gray-100 pb-2 text-sm dark:border-gray-700"
+              >
                 <span className="whitespace-nowrap text-xs text-gray-400">{formatTime(event.occurred_at)}</span>
                 <span className="font-semibold">{event.message}</span>
                 <span className="text-xs text-gray-400">{event.type}</span>
@@ -545,7 +559,9 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
             ))}
           </ol>
         ) : !agentHistoryError ? (
-          <p className="mt-3 text-sm text-gray-500">Сохранённых событий пока нет. Подключи локальный агент — события будут сохраняться в журнал BCS.</p>
+          <p className="mt-3 text-sm text-gray-500">
+            Сохранённых событий пока нет. Подключи локальный агент — события будут сохраняться в журнал BCS.
+          </p>
         ) : null}
       </div>
 
