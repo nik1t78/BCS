@@ -5,6 +5,7 @@ on:
     branches: [feature/vks-complete]
     paths:
       - .github/workflows/refresh-dependencies.yml
+      - backend/composer.json
   workflow_dispatch:
 
 permissions:
