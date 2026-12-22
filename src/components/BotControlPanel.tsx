@@ -142,7 +142,6 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
             }),
           });
           persistedCursor.current.eventId = Math.max(...freshEvents.map((event: AgentEvent) => event.id));
-          void refreshAgentHistory();
         }
       }
       setConnected(true);
