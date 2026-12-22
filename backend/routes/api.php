@@ -344,6 +344,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/admin/load', [\App\Http\Controllers\Api\AnalyticsController::class, 'load']);
 
         // Дневник работы ВКС-бота + SLA-метрики (пункты 6–7 плана)
+        Route::get('/admin/bot-agent-events', [\\App\\Http\\Controllers\\Api\\BotAgentEventController::class, 'index']);
+        Route::post('/admin/bot-agent-events', [\\App\\Http\\Controllers\\Api\\BotAgentEventController::class, 'store']);
         Route::get('/admin/bot-log', [\App\Http\Controllers\Api\BotLogController::class, 'index']);
         Route::post('/admin/bot-log', [\App\Http\Controllers\Api\BotLogController::class, 'store']);
         Route::get('/admin/bot-log/stats', [\App\Http\Controllers\Api\BotLogController::class, 'stats']);
