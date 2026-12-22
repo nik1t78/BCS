@@ -59,6 +59,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [workflowActions, setWorkflowActions] = useState<WorkflowAction[]>([]);
   const [history, setHistory] = useState<any[]>([]);
+  const [historyError, setHistoryError] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [generatedLink, setGeneratedLink] = useState("");
   const [generatedInviteText, setGeneratedInviteText] = useState("");
@@ -135,8 +136,9 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
     try {
       const response = await apiRequest("/admin/bot-log?per_page=15");
       setHistory(Array.isArray(response?.data) ? response.data : []);
-    } catch {
-      // История на сервере необязательна для локального управления агентом.
+      setHistoryError("");
+    } catch (reason) {
+      setHistoryError(reason instanceof Error ? reason.message : "Не удалось загрузить историю бота из BCS.");
     }
   }, []);
 
@@ -292,6 +294,12 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
             />
           </label>
         </div>
+
+        {error && (
+          <p className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+            <b>Проблема связи с ботом:</b> {error}
+          </p>
+        )}
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg bg-white p-3 dark:bg-gray-900">
@@ -483,7 +491,13 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
       </div>
 
       <div className="rounded-xl border bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
-        <h4 className="font-bold text-gray-900 dark:text-white">История созданных ссылок</h4>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-bold text-gray-900 dark:text-white">История созданных ссылок</h4>
+          <button onClick={() => void refreshHistory()} className="rounded-md border px-3 py-1.5 text-xs">
+            Обновить историю
+          </button>
+        </div>
+        {historyError && <p className="mt-2 text-sm text-red-600">Ошибка загрузки истории: {historyError}</p>}
         {history.length ? (
           <div className="mt-3 space-y-3">
             {history.map((item) => (

@@ -13,6 +13,7 @@
     button.secondary{background:#344054}button.warn{background:#b54708}button:disabled{opacity:.45;cursor:not-allowed}
     pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101828;color:#e6edf7;padding:14px;border-radius:10px;min-height:54px}
     .step{padding:10px 0;border-bottom:1px solid #eef0f3}.step:last-child{border:0}.status{font-weight:600}
+    #events{max-height:360px;overflow:auto}.event{padding:9px 0;border-bottom:1px solid #eef0f3;font-size:13px}.event time{display:block;color:#667085;font-size:11px;margin-bottom:3px}.event.error{color:#b42318}.event.success{color:#027a48}
   </style>
 </head>
 <body><main class="wrap">
@@ -35,18 +36,30 @@
   <section class="card">
     <h2>Статус агента</h2>
     <p id="statusText" class="status">Не проверен</p>
+    <p id="pageText" class="muted"></p>
     <pre id="output">Ожидаю команду.</pre>
+  </section>
+  <section class="card">
+    <h2>Что сейчас делает бот</h2>
+    <p class="muted">Журнал обновляется автоматически. Значения полей, пароль и коды подтверждения не показываются.</p>
+    <div id="events"><p class="muted">Пока событий нет.</p></div>
   </section>
   <p class="muted">Важно: это первый локальный прототип. Он не регистрирует новый аккаунт, не обходит CAPTCHA/Сбер ID и пока не подключён к форме создания встречи BCS. Сначала проверим запись и повторение шагов на тестовой встрече.</p>
 </main>
 <script>
 const tokenInput=document.getElementById('token'), output=document.getElementById('output'), statusText=document.getElementById('statusText');
+const pageText=document.getElementById('pageText'), eventsBox=document.getElementById('events');
 const token=()=>tokenInput.value.trim();
+let lastEventId=0;
 async function call(path,method='POST',body={}){if(!token())throw new Error('Сначала вставь BOT_TOKEN из .env');const r=await fetch('/api'+path,{method,headers:{'content-type':'application/json','x-bcs-agent-token':token()},body:method==='GET'?undefined:JSON.stringify(body)});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Ошибка агента');return d;}
-async function run(path){try{const d=await call(path);output.textContent=JSON.stringify(d,null,2);await refresh();}catch(e){output.textContent=e.message;}}
-async function refresh(){try{const d=await call('/status','GET');statusText.textContent='Браузер: '+(d.browserOpen?'открыт':'не открыт')+' · обучение: '+(d.training?'идёт':'выключено')+' · шагов: '+d.recordedActions+' · сценарий: '+(d.workflowReady?'сохранён':'не сохранён');}catch(e){statusText.textContent=e.message;}}
+function showEvents(items){if(!Array.isArray(items)||!items.length)return;const empty=eventsBox.querySelector('.muted');if(empty)empty.remove();for(const event of items){const row=document.createElement('div');row.className='event'+(/error|invalid/i.test(event.type)?' error':/saved|found|ready/i.test(event.type)?' success':'');const time=document.createElement('time');time.textContent=new Date(event.timestamp).toLocaleString('ru-RU');const message=document.createElement('div');message.textContent=event.message;row.append(time,message);eventsBox.prepend(row);lastEventId=Math.max(lastEventId,Number(event.id)||0);}while(eventsBox.children.length>150)eventsBox.lastElementChild.remove();}
+async function run(path){try{const d=await call(path);output.textContent=JSON.stringify(d,null,2);await refresh();}catch(e){output.textContent=e.message;statusText.textContent=e.message;}}
+async function refresh(){try{const [d,log]=await Promise.all([call('/status','GET'),call('/events?after='+lastEventId,'GET')]);statusText.textContent='Связь есть · браузер: '+(d.browserOpen?'открыт':'не открыт')+' · обучение: '+(d.training?'идёт':'выключено')+' · шагов: '+d.recordedActions+' · сценарий: '+(d.workflowReady?'сохранён':'не сохранён');pageText.textContent=d.pageUrl?'Текущая страница: '+d.pageUrl:'';showEvents(log.events);}catch(e){statusText.textContent='Нет связи: '+e.message;}}
 document.getElementById('open').onclick=()=>run('/browser/open');
 document.getElementById('start').onclick=()=>run('/training/start');
 document.getElementById('stop').onclick=()=>run('/training/stop');
 document.getElementById('status').onclick=refresh;
+tokenInput.addEventListener('input',()=>{lastEventId=0;eventsBox.innerHTML='<p class="muted">Ожидаю события…</p>';});
+window.setInterval(()=>{if(token())void refresh();},1500);
+refresh();
 </script></body></html>
