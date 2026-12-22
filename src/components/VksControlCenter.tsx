@@ -21,6 +21,7 @@ const dateTime = (meeting: Meeting) =>
   new Date(`${meeting.date}T${String(meeting.startTime || "00:00").slice(0, 5)}:00`);
 const active = (meeting: Meeting) => !["cancelled", "completed"].includes(meeting.status);
 
+// prettier-ignore
 export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }: Props) {
   const [now, setNow] = useState<number | null>(null);
   const [pending, setPending] = useState<{ meeting: Meeting; count: number }[]>([]);
@@ -32,8 +33,7 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
     const updateNow = () => setNow(Date.now());
     updateNow();
     const interval = window.setInterval(updateNow, 60_000);
-    // prettier-ignore
-  return () => window.clearInterval(interval);
+    return () => window.clearInterval(interval);
   }, []);
 
   const upcoming = useMemo(
