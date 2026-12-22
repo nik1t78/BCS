@@ -28,6 +28,7 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
+  const [expandedCard, setExpandedCard] = useState<"pending" | "support" | null>(null);
 
   useEffect(() => {
     const updateNow = () => setNow(Date.now());
@@ -93,14 +94,14 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
       value: pending.length,
       tone: "blue",
       icon: "fa-user-clock",
-      action: undefined,
+      action: () => setExpandedCard((current) => current === "pending" ? null : "pending"),
     },
     {
       label: "Нужна техподдержка",
       value: supportMeetings.length,
       tone: "purple",
       icon: "fa-headset",
-      action: undefined,
+      action: () => setExpandedCard((current) => current === "support" ? null : "support"),
     },
     {
       label: "Заявки по оборудованию",
@@ -128,8 +129,8 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <button key={card.label} type="button" onClick={card.action} disabled={!card.action}
-            className={`rounded-xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 ${card.tone === "amber" ? "border-amber-200 bg-amber-50 dark:bg-amber-900/10" : card.tone === "blue" ? "border-blue-200 bg-blue-50 dark:bg-blue-900/10" : card.tone === "purple" ? "border-purple-200 bg-purple-50 dark:bg-purple-900/10" : "border-red-200 bg-red-50 dark:bg-red-900/10"} ${card.action ? "cursor-pointer" : "cursor-default"} dark:border-gray-700`}>
+          <button key={card.label} type="button" onClick={card.action} aria-expanded={card.label === "Встреч с ожидающими ответами" ? expandedCard === "pending" : card.label === "Нужна техподдержка" ? expandedCard === "support" : undefined}
+            className={`rounded-xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${card.tone === "amber" ? "border-amber-200 bg-amber-50 dark:bg-amber-900/10" : card.tone === "blue" ? "border-blue-200 bg-blue-50 dark:bg-blue-900/10" : card.tone === "purple" ? "border-purple-200 bg-purple-50 dark:bg-purple-900/10" : "border-red-200 bg-red-50 dark:bg-red-900/10"} cursor-pointer dark:border-gray-700`}>
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600 dark:text-gray-300">{card.label}</span>
               <i className={`fas ${card.icon} text-lg opacity-70`} />
@@ -160,7 +161,7 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
             <span className="text-xs text-gray-500">До 30 ближайших встреч</span>
           </div>
           {loading ? <p className="text-sm text-gray-500">Загрузка подтверждений…</p> : pending.length === 0 ? <p className="text-sm text-gray-500">Нет встреч с ожидающими ответами или данные недоступны.</p> :
-            <ul className="space-y-2">{pending.slice(0, 8).map(({ meeting, count }) => <li key={meeting.id} className="rounded-lg bg-blue-50 p-3 text-sm dark:bg-blue-900/10">
+            <ul className="space-y-2">{pending.slice(0, expandedCard === "pending" ? pending.length : 8).map(({ meeting, count }) => <li key={meeting.id} className="rounded-lg bg-blue-50 p-3 text-sm dark:bg-blue-900/10">
               <p className="font-medium">{meeting.title}</p><p className="text-xs text-gray-500">{meeting.date} · {meeting.startTime} · Не ответили: {count}</p>
             </li>)}</ul>}
         </div>
@@ -168,7 +169,7 @@ export default function VksControlCenter({ meetings, onOpenLinks, onOpenRooms }:
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
           <h3 className="mb-3 font-semibold"><i className="fas fa-headset mr-2 text-purple-500" />Встречи с техническим сопровождением</h3>
           {supportMeetings.length === 0 ? <p className="text-sm text-gray-500">Нет предстоящих встреч с запросом техподдержки.</p> :
-            <ul className="space-y-2">{supportMeetings.slice(0, 8).map((meeting) => <li key={meeting.id} className="rounded-lg bg-purple-50 p-3 text-sm dark:bg-purple-900/10"><p className="font-medium">{meeting.title}</p><p className="text-xs text-gray-500">{meeting.date} · {meeting.startTime} · {meeting.room || "Зал не указан"}</p></li>)}</ul>}
+            <ul className="space-y-2">{supportMeetings.slice(0, expandedCard === "support" ? supportMeetings.length : 8).map((meeting) => <li key={meeting.id} className="rounded-lg bg-purple-50 p-3 text-sm dark:bg-purple-900/10"><p className="font-medium">{meeting.title}</p><p className="text-xs text-gray-500">{meeting.date} · {meeting.startTime} · {meeting.room || "Зал не указан"}</p></li>)}</ul>}
         </div>
 
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
