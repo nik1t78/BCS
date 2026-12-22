@@ -290,9 +290,12 @@ jobs:
         run: php artisan help tv:diagnose --no-interaction
 
       - name: Verify VKS readiness, transfer and waitlist API routes
+        shell: bash
         run: |
-          php artisan route:list --path=meetings/readiness
-          php artisan route:list --path=meetings/transfer
+          set -euo pipefail
+          meeting_routes="$(php artisan route:list --path=meetings)"
+          printf '%s\n' "$meeting_routes" | grep -F 'readiness'
+          printf '%s\n' "$meeting_routes" | grep -F 'transfer'
           php artisan route:list --path=meeting-waitlist
 
       - name: Run queue heartbeat policy regression smoke tests
@@ -311,7 +314,7 @@ jobs:
         shell: bash
         run: |
           if find tests -type f -name '*Test.php' -print -quit | grep -q .; then
-            php artisan test --no-interaction
+            vendor/bin/phpunit --no-coverage
           else
             echo "No PHPUnit feature/unit tests are present yet; calendar smoke tests ran in the previous step."
           fi
