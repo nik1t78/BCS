@@ -1188,7 +1188,9 @@ export default function AdminPanel({ user }: AdminPanelProps) {
               : []),
             { id: "rooms", label: "Комнаты", icon: "fa-door-open", count: roomsCount },
             { id: "stats", label: "Статистика", icon: "fa-chart-bar" },
-            { id: "exports", label: "Экспорт", icon: "fa-file-export" },
+            ...(user.role === "admin" || user.role === "moderator"
+              ? [{ id: "exports", label: "Экспорт", icon: "fa-file-export" }]
+              : []),
             ...(user.role === "admin" ? [{ id: "trash", label: "Корзина", icon: "fa-trash-restore" }] : []),
             ...(user.role === "admin" ? [{ id: "audit", label: "Аудит", icon: "fa-shield-alt" }] : []),
             ...(user.role === "admin" ? [{ id: "status", label: "Статус системы", icon: "fa-heartbeat" }] : []),
