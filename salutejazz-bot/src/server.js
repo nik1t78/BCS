@@ -119,9 +119,7 @@ async function openBrowser() {
 }
 
 function recorderInit() {
-  if (window.__bcsRecorderInstalled) {
-    window.__bcsRecorderInstalled = false;
-  }
+  if (window.__bcsRecorderInstalled) return;
   window.__bcsRecorderInstalled = true;
   window.__bcsSeenFields = new Set();
   const clean = (value) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, 180);
@@ -252,11 +250,13 @@ async function installRecorder(target) {
       semantic: String(action.semantic || '').slice(0, 40),
       tag: String(action.tag || '').slice(0, 20)
     };
-    const duplicate = actions.some((item) =>
-      item.kind === normalized.kind && item.selector === normalized.selector &&
-      item.semantic === normalized.semantic && item.name === normalized.name
+    // Поля фиксируем один раз, а клики сохраняем каждый раз: в мастере
+    // создания встречи одна и та же кнопка «Далее» может нажиматься несколько раз.
+    const duplicateField = normalized.kind === 'fill' && actions.some((item) =>
+      item.kind === 'fill' && item.selector === normalized.selector &&
+      item.semantic === normalized.semantic
     );
-    if (duplicate) return;
+    if (duplicateField) return;
     actions.push(normalized);
     const label = normalized.semantic || normalized.name || normalized.label || normalized.kind || 'элемент';
     logEvent('training_step', 'Записан шаг обучения: ' + String(label).slice(0, 120), {
