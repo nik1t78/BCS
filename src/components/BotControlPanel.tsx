@@ -366,7 +366,11 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           <div className="rounded-lg bg-white p-3 dark:bg-gray-900">
             <div className="text-xs text-gray-500">Авторизация SaluteJazz</div>
             <div className={`mt-1 font-semibold ${status.authenticated ? "text-green-600" : "text-amber-600"}`}>
-              {status.authenticated ? "Экран входа не обнаружен" : status.browserOpen && status.loginRequired ? "Требуется вход" : "Не проверена"}
+              {status.authenticated
+                ? "Экран входа не обнаружен"
+                : status.browserOpen && status.loginRequired
+                  ? "Требуется вход"
+                  : "Не проверена"}
             </div>
           </div>
           <div className="rounded-lg bg-white p-3 dark:bg-gray-900">
