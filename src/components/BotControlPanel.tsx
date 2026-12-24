@@ -318,7 +318,8 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
             </h3>
             <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-300">
               Бот открывает отдельный браузер SaluteJazz, повторяет записанный сценарий и читает адрес, код и пароль
-              непосредственно из окна «Пригласить участников». Пароль аккаунта и коды подтверждения вводятся только вручную.
+              непосредственно из окна «Пригласить участников». Пароль аккаунта и коды подтверждения вводятся только
+              вручную.
             </p>
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
               Перед подключением запусти агент в отдельном PowerShell: <code>cd D:\server\BCS\salutejazz-bot</code>,
