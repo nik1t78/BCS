@@ -9,6 +9,10 @@
  */
 
 return [
+    'salutejazz' => [
+        'url' => env('BOT_INTERNAL_URL', 'http://salutejazz-bot:4179'),
+        'token' => env('BOT_TOKEN', ''),
+    ],
 
     // Общий драйвер уведомлений в мессенджер: max | none
     'messenger' => env('MESSENGER', 'max'),

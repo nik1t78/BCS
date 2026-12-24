@@ -8,16 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
-const HOST = process.env.BOT_HOST || '127.0.0.1';
+const HOST = process.env.BOT_HOST || '0.0.0.0';
 const PORT = Number(process.env.BOT_PORT || 4179);
 const TOKEN = process.env.BOT_TOKEN || '';
 const START_URL = process.env.SALUTEJAZZ_URL || 'https://salutejazz.ru/calls';
-const PROFILE_DIR = path.resolve(root, process.env.BOT_PROFILE_DIR || '.browser-profile');
-const WORKFLOW_FILE = path.resolve(root, process.env.BOT_WORKFLOW_FILE || 'workflow.json');
+const PROFILE_DIR = path.resolve(process.env.BOT_PROFILE_DIR || '/data/profile');
+const WORKFLOW_FILE = path.resolve(process.env.BOT_WORKFLOW_FILE || '/data/workflow.json');
 
-if (!['127.0.0.1', '::1', 'localhost'].includes(HOST)) {
-  throw new Error('Для первого прототипа BOT_HOST должен быть loopback: 127.0.0.1');
-}
 if (TOKEN.length < 24 || TOKEN === 'change-this-to-a-long-random-secret') {
   throw new Error('Укажите BOT_TOKEN длиной не менее 24 символов в salutejazz-bot/.env');
 }
@@ -28,29 +25,7 @@ if (!START_URL.startsWith('https://salutejazz.ru/')) {
 const app = express();
 app.disable('x-powered-by');
 
-// Разрешаем браузерной админ-панели BCS обращаться к локальному агенту.
-// Для домена production добавь его в BOT_ALLOWED_ORIGINS в локальном .env.
-const configuredOrigins = (process.env.BOT_ALLOWED_ORIGINS || '')
-  .split(',')
-  .map((value) => value.trim())
-  .filter(Boolean);
-app.use((req, res, next) => {
-  const origin = req.get('origin');
-  const localOrigin = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(origin || '');
-  const allowed = !origin || configuredOrigins.includes(origin) || localOrigin;
-  if (origin && allowed) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type, x-bcs-agent-token');
-    res.setHeader('Access-Control-Max-Age', '600');
-    if (req.get('access-control-request-private-network') === 'true') {
-      res.setHeader('Access-Control-Allow-Private-Network', 'true');
-    }
-  }
-  if (req.method === 'OPTIONS') return res.sendStatus(allowed ? 204 : 403);
-  next();
-});
+// Доступ к агенту только из внутренней Docker-сети; CORS не используется.
 app.use(express.json({ limit: '32kb' }));
 app.use(express.static(path.join(root, 'public'), { index: 'index.html' }));
 
@@ -115,7 +90,7 @@ async function getAuthenticationState(target = page) {
   const loginRequired = loginFormVisible || loginUrl;
   // Отсутствие формы Keycloak само по себе не доказывает вход:
   // приложение должно реально отрисовать экран списка встреч.
-  const appReady = !loginRequired && /^\/calls\/?$/i.test(current.pathname)
+  const appReady = !loginRequired && /^\/calls(?:\/.*)?$/i.test(current.pathname)
     && await target.evaluate(() => {
       const root = document.querySelector('#root');
       return document.readyState !== 'loading'
@@ -342,7 +317,10 @@ function parseInviteText(text) {
   const url = urls.map((item) => item.replace(/[),.;]+$/, '')).find((item) => {
     try {
       const parsed = new URL(item);
-      return parsed.protocol === 'https:' && /(^|\.)salutejazz\.ru$/.test(parsed.hostname);
+      return parsed.protocol === 'https:' && !parsed.username && !parsed.password
+        && (parsed.hostname === 'salutejazz.ru' || parsed.hostname.endsWith('.salutejazz.ru'))
+        && !/\/realms\/|login-actions/i.test(parsed.pathname)
+        && !/^\/calls?\/?$/i.test(parsed.pathname);
     } catch { return false; }
   }) || '';
   const codeMatch = value.match(/(?:код\s+(?:видео)?встречи|код\s+встречи|meeting\s+code)\s*[:：]?\s*([A-Za-z0-9@._-]+)/i);
@@ -363,7 +341,10 @@ async function readInvitationDialog(target) {
   if (!url) return null;
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' || !/(^|\.)salutejazz\.ru$/.test(parsed.hostname)) return null;
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password
+      || !(parsed.hostname === 'salutejazz.ru' || parsed.hostname.endsWith('.salutejazz.ru'))
+      || /\/realms\/|login-actions/i.test(parsed.pathname)
+      || /^\/calls?\/?$/i.test(parsed.pathname)) return null;
   } catch { return null; }
   return {
     url,
@@ -435,11 +416,7 @@ async function replay(meeting) {
     const actionLabel = action.semantic || action.name || action.label || action.selector || action.kind;
     logEvent('create_step', `Шаг ${index + 1}/${workflow.actions.length}: ${action.kind === 'fill' ? 'заполнение поля' : 'нажатие'} — ${String(actionLabel).slice(0, 100)}`);
     if (action.kind === 'fill') {
-      const value = resolveValue(action.semantic, meeting);
-      if (value === undefined) continue;
-      const locator = await locatorFor(page, action);
-      await locator.fill(value, { timeout: 10000 });
-      logEvent('create_step_done', 'Поле заполнено: ' + String(action.semantic || action.label || 'значение').slice(0, 100));
+      logEvent('create_step_skipped', 'Пропущен старый шаг заполнения: используются готовые реквизиты видеовстречи.');
       continue;
     }
     const locator = await locatorFor(page, action);
@@ -480,7 +457,7 @@ app.get('/api/status', async (req, res) => {
     appReady: Boolean(authState.appReady),
     training,
     recordedActions: training ? actions.length : (workflow?.actions?.length || actions.length),
-    workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
+    workflowReady: Boolean(workflow && Array.isArray(workflow.actions) && workflow.actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')))),
     lastLink
   });
 });
@@ -501,7 +478,7 @@ app.get('/api/workflow', (req, res) => {
         kind, semantic, name, label, selector
       }))
     : [];
-  res.json({ ok: true, ready: safeActions.length > 0, actions: safeActions });
+  res.json({ ok: true, ready: safeActions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))), actions: safeActions });
 });
 
 app.post('/api/browser/open', async (req, res) => {
@@ -541,30 +518,18 @@ app.post('/api/training/stop', async (req, res) => {
       await page.evaluate(() => localStorage.removeItem('bcs-salutejazz-recording')).catch(() => {});
     }
     training = false;
-    if (actions.length < 2) {
-      logEvent('training_invalid', 'Обучение не сохранено: записано слишком мало действий.', { recordedActions: actions.length });
-      throw new Error('Записано слишком мало действий. Проверьте журнал: если шаги не появляются, запись не подключена к текущей вкладке SaluteJazz.');
+    if (actions.length < 1) {
+      logEvent('training_invalid', 'Обучение не сохранено: не записано ни одного действия.', { recordedActions: actions.length });
+      throw new Error('Не записано ни одного действия. Нажмите «Скопировать приложение» во время обучения.');
     }
     const hasCopy = actions.some((action) => action.kind === 'click'
-      && (/копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))
-        || /copyinvite/i.test(action.selector)));
-    const hasCreate = actions.some((action) => action.kind === 'click'
-      && /создат|начать|нов.*встреч|create|start.*meeting/i.test([action.name, action.label, action.selector].join(' ')));
-    if (!hasCopy || actions.filter((action) => action.kind === 'click').length < 2) {
-      const parts = [];
-      if (!hasCreate) parts.push('не записано создание/открытие встречи');
-      if (!hasCopy) parts.push('не записано нажатие «Скопировать приглашение»');
-      logEvent('training_invalid', 'Обучение неполное: ' + parts.join('; '), { hasCreate, hasCopy });
-      return res.status(422).json({
-        ok: false,
-        recordedActions: actions.length,
-        hasCreate,
-        hasCopy,
-        error: 'Сценарий не сохранён: ' + parts.join('; ')
-          + '. Покажите боту полный путь от списка встреч до окна «Пригласить участников». Поля даты/времени в окне приглашения не требуются.'
-      });
+      && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')));
+    if (!hasCopy) {
+      logEvent('training_invalid', 'Обучение не сохранено: не записана кнопка копирования.', { recordedActions: actions.length });
+      return res.status(422).json({ ok: false, recordedActions: actions.length, hasCopy: false,
+        error: 'Не записано нажатие «Скопировать приложение/приглашение». Нажмите эту кнопку в SaluteJazz во время обучения.' });
     }
-    workflow = { version: 2, createdAt: new Date().toISOString(), actions };
+    workflow = { version: 3, mode: 'copy_meeting_details', createdAt: new Date().toISOString(), actions };
     await fs.writeFile(WORKFLOW_FILE, JSON.stringify(workflow, null, 2), { mode: 0o600 });
     logEvent('training_saved', 'Обучение сохранено. Записано шагов: ' + actions.length, { recordedActions: actions.length });
     res.json({ ok: true, recordedActions: actions.length, message: 'Последовательность сохранена. Значения полей и пароли не записывались.' });
@@ -616,8 +581,8 @@ app.listen(PORT, HOST, async () => {
       workflow = JSON.parse(raw);
     } catch {}
     console.log('BCS SaluteJazz Agent: http://' + HOST + ':' + PORT);
-    console.log('Откройте локальную панель, введите BOT_TOKEN из .env и нажмите «Открыть SaluteJazz».');
-    console.log('Браузер не запускается автоматически; пароль и коды подтверждения не считываются.');
+    console.log('BCS Laravel proxy управляет агентом; noVNC доступен только через SSH-туннель.');
+    console.log('Браузер работает в виртуальном дисплее; вход и MFA выполняются вручную.');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

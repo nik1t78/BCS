@@ -79,7 +79,7 @@ jobs:
           fi
 
   salutejazz-agent:
-    name: SaluteJazz local agent syntax
+    name: SaluteJazz server agent syntax
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -93,7 +93,7 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
         working-directory: salutejazz-bot
 
-      - name: Smoke test local agent status, events, workflow and CORS
+      - name: Smoke test internal agent status, events, workflow and origin isolation
         shell: bash
         working-directory: salutejazz-bot
         env:
@@ -124,11 +124,12 @@ jobs:
           curl -fsS -H "x-bcs-agent-token: $BOT_TOKEN" http://127.0.0.1:4179/api/workflow | grep -q '"actions"'
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4179/api/status)
           test "$code" = "401"
-          curl -si -X OPTIONS http://127.0.0.1:4179/api/status \
+          curl -fsS http://127.0.0.1:4179/healthz | grep -q '"ok":true'
+          preflight_code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS http://127.0.0.1:4179/api/status \
             -H "Origin: http://localhost:5173" \
             -H "Access-Control-Request-Method: GET" \
-            -H "Access-Control-Request-Headers: x-bcs-agent-token" |
-            grep -qi "Access-Control-Allow-Origin: http://localhost:5173"
+            -H "Access-Control-Request-Headers: x-bcs-agent-token")
+          test "$preflight_code" = "401"
   backend:
     name: Backend (Laravel)
     runs-on: ubuntu-latest
@@ -176,8 +177,10 @@ jobs:
       - name: Verify permanent meeting link route
         run: php artisan route:list --name=meetings.permanent-link
 
-      - name: Verify admin bot history routes
-        run: php artisan route:list --path=admin/bot-log
+      - name: Verify admin bot proxy and history routes
+        run: |
+          php artisan route:list --path=admin/bot-agent
+          php artisan route:list --path=admin/bot-log
 
       - name: Verify public TV screen routes
         run: php artisan route:list --path=tv
@@ -380,6 +383,7 @@ jobs:
           DB_ROOT_PASSWORD: ci-test-root-password
           APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
           REDIS_PASSWORD: ci-test-redis-password
+          BOT_TOKEN: ci-server-agent-token-0123456789abcdef0123456789abcdef
         run: docker compose config --quiet
 
   runtime:
