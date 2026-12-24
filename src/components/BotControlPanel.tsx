@@ -91,7 +91,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         method,
         ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}),
       });
-      if (!data || data.ok === false) throw new Error(data?.error || "Серверный агент не выполнил запрос.");
+    if (!data || data.ok === false) throw new Error(data?.error || "Серверный агент не выполнил запрос.");
       return data;
     },
     []
