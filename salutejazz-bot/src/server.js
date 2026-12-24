@@ -90,7 +90,7 @@ async function getAuthenticationState(target = page) {
   const loginRequired = loginFormVisible || loginUrl;
   // Отсутствие формы Keycloak само по себе не доказывает вход:
   // приложение должно реально отрисовать экран списка встреч.
-  const appReady = !loginRequired && /^\/calls\/?$/i.test(current.pathname)
+  const appReady = !loginRequired && /^\/calls(?:\/.*)?$/i.test(current.pathname)
     && await target.evaluate(() => {
       const root = document.querySelector('#root');
       return document.readyState !== 'loading'
@@ -319,8 +319,8 @@ function parseInviteText(text) {
       const parsed = new URL(item);
       return parsed.protocol === 'https:' && !parsed.username && !parsed.password
         && (parsed.hostname === 'salutejazz.ru' || parsed.hostname.endsWith('.salutejazz.ru'))
-        && !/\\/realms\\/|login-actions/i.test(parsed.pathname)
-        && !/^\\/calls?\\/?$/i.test(parsed.pathname);
+        && !/\/realms\/|login-actions/i.test(parsed.pathname)
+        && !/^\/calls?\/?$/i.test(parsed.pathname);
     } catch { return false; }
   }) || '';
   const codeMatch = value.match(/(?:код\s+(?:видео)?встречи|код\s+встречи|meeting\s+code)\s*[:：]?\s*([A-Za-z0-9@._-]+)/i);
