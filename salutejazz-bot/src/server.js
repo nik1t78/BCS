@@ -92,7 +92,7 @@ app.use('/api', (req, res, next) => {
 function assertServicePage() {
   if (!page || page.isClosed()) throw new Error('Браузер не открыт. Нажмите «Открыть SaluteJazz».');
   const current = new URL(page.url());
-  if (current.protocol !== 'https:' || !/(^|\\.)salutejazz\\.ru$/.test(current.hostname)) {
+  if (current.protocol !== 'https:' || !/(^|\.)salutejazz\.ru$/.test(current.hostname)) {
     throw new Error('Текущая страница не относится к salutejazz.ru. Откройте сервис и авторизуйтесь.');
   }
 }
@@ -101,11 +101,11 @@ async function getAuthenticationState(target = page) {
   if (!target || target.isClosed()) return { authenticated: false, loginRequired: true };
   let current;
   try { current = new URL(target.url()); } catch { return { authenticated: false, loginRequired: true }; }
-  if (current.protocol !== 'https:' || !/(^|\\.)salutejazz\\.ru$/.test(current.hostname)) {
+  if (current.protocol !== 'https:' || !/(^|\.)salutejazz\.ru$/.test(current.hostname)) {
     return { authenticated: false, loginRequired: true };
   }
   const loginFormVisible = await target.locator('form#kc-form-login').isVisible().catch(() => false);
-  const loginUrl = /\\/realms\\/s2b\\/login-actions\\//i.test(current.pathname);
+  const loginUrl = /\/realms\/s2b\/login-actions\//i.test(current.pathname);
   const loginRequired = loginFormVisible || loginUrl;
   return { authenticated: !loginRequired, loginRequired };
 }
