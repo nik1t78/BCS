@@ -6,6 +6,7 @@ type AgentStatus = {
   browserOpen: boolean;
   authenticated: boolean;
   loginRequired: boolean;
+  appReady: boolean;
   pageUrl: string | null;
   training: boolean;
   recordedActions: number;
@@ -40,6 +41,7 @@ const emptyStatus: AgentStatus = {
   browserOpen: false,
   authenticated: false,
   loginRequired: true,
+  appReady: false,
   pageUrl: null,
   training: false,
   recordedActions: 0,
@@ -367,10 +369,12 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
             <div className="text-xs text-gray-500">Авторизация SaluteJazz</div>
             <div className={`mt-1 font-semibold ${status.authenticated ? "text-green-600" : "text-amber-600"}`}>
               {status.authenticated
-                ? "Экран входа не обнаружен"
+                ? "Приложение загружено"
                 : status.browserOpen && status.loginRequired
                   ? "Требуется вход"
-                  : "Не проверена"}
+                  : status.browserOpen
+                    ? "Ожидание приложения"
+                    : "Не проверена"}
             </div>
           </div>
           <div className="rounded-lg bg-white p-3 dark:bg-gray-900">
