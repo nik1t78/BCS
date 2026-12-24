@@ -35,8 +35,6 @@ interface BotControlPanelProps {
   onLinkSaved: (meeting: Meeting, link: string) => Promise<boolean>;
 }
 
-const DEFAULT_AGENT_URL = "http://127.0.0.1:4179";
-const TOKEN_KEY = "bcs-salutejazz-agent-token";
 const emptyStatus: AgentStatus = {
   browserOpen: false,
   authenticated: false,
@@ -59,8 +57,6 @@ function safeAgentUrl(value: string): string {
 }
 
 export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPanelProps) {
-  const [agentUrl, setAgentUrl] = useState(DEFAULT_AGENT_URL);
-  const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || "");
   const [status, setStatus] = useState<AgentStatus>(emptyStatus);
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [workflowActions, setWorkflowActions] = useState<WorkflowAction[]>([]);
@@ -95,42 +91,14 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
 
   const agentCall = useCallback(
     async (path: string, method: "GET" | "POST" = "GET", body?: unknown) => {
-      if (!token.trim()) throw new Error("Введите локальный BOT_TOKEN из файла salutejazz-bot/.env.");
-      const endpoint = new URL(safeAgentUrl(agentUrl));
-      if (
-        !["http:", "https:"].includes(endpoint.protocol) ||
-        !["127.0.0.1", "localhost", "[::1]"].includes(endpoint.hostname)
-      ) {
-        throw new Error(
-          "Из соображений безопасности адрес агента должен указывать на этот компьютер (localhost или 127.0.0.1)."
-        );
-      }
-      let response: Response;
-      try {
-        response = await fetch(`${endpoint.origin}/api${path}`, {
-          method,
-          mode: "cors",
-          credentials: "omit",
-          cache: "no-store",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-            "x-bcs-agent-token": token.trim(),
-          },
-          ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}),
-        });
-      } catch {
-        throw new Error(
-          `Не удалось открыть локальный агент ${endpoint.origin}. Проверь, что окно PowerShell с ботом запущено, адрес доступен на этом компьютере, а домен BCS указан в BOT_ALLOWED_ORIGINS файла salutejazz-bot/.env. Для проверки открой ${endpoint.origin}/healthz.`
-        );
-      }
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) {
-        throw new Error(data.error || `Локальный агент ответил HTTP ${response.status}.`);
-      }
+      const data = await apiRequest(`/admin/bot-agent${path}`, {
+        method,
+        ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}),
+      });
+      if (!data || data.ok === false) throw new Error(data?.error || "Серверный агент не выполнил запрос.");
       return data;
     },
-    [agentUrl, token]
+    []
   );
 
   const refresh = useCallback(async () => {
@@ -203,11 +171,10 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
   }, []);
 
   useEffect(() => {
-    if (!token.trim()) return;
     void refresh();
     const timer = window.setInterval(() => void refresh(), 2500);
     return () => window.clearInterval(timer);
-  }, [token, refresh]);
+  }, [refresh]);
 
   useEffect(() => {
     void refreshHistory();
@@ -239,7 +206,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
       });
       await refreshHistory();
     } catch (reason) {
-      console.warn("Не удалось сохранить запись о работе локального бота:", reason);
+      console.warn("Не удалось сохранить запись о работе серверного бота:", reason);
     }
   };
 
@@ -302,12 +269,6 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
     }
   };
 
-  const updateToken = (value: string) => {
-    setToken(value);
-    if (value) sessionStorage.setItem(TOKEN_KEY, value);
-    else sessionStorage.removeItem(TOKEN_KEY);
-  };
-
   return (
     <section className="space-y-4">
       <div className="rounded-xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900 dark:bg-blue-950/30">
@@ -317,9 +278,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
               <i className="fas fa-robot mr-2 text-blue-600"></i>Браузерный бот SaluteJazz
             </h3>
             <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-300">
-              Бот открывает отдельный браузер SaluteJazz, повторяет записанный сценарий и читает адрес, код и пароль
-              непосредственно из окна «Пригласить участников». Пароль аккаунта и коды подтверждения вводятся только
-              вручную.
+              Браузерный бот работает в Docker на том же сервере, что BCS и Laravel. Laravel обращается к нему по внутренней сети; пароль аккаунта и коды подтверждения вводятся вручную в удалённом окне браузера.
             </p>
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
               Перед подключением запусти агент в отдельном PowerShell: <code>cd D:\server\BCS\salutejazz-bot</code>,
@@ -329,33 +288,11 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           </div>
           <button
             onClick={() => void refresh()}
-            disabled={busy || !token.trim()}
+            disabled={busy}
             className="rounded-lg border border-blue-300 px-3 py-2 text-sm dark:border-blue-800"
           >
             <i className="fas fa-sync-alt mr-1"></i>Проверить связь
           </button>
-        </div>
-
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-            Адрес локального агента
-            <input
-              value={agentUrl}
-              onChange={(event) => setAgentUrl(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            />
-          </label>
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-            Локальный BOT_TOKEN
-            <input
-              type="password"
-              autoComplete="off"
-              value={token}
-              onChange={(event) => updateToken(event.target.value)}
-              placeholder="Вставь токен из salutejazz-bot/.env"
-              className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            />
-          </label>
         </div>
 
         {error && (
@@ -587,7 +524,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           </ol>
         ) : !agentHistoryError ? (
           <p className="mt-3 text-sm text-gray-500">
-            Сохранённых событий пока нет. Подключи локальный агент — события будут сохраняться в журнал BCS.
+            Сохранённых событий пока нет. События серверного агента автоматически сохраняются в журнал BCS.
           </p>
         ) : null}
       </div>
