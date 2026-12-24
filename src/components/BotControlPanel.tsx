@@ -52,10 +52,6 @@ function formatTime(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString("ru-RU");
 }
 
-function safeAgentUrl(value: string): string {
-  return value.trim().replace(/\/+$/, "");
-}
-
 export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPanelProps) {
   const [status, setStatus] = useState<AgentStatus>(emptyStatus);
   const [events, setEvents] = useState<AgentEvent[]>([]);
