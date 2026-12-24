@@ -36,13 +36,14 @@ const configuredOrigins = (process.env.BOT_ALLOWED_ORIGINS || '')
   .filter(Boolean);
 app.use((req, res, next) => {
   const origin = req.get('origin');
-  const localOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin || '');
+  const localOrigin = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(origin || '');
   const allowed = !origin || configuredOrigins.includes(origin) || localOrigin;
   if (origin && allowed) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type, x-bcs-agent-token');
+    res.setHeader('Access-Control-Max-Age', '600');
     if (req.get('access-control-request-private-network') === 'true') {
       res.setHeader('Access-Control-Allow-Private-Network', 'true');
     }
@@ -81,6 +82,11 @@ function safeEqual(a, b) {
   const bb = Buffer.from(String(b || ''));
   return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
 }
+
+app.get('/healthz', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, service: 'bcs-salutejazz-agent', host: HOST, port: PORT });
+});
 
 app.use('/api', (req, res, next) => {
   if (!safeEqual(req.get('x-bcs-agent-token'), TOKEN)) {
@@ -339,30 +345,50 @@ function parseInviteText(text) {
       return parsed.protocol === 'https:' && /(^|\.)salutejazz\.ru$/.test(parsed.hostname);
     } catch { return false; }
   }) || '';
-  const codeMatch = value.match(/(?:код\s+(?:видео)?встречи|код\s+встречи|meeting\s+code)\s*[:：]?\s*([A-Za-z0-9-]+)/i);
+  const codeMatch = value.match(/(?:код\s+(?:видео)?встречи|код\s+встречи|meeting\s+code)\s*[:：]?\s*([A-Za-z0-9@._-]+)/i);
   const passwordMatch = value.match(/(?:пароль|password)\s*[:：]?\s*([^\s]+)/i);
-  return { url, meetingCode: codeMatch?.[1] || '', meetingPassword: passwordMatch?.[1] || '', inviteText: value.slice(0, 5000) };
+  return { url, meetingCode: codeMatch?.[1] || '', meetingPassword: passwordMatch?.[1] || '' };
+}
+
+async function readInvitationDialog(target) {
+  const readField = async (testId) => {
+    const field = target.locator(`input[data-testid="${testId}"]`).first();
+    if (!(await field.count().catch(() => 0))) return '';
+    return field.inputValue({ timeout: 2500 }).catch(() => '');
+  };
+  const [urlValue, codeValue, passwordValue] = await Promise.all([
+    readField('link'), readField('code'), readField('pass')
+  ]);
+  const url = String(urlValue || '').trim();
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || !/(^|\.)salutejazz\.ru$/.test(parsed.hostname)) return null;
+  } catch { return null; }
+  return {
+    url,
+    meetingCode: String(codeValue || '').trim(),
+    meetingPassword: String(passwordValue || '').trim(),
+    inviteText: ''
+  };
 }
 
 async function findInvite(target, baselineClipboard = '') {
+  // В SaluteJazz реальные значения находятся в readonly input[data-testid=link|code|pass].
+  // Считываем их напрямую из окна приглашения, не полагаясь на текст буфера обмена.
+  const dialogInvite = await readInvitationDialog(target).catch(() => null);
+  if (dialogInvite) return dialogInvite;
   try {
     const clipboard = (await target.evaluate(() => navigator.clipboard.readText())).trim();
     if (clipboard && clipboard !== baselineClipboard) {
       const invite = parseInviteText(clipboard);
-      if (invite.url) return invite;
+      if (invite.url) return { ...invite, inviteText: '' };
     }
   } catch {}
   try {
     const body = await target.locator('body').innerText({ timeout: 3000 });
     const invite = parseInviteText(body);
-    if (invite.url) return invite;
-  } catch {}
-  try {
-    const links = await target.locator('a[href^="https://"]').evaluateAll((els) => els.map((el) => el.href));
-    for (const href of links) {
-      const invite = parseInviteText(href);
-      if (invite.url) return invite;
-    }
+    if (invite.url) return { ...invite, inviteText: '' };
   } catch {}
   return null;
 }
@@ -392,19 +418,12 @@ async function replay(meeting) {
   if (!workflow || !Array.isArray(workflow.actions) || workflow.actions.length === 0) {
     throw new Error('Сначала запишите последовательность действий в режиме обучения.');
   }
-  const required = ['title', 'date', 'start_time', 'end_time'];
-  for (const key of required) {
-    if (!meeting[key]) throw new Error('Не передано обязательное поле встречи: ' + key);
-  }
-  const missingSteps = required.filter((key) => !workflow.actions.some((action) => action.kind === 'fill' && action.semantic === key));
-  if (missingSteps.length) {
-    throw new Error('Обучение не распознало поля: ' + missingSteps.join(', ') + '. Повторите обучение и используйте подписанные поля темы, даты и времени.');
-  }
+  if (!meeting || typeof meeting !== 'object') throw new Error('Не получены данные встречи BCS.');
   const hasCopyStep = workflow.actions.some((action) =>
     action.kind === 'click' && /копир|ссыл|приглаш|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))
   );
   if (!hasCopyStep) {
-    throw new Error('В обучении нет шага копирования ссылки. Повторите обучение и нажмите кнопку «Копировать ссылку» в SaluteJazz.');
+    throw new Error('В обучении нет шага «Скопировать приглашение». Запишите сценарий до появления окна «Пригласить участников» и нажмите эту кнопку.');
   }
   let baselineClipboard = '';
   try { baselineClipboard = (await page.evaluate(() => navigator.clipboard.readText())).trim(); } catch {}
@@ -428,7 +447,7 @@ async function replay(meeting) {
     logEvent('create_step_done', 'Нажата кнопка: ' + String(action.name || action.label || 'кнопка').slice(0, 100));
     const label = (action.name + ' ' + action.label + ' ' + action.selector).toLowerCase();
     if (/копир|ссыл|приглаш|copy|link|invite/.test(label)) {
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(500);
       lastInvite = await findInvite(page, baselineClipboard);
       lastLink = lastInvite?.url || null;
       if (lastLink) break;
@@ -436,8 +455,16 @@ async function replay(meeting) {
   }
   if (!lastInvite) lastInvite = await findInvite(page, baselineClipboard);
   lastLink = lastInvite?.url || null;
-  if (!lastLink) throw new Error('Не удалось получить приглашение. Проверьте, что сценарий нажимает «Скопировать приглашение», затем повторите тест.');
-  logEvent('link_found', 'Приглашение SaluteJazz получено.', { hasCode: Boolean(lastInvite.meetingCode), hasPassword: Boolean(lastInvite.meetingPassword) });
+  if (!lastLink) {
+    const hasInvitationDialog = await page.locator('[data-testid="link"], [data-testid="code"], [data-testid="pass"]').count().catch(() => 0);
+    throw new Error(hasInvitationDialog
+      ? 'Окно приглашения найдено, но адрес видеовстречи пуст. Проверьте создание встречи в SaluteJazz.'
+      : 'Не найдено окно «Пригласить участников». Проверьте записанный сценарий: после создания встречи должно открыться окно с адресом, кодом и паролем.');
+  }
+  logEvent('link_found', 'Адрес видеовстречи получен из окна SaluteJazz.', {
+    hasCode: Boolean(lastInvite.meetingCode),
+    hasPassword: Boolean(lastInvite.meetingPassword)
+  });
   return lastInvite;
 }
 
@@ -518,15 +545,24 @@ app.post('/api/training/stop', async (req, res) => {
       logEvent('training_invalid', 'Обучение не сохранено: записано слишком мало действий.', { recordedActions: actions.length });
       throw new Error('Записано слишком мало действий. Проверьте журнал: если шаги не появляются, запись не подключена к текущей вкладке SaluteJazz.');
     }
-    const required = ['title', 'date', 'start_time', 'end_time'];
-    const missing = required.filter((key) => !actions.some((action) => action.kind === 'fill' && action.semantic === key));
-    const hasCopy = actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')));
-    if (missing.length || !hasCopy) {
+    const hasCopy = actions.some((action) => action.kind === 'click'
+      && (/копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))
+        || /copyinvite/i.test(action.selector)));
+    const hasCreate = actions.some((action) => action.kind === 'click'
+      && /создат|начать|нов.*встреч|create|start.*meeting/i.test([action.name, action.label, action.selector].join(' ')));
+    if (!hasCopy || actions.filter((action) => action.kind === 'click').length < 2) {
       const parts = [];
-      if (missing.length) parts.push('не распознаны поля: ' + missing.join(', '));
+      if (!hasCreate) parts.push('не записано создание/открытие встречи');
       if (!hasCopy) parts.push('не записано нажатие «Скопировать приглашение»');
-      logEvent('training_invalid', 'Обучение неполное: ' + parts.join('; '), { missing, hasCopy });
-      return res.status(422).json({ ok: false, recordedActions: actions.length, missing, hasCopy, error: 'Обучение записало действия, но сценарий пока непригоден: ' + parts.join('; ') + '. Измените поля темы, даты и времени, затем нажмите «Скопировать приглашение».' });
+      logEvent('training_invalid', 'Обучение неполное: ' + parts.join('; '), { hasCreate, hasCopy });
+      return res.status(422).json({
+        ok: false,
+        recordedActions: actions.length,
+        hasCreate,
+        hasCopy,
+        error: 'Сценарий не сохранён: ' + parts.join('; ')
+          + '. Покажите боту полный путь от списка встреч до окна «Пригласить участников». Поля даты/времени в окне приглашения не требуются.'
+      });
     }
     workflow = { version: 2, createdAt: new Date().toISOString(), actions };
     await fs.writeFile(WORKFLOW_FILE, JSON.stringify(workflow, null, 2), { mode: 0o600 });
@@ -541,7 +577,17 @@ app.post('/api/training/stop', async (req, res) => {
 app.post('/api/meeting/create', async (req, res) => {
   try {
     const invite = await replay(req.body || {});
-    res.json({ ok: true, link: invite.url, meetingCode: invite.meetingCode || null, meetingPassword: invite.meetingPassword || null, inviteText: invite.inviteText || null, inviteComplete: Boolean(invite.meetingCode && invite.meetingPassword), message: invite.meetingCode && invite.meetingPassword ? 'Приглашение получено: ссылка, код и пароль.' : 'Ссылка получена, но код или пароль не извлечён из приглашения.' });
+    res.json({
+      ok: true,
+      link: invite.url,
+      meetingCode: invite.meetingCode || null,
+      meetingPassword: invite.meetingPassword || null,
+      inviteText: '',
+      inviteComplete: Boolean(invite.meetingCode && invite.meetingPassword),
+      message: invite.meetingCode && invite.meetingPassword
+        ? 'Получены адрес, код и пароль из окна приглашения.'
+        : 'Адрес получен; код или пароль не удалось прочитать из окна приглашения.'
+    });
   } catch (error) {
     logEvent('error', 'Ошибка создания ссылки: ' + String(error.message || error).slice(0, 250));
     res.status(422).json({ ok: false, error: error.message });
