@@ -215,8 +215,8 @@ function recorderInit() {
   };
   const semanticFor = (el, label) => {
     const text = clean([label, el.getAttribute('type')].join(' ')).toLowerCase();
-    if (/код\\s*(?:видео)?встреч|meeting\\s*code/.test(text)) return 'meeting_code';
-    if (/адрес\\s*(?:видео)?встреч|meeting\\s*address/.test(text)) return 'meeting_address';
+    if (/код\s*(?:видео)?встреч|meeting\s*code/.test(text)) return 'meeting_code';
+    if (/адрес\s*(?:видео)?встреч|meeting\s*address/.test(text)) return 'meeting_address';
     // Пароль — выходные данные приглашения. Значение никогда не записывается в workflow.
     return '';
   };
@@ -322,20 +322,20 @@ function isMeetingUrl(candidate) {
   try {
     const parsed = new URL(String(candidate || '').trim());
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
-    if (/\\/realms\\/|login-actions/i.test(parsed.pathname)) return false;
-    if (/^(?:salutejazz\\.ru|www\\.salutejazz\\.ru)$/i.test(parsed.hostname) && /^\\/calls?\\/?$/i.test(parsed.pathname)) return false;
+    if (/\/realms\/|login-actions/i.test(parsed.pathname)) return false;
+    if (/^(?:salutejazz\.ru|www\.salutejazz\.ru)$/i.test(parsed.hostname) && /^\/calls?\/?$/i.test(parsed.pathname)) return false;
     return true;
   } catch { return false; }
 }
 
 function parseInviteText(text) {
   const value = String(text || '').trim();
-  const addressMatch = value.match(/(?:адрес\\s*(?:видео)?встречи?|ссылка\\s*(?:на\\s*)?(?:видео)?встречу?|meeting\\s*address)\\s*[:：]?\\s*(https:\\/\\/[^\\s"'<>]+)/i);
-  const urls = value.match(/https:\\/\\/[^\\s"'<>]+/g) || [];
+  const addressMatch = value.match(/(?:адрес\s*(?:видео)?встречи?|ссылка\s*(?:на\s*)?(?:видео)?встречу?|meeting\s*address)\s*[:：]?\s*(https:\/\/[^\s"'<>]+)/i);
+  const urls = value.match(/https:\/\/[^\s"'<>]+/g) || [];
   const candidates = [addressMatch?.[1], ...urls].filter(Boolean).map((item) => item.replace(/[),.;]+$/, ''));
   const url = candidates.find(isMeetingUrl) || '';
-  const codeMatch = value.match(/(?:код\\s+(?:видео)?встречи|код\\s+встречи|meeting\\s+code)\\s*[:：]?\\s*([A-Za-z0-9-]+)/i);
-  const passwordMatch = value.match(/(?:пароль|password)\\s*[:：]?\\s*([^\\s]+)/i);
+  const codeMatch = value.match(/(?:код\s+(?:видео)?встречи|код\s+встречи|meeting\s+code)\s*[:：]?\s*([A-Za-z0-9-]+)/i);
+  const passwordMatch = value.match(/(?:пароль|password)\s*[:：]?\s*([^\s]+)/i);
   return { url, meetingCode: codeMatch?.[1] || '', meetingPassword: passwordMatch?.[1] || '', inviteText: value.slice(0, 5000) };
 }
 
@@ -349,7 +349,7 @@ async function findInvite(target, baselineClipboard = '') {
   } catch {}
   try {
     const details = await target.evaluate(() => {
-      const clean = (value) => String(value || '').replace(/\\s+/g, ' ').trim();
+      const clean = (value) => String(value || '').replace(/\s+/g, ' ').trim();
       const fields = Array.from(document.querySelectorAll('input,textarea,[contenteditable="true"]'))
         .filter((el) => {
           const rect = el.getBoundingClientRect();
@@ -361,13 +361,14 @@ async function findInvite(target, baselineClipboard = '') {
             el.getAttribute('aria-label'), el.getAttribute('placeholder'),
             el.getAttribute('name'), el.getAttribute('id'), el.closest('label')?.innerText
           ].filter(Boolean).join(' ');
+          // Не читаем HTML password-поля: это могут быть учётные данные аккаунта.
           const value = el.type === 'password' ? '' : ('value' in el ? el.value : el.innerText);
           return clean(label) + ': ' + clean(value);
         });
       return { body: document.body?.innerText || '', fields, href: location.href };
     });
-    const pageUrl = isMeetingUrl(details.href) ? '\\nАдрес видеовстречи: ' + details.href : '';
-    const invite = parseInviteText([details.body, ...details.fields, pageUrl].join('\\n'));
+    const pageUrl = isMeetingUrl(details.href) ? '\nАдрес видеовстречи: ' + details.href : '';
+    const invite = parseInviteText([details.body, ...details.fields, pageUrl].join('\n'));
     if (invite.url) return invite;
   } catch {}
   try {
