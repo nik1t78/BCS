@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Meeting } from "../types";
 import { apiRequest } from "../api/client";
 
@@ -59,6 +59,9 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [workflowActions, setWorkflowActions] = useState<WorkflowAction[]>([]);
   const [history, setHistory] = useState<any[]>([]);
+  const [agentHistory, setAgentHistory] = useState<any[]>([]);
+  const [agentHistoryError, setAgentHistoryError] = useState("");
+  const persistedCursor = useRef({ agentId: "", eventId: 0 });
   const [historyError, setHistoryError] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [generatedLink, setGeneratedLink] = useState("");
@@ -122,8 +125,37 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         agentCall("/workflow"),
       ]);
       setStatus(nextStatus);
-      setEvents(Array.isArray(nextEvents.events) ? nextEvents.events : []);
+      const incomingEvents = Array.isArray(nextEvents.events) ? nextEvents.events : [];
+      setEvents(incomingEvents);
       setWorkflowActions(Array.isArray(nextWorkflow.actions) ? nextWorkflow.actions : []);
+      if (typeof nextEvents.agentId === "string" && nextEvents.agentId) {
+        if (persistedCursor.current.agentId !== nextEvents.agentId) {
+          persistedCursor.current = { agentId: nextEvents.agentId, eventId: 0 };
+        }
+        const freshEvents = incomingEvents.filter((event: AgentEvent) => event.id > persistedCursor.current.eventId);
+        if (freshEvents.length) {
+          try {
+            await apiRequest("/admin/bot-agent-events", {
+              method: "POST",
+              body: JSON.stringify({
+                agent_id: nextEvents.agentId,
+                events: freshEvents.map((event: AgentEvent) => ({
+                  id: event.id,
+                  type: event.type,
+                  message: event.message,
+                  timestamp: event.timestamp,
+                })),
+              }),
+            });
+            persistedCursor.current.eventId = Math.max(...freshEvents.map((event: AgentEvent) => event.id));
+            setAgentHistoryError("");
+          } catch (persistError) {
+            setAgentHistoryError(
+              persistError instanceof Error ? persistError.message : "Не удалось сохранить события в журнал BCS."
+            );
+          }
+        }
+      }
       setConnected(true);
       setError("");
     } catch (reason) {
@@ -131,6 +163,18 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
       setError(reason instanceof Error ? reason.message : "Не удалось связаться с локальным ботом.");
     }
   }, [agentCall]);
+
+  const refreshAgentHistory = useCallback(async () => {
+    try {
+      const response = await apiRequest("/admin/bot-agent-events?per_page=100");
+      setAgentHistory(Array.isArray(response?.data) ? response.data : []);
+      setAgentHistoryError("");
+    } catch (reason) {
+      setAgentHistoryError(
+        reason instanceof Error ? reason.message : "Не удалось загрузить сохранённый журнал действий бота."
+      );
+    }
+  }, []);
 
   const refreshHistory = useCallback(async () => {
     try {
@@ -151,7 +195,10 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
 
   useEffect(() => {
     void refreshHistory();
-  }, [refreshHistory]);
+    void refreshAgentHistory();
+    const timer = window.setInterval(() => void refreshAgentHistory(), 10000);
+    return () => window.clearInterval(timer);
+  }, [refreshHistory, refreshAgentHistory]);
 
   const runAgentAction = async (path: string, successMessage: string) => {
     setBusy(true);
@@ -488,6 +535,34 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         ) : (
           <p className="mt-3 text-sm text-gray-500">Пока нет событий. Подключи агента и открой браузер.</p>
         )}
+      </div>
+
+      <div className="rounded-xl border bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-bold text-gray-900 dark:text-white">Сохранённый журнал действий бота</h4>
+          <button onClick={() => void refreshAgentHistory()} className="rounded-md border px-3 py-1.5 text-xs">
+            Обновить журнал
+          </button>
+        </div>
+        {agentHistoryError && <p className="mt-2 text-sm text-red-600">{agentHistoryError}</p>}
+        {agentHistory.length ? (
+          <ol className="mt-3 max-h-80 space-y-2 overflow-auto">
+            {agentHistory.map((event) => (
+              <li
+                key={event.id}
+                className="flex flex-wrap gap-2 border-b border-gray-100 pb-2 text-sm dark:border-gray-700"
+              >
+                <span className="whitespace-nowrap text-xs text-gray-400">{formatTime(event.occurred_at)}</span>
+                <span className="font-semibold">{event.message}</span>
+                <span className="text-xs text-gray-400">{event.type}</span>
+              </li>
+            ))}
+          </ol>
+        ) : !agentHistoryError ? (
+          <p className="mt-3 text-sm text-gray-500">
+            Сохранённых событий пока нет. Подключи локальный агент — события будут сохраняться в журнал BCS.
+          </p>
+        ) : null}
       </div>
 
       <div className="rounded-xl border bg-white p-5 dark:border-gray-700 dark:bg-gray-800">

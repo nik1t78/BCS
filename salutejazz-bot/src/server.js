@@ -63,6 +63,7 @@ let lastLink = null;
 let lastInvite = null;
 const events = [];
 let nextEventId = 1;
+const agentInstanceId = crypto.randomUUID();
 
 function logEvent(type, message, details = {}) {
   events.push({
@@ -424,6 +425,7 @@ app.get('/api/events', (req, res) => {
   const after = Math.max(0, Number(req.query.after || 0));
   res.json({
     ok: true,
+    agentId: agentInstanceId,
     events: events.filter((event) => event.id > after),
     lastEventId: nextEventId - 1
   });
