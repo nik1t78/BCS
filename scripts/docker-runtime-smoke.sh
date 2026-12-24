@@ -14,6 +14,7 @@ export DB_USERNAME="vks_user"
 export DB_PASSWORD="ci-test-db-password"
 export DB_ROOT_PASSWORD="ci-test-root-password"
 export REDIS_PASSWORD="ci-test-redis-password"
+export BOT_TOKEN="ci-server-agent-token-0123456789abcdef0123456789abcdef"
 export APP_KEY="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 export APP_ENV="testing"
 export APP_DEBUG="false"
@@ -61,10 +62,11 @@ wait_healthy() {
   return 1
 }
 
-echo "Starting isolated MySQL, Redis, Laravel and frontend containers..."
+echo "Starting isolated MySQL, Redis, Laravel, frontend and server-side browser agent containers..."
 docker compose config --quiet
 docker compose up -d --build mysql redis backend frontend
 wait_healthy mysql 120
+wait_healthy salutejazz-bot 120
 wait_healthy backend 120
 
 echo "Exporting Laravel public assets and applying migrations to the disposable CI database..."
