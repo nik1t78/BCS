@@ -85,17 +85,14 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
 
   const selectedMeeting = candidates.find((meeting) => String(meeting.id) === selectedId);
 
-  const agentCall = useCallback(
-    async (path: string, method: "GET" | "POST" = "GET", body?: unknown) => {
-      const data = await apiRequest(`/admin/bot-agent${path}`, {
-        method,
-        ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}),
-      });
+  const agentCall = useCallback(async (path: string, method: "GET" | "POST" = "GET", body?: unknown) => {
+    const data = await apiRequest(`/admin/bot-agent${path}`, {
+      method,
+      ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}),
+    });
     if (!data || data.ok === false) throw new Error(data?.error || "Серверный агент не выполнил запрос.");
-      return data;
-    },
-    []
-  );
+    return data;
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -274,10 +271,12 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
               <i className="fas fa-robot mr-2 text-blue-600"></i>Браузерный бот SaluteJazz
             </h3>
             <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-300">
-              Браузерный бот работает в Docker на том же сервере, что BCS и Laravel. Laravel обращается к нему по внутренней сети; пароль аккаунта и коды подтверждения вводятся вручную в удалённом окне браузера.
+              Браузерный бот работает в Docker на том же сервере, что BCS и Laravel. Laravel обращается к нему по
+              внутренней сети; пароль аккаунта и коды подтверждения вводятся вручную в удалённом окне браузера.
             </p>
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Агент запускается вместе с остальными сервисами Docker Compose. Отдельный PowerShell и локальный агент на компьютере пользователя не нужны.
+              Агент запускается вместе с остальными сервисами Docker Compose. Отдельный PowerShell и локальный агент на
+              компьютере пользователя не нужны.
             </p>
           </div>
           <button
