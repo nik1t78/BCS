@@ -83,6 +83,11 @@ function safeEqual(a, b) {
   return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
 }
 
+app.get('/healthz', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, service: 'bcs-salutejazz-agent', host: HOST, port: PORT });
+});
+
 app.use('/api', (req, res, next) => {
   if (!safeEqual(req.get('x-bcs-agent-token'), TOKEN)) {
     return res.status(401).json({ ok: false, error: 'Неверный токен локального агента.' });
