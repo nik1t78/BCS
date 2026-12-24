@@ -5,8 +5,7 @@ export DISPLAY="${DISPLAY:-:99}"
 mkdir -p /tmp/.X11-unix "${BOT_PROFILE_DIR:-/data/profile}"
 chmod 1777 /tmp/.X11-unix
 
-Xvfb "$DISPLAY" -screen 0 1440x900x24 -nolisten tcp -ac -noreset &
-XVFB_PID=$!
+XVFB_PID=""
 X11VNC_PID=""
 WEBSOCKIFY_PID=""
 NODE_PID=""
@@ -20,20 +19,28 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+if xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; then
+  echo "Xvfb $DISPLAY уже доступен; использую существующий дисплей."
+else
+  rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
+  Xvfb "$DISPLAY" -screen 0 1440x900x24 -nolisten tcp -ac -noreset &
+  XVFB_PID=$!
+fi
+
 x_ready=0
 for _ in $(seq 1 50); do
   if xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; then
     x_ready=1
     break
   fi
-  if ! kill -0 "$XVFB_PID" 2>/dev/null; then
+  if [[ -n "$XVFB_PID" ]] && ! kill -0 "$XVFB_PID" 2>/dev/null; then
     echo "ERROR: Xvfb завершился до готовности дисплея $DISPLAY" >&2
     exit 1
   fi
   sleep 0.2
 done
 if [[ "$x_ready" != "1" ]]; then
-  echo "ERROR: Xvfb не открыл дисплей $DISPLAY за 10 секунд" >&2
+  echo "ERROR: X-сервер не открыл дисплей $DISPLAY за 10 секунд" >&2
   exit 1
 fi
 
