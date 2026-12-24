@@ -443,13 +443,14 @@ async function replay(meeting) {
 
 app.get('/api/status', async (req, res) => {
   const browserOpen = Boolean(context && page && !page.isClosed());
-  const authState = browserOpen ? await getAuthenticationState() : { authenticated: false, loginRequired: true };
+  const authState = browserOpen ? await getAuthenticationState() : { authenticated: false, loginRequired: true, appReady: false };
   res.json({
     ok: true,
     browserOpen,
     pageUrl: browserOpen ? page.url() : null,
     authenticated: authState.authenticated,
     loginRequired: authState.loginRequired,
+    appReady: Boolean(authState.appReady),
     training,
     recordedActions: training ? actions.length : (workflow?.actions?.length || actions.length),
     workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
