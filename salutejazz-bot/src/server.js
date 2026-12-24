@@ -92,8 +92,29 @@ app.use('/api', (req, res, next) => {
 function assertServicePage() {
   if (!page || page.isClosed()) throw new Error('Браузер не открыт. Нажмите «Открыть SaluteJazz».');
   const current = new URL(page.url());
-  if (current.protocol !== 'https:' || !/(^|\.)salutejazz\.ru$/.test(current.hostname)) {
+  if (current.protocol !== 'https:' || !/(^|\\.)salutejazz\\.ru$/.test(current.hostname)) {
     throw new Error('Текущая страница не относится к salutejazz.ru. Откройте сервис и авторизуйтесь.');
+  }
+}
+
+async function getAuthenticationState(target = page) {
+  if (!target || target.isClosed()) return { authenticated: false, loginRequired: true };
+  let current;
+  try { current = new URL(target.url()); } catch { return { authenticated: false, loginRequired: true }; }
+  if (current.protocol !== 'https:' || !/(^|\\.)salutejazz\\.ru$/.test(current.hostname)) {
+    return { authenticated: false, loginRequired: true };
+  }
+  const loginFormVisible = await target.locator('form#kc-form-login').isVisible().catch(() => false);
+  const loginUrl = /\\/realms\\/s2b\\/login-actions\\//i.test(current.pathname);
+  const loginRequired = loginFormVisible || loginUrl;
+  return { authenticated: !loginRequired, loginRequired };
+}
+
+async function assertAuthenticatedServicePage() {
+  assertServicePage();
+  const state = await getAuthenticationState();
+  if (state.loginRequired) {
+    throw new Error('SaluteJazz ещё не авторизован. Войдите вручную в открытом окне браузера, дождитесь перехода в приложение и повторите действие. Пароль и коды подтверждения бот не считывает.');
   }
 }
 
@@ -356,7 +377,7 @@ async function locatorFor(target, action) {
 }
 
 async function replay(meeting) {
-  assertServicePage();
+  await assertAuthenticatedServicePage();
   if (!workflow || !Array.isArray(workflow.actions) || workflow.actions.length === 0) {
     throw new Error('Сначала запишите последовательность действий в режиме обучения.');
   }
@@ -409,11 +430,15 @@ async function replay(meeting) {
   return lastInvite;
 }
 
-app.get('/api/status', (req, res) => {
+app.get('/api/status', async (req, res) => {
+  const browserOpen = Boolean(context && page && !page.isClosed());
+  const authState = browserOpen ? await getAuthenticationState() : { authenticated: false, loginRequired: true };
   res.json({
     ok: true,
-    browserOpen: Boolean(context && page && !page.isClosed()),
-    pageUrl: page && !page.isClosed() ? page.url() : null,
+    browserOpen,
+    pageUrl: browserOpen ? page.url() : null,
+    authenticated: authState.authenticated,
+    loginRequired: authState.loginRequired,
     training,
     recordedActions: training ? actions.length : (workflow?.actions?.length || actions.length),
     workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
@@ -451,7 +476,7 @@ app.post('/api/browser/open', async (req, res) => {
 
 app.post('/api/training/start', async (req, res) => {
   try {
-    assertServicePage();
+    await assertAuthenticatedServicePage();
     actions = [];
     training = true;
     logEvent('training_started', 'Режим обучения включён. Покажите создание тестовой встречи и копирование ссылки.');
