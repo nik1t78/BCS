@@ -419,12 +419,7 @@ async function replay(meeting) {
       logEvent('create_step_skipped', 'Пропущен старый шаг заполнения: используются готовые реквизиты видеовстречи.');
       continue;
     }
-    const locator = await locatorFor(page, action);
-      await locator.fill(value, { timeout: 10000 });
-      logEvent('create_step_done', 'Поле заполнено: ' + String(action.semantic || action.label || 'значение').slice(0, 100));
-      continue;
-    }
-    const locator = await locatorFor(page, action);
+n);
     await locator.click({ timeout: 15000 });
     logEvent('create_step_done', 'Нажата кнопка: ' + String(action.name || action.label || 'кнопка').slice(0, 100));
     const label = (action.name + ' ' + action.label + ' ' + action.selector).toLowerCase();
