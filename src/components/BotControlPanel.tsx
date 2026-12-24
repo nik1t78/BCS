@@ -105,15 +105,25 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           "Из соображений безопасности адрес агента должен указывать на этот компьютер (localhost или 127.0.0.1)."
         );
       }
-      const response = await fetch(`${endpoint.origin}/api${path}`, {
-        method,
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          "x-bcs-agent-token": token.trim(),
-        },
-        ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}),
-      });
+      let response: Response;
+      try {
+        response = await fetch(`${endpoint.origin}/api${path}`, {
+          method,
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            "x-bcs-agent-token": token.trim(),
+          },
+          ...(method === "POST" ? { body: JSON.stringify(body ?? {}) } : {}),
+        });
+      } catch {
+        throw new Error(
+          `Не удалось открыть локальный агент ${endpoint.origin}. Проверь, что окно PowerShell с ботом запущено, адрес доступен на этом компьютере, а домен BCS указан в BOT_ALLOWED_ORIGINS файла salutejazz-bot/.env. Для проверки открой ${endpoint.origin}/healthz.`
+        );
+      }
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
         throw new Error(data.error || `Локальный агент ответил HTTP ${response.status}.`);
@@ -248,9 +258,9 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
       const result = await agentCall("/meeting/create", "POST", {
         title: selectedMeeting.title,
         description: selectedMeeting.description || "",
-        date: String(selectedMeeting.date).slice(0, 10),
-        start_time: String(selectedMeeting.startTime).slice(0, 5),
-        end_time: String(selectedMeeting.endTime).slice(0, 5),
+        date: String(selectedMeeting.date || "").slice(0, 10),
+        start_time: String(selectedMeeting.startTime || "").slice(0, 5),
+        end_time: String(selectedMeeting.endTime || "").slice(0, 5),
       });
       const link = String(result.link || "");
       if (!/^https:\/\/([a-z0-9-]+\.)?salutejazz\.ru\//i.test(link)) {
@@ -307,9 +317,8 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
               <i className="fas fa-robot mr-2 text-blue-600"></i>Браузерный бот SaluteJazz
             </h3>
             <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-300">
-              Бот открывает отдельный браузер с твоим аккаунтом, повторяет показанный ему сценарий, получает ссылку и
-              записывает её в выбранную встречу BCS. Пароль и коды подтверждения вводятся только вручную в окне
-              SaluteJazz.
+              Бот открывает отдельный браузер SaluteJazz, повторяет записанный сценарий и читает адрес, код и пароль
+              непосредственно из окна «Пригласить участников». Пароль аккаунта и коды подтверждения вводятся только вручную.
             </p>
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
               Перед подключением запусти агент в отдельном PowerShell: <code>cd D:\server\BCS\salutejazz-bot</code>,
@@ -423,10 +432,9 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           </button>
         </div>
         <p className="mt-3 text-xs text-gray-600 dark:text-gray-400">
-          Обучение: сначала войди в SaluteJazz. Нажми «Начать обучение» и убедись, что в журнале появляется событие о
-          подключении записи. Затем открой форму создания встречи, измени тему, дату, время начала и окончания, нажми
-          кнопку создания/сохранения и «Скопировать приглашение». После каждого действия счётчик шагов должен
-          увеличиваться. Если счётчик не меняется, обнови страницу SaluteJazz и начни обучение заново.
+          Обучение: войди в SaluteJazz, нажми «Начать обучение», затем покажи полный путь от списка встреч до окна
+          «Пригласить участников» и нажми «Скопировать приглашение». Поля даты и времени в окне приглашения не нужны:
+          бот считывает значения из элементов data-testid="link", "code" и "pass". Содержимое этих полей не попадает в журнал.
         </p>
       </div>
 
@@ -434,8 +442,8 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
         <div className="rounded-xl border bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
           <h4 className="font-bold text-gray-900 dark:text-white">Создание ссылки для встречи BCS</h4>
           <p className="mt-1 text-sm text-gray-500">
-            Выбери встречу без ссылки. Бот подставит тему, дату и время, нажмёт «Скопировать приглашение» и проверит,
-            что SaluteJazz вернул ссылку, код и пароль.
+            Выбери встречу без ссылки. Бот выполнит сохранённый сценарий SaluteJazz, прочитает адрес из окна приглашения
+            и сохранит ссылку в карточке BCS. Дата и время остаются данными расписания BCS.
           </p>
           <select
             value={selectedId}
