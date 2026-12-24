@@ -107,14 +107,25 @@ async function getAuthenticationState(target = page) {
   const loginFormVisible = await target.locator('form#kc-form-login').isVisible().catch(() => false);
   const loginUrl = /\/realms\/s2b\/login-actions\//i.test(current.pathname);
   const loginRequired = loginFormVisible || loginUrl;
-  return { authenticated: !loginRequired, loginRequired };
+  // Отсутствие формы Keycloak само по себе не доказывает вход:
+  // приложение должно реально отрисовать экран списка встреч.
+  const appReady = !loginRequired && /^\/calls\/?$/i.test(current.pathname)
+    && await target.evaluate(() => {
+      const root = document.querySelector('#root');
+      return document.readyState !== 'loading'
+        && Boolean(root && root.childElementCount > 0 && String(root.innerText || '').trim());
+    }).catch(() => false);
+  return { authenticated: Boolean(appReady), loginRequired, appReady: Boolean(appReady) };
 }
 
 async function assertAuthenticatedServicePage() {
   assertServicePage();
   const state = await getAuthenticationState();
-  if (state.loginRequired) {
-    throw new Error('SaluteJazz ещё не авторизован. Войдите вручную в открытом окне браузера, дождитесь перехода в приложение и повторите действие. Пароль и коды подтверждения бот не считывает.');
+  if (!state.authenticated) {
+    if (state.loginRequired) {
+      throw new Error('SaluteJazz ещё не авторизован. Войдите вручную в открытом окне браузера. Пароль и коды подтверждения бот не считывает.');
+    }
+    throw new Error('Не удалось подтвердить загрузку приложения SaluteJazz. После входа дождитесь экрана списка встреч и повторите действие.');
   }
 }
 
@@ -432,13 +443,14 @@ async function replay(meeting) {
 
 app.get('/api/status', async (req, res) => {
   const browserOpen = Boolean(context && page && !page.isClosed());
-  const authState = browserOpen ? await getAuthenticationState() : { authenticated: false, loginRequired: true };
+  const authState = browserOpen ? await getAuthenticationState() : { authenticated: false, loginRequired: true, appReady: false };
   res.json({
     ok: true,
     browserOpen,
     pageUrl: browserOpen ? page.url() : null,
     authenticated: authState.authenticated,
     loginRequired: authState.loginRequired,
+    appReady: Boolean(authState.appReady),
     training,
     recordedActions: training ? actions.length : (workflow?.actions?.length || actions.length),
     workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
