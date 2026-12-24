@@ -1,5 +1,5 @@
-$ErrorActionPreference = 'Stop'
-Write-Host 'Локальный запуск SaluteJazz-агента отключён.'
-Write-Host 'BCS, Laravel и браузерный бот запускаются на одном сервере через корневой docker-compose.yml.'
-Write-Host 'Из каталога BCS выполните: docker compose up -d --build salutejazz-bot backend frontend'
-throw 'Не запускайте отдельный агент на 127.0.0.1:4179. Используйте Docker Compose на сервере.'
+$ErrorActionPreference = "Stop"
+Write-Host "Local SaluteJazz agent startup is disabled."
+Write-Host "BCS, Laravel and the browser bot run together through the root docker-compose.yml."
+Write-Host "From the BCS project directory run: docker compose up -d --build salutejazz-bot backend frontend"
+throw "Do not run a local agent on 127.0.0.1:4179. Start the server-side Docker Compose service instead."
