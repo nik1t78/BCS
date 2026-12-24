@@ -109,7 +109,7 @@ async function getAuthenticationState(target = page) {
   const loginRequired = loginFormVisible || loginUrl;
   // Отсутствие формы Keycloak само по себе не доказывает вход:
   // приложение должно реально отрисовать экран списка встреч.
-  const appReady = !loginRequired && /^\/calls\/?$/i.test(current.pathname)
+  const appReady = !loginRequired && /^\/calls(?:\/.*)?$/i.test(current.pathname)
     && await target.evaluate(() => {
       const root = document.querySelector('#root');
       return document.readyState !== 'loading'
