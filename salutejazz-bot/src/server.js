@@ -524,9 +524,9 @@ app.post('/api/training/stop', async (req, res) => {
       await page.evaluate(() => localStorage.removeItem('bcs-salutejazz-recording')).catch(() => {});
     }
     training = false;
-    if (actions.length < 2) {
-      logEvent('training_invalid', 'Обучение не сохранено: записано слишком мало действий.', { recordedActions: actions.length });
-      throw new Error('Записано слишком мало действий. Проверьте журнал: если шаги не появляются, запись не подключена к текущей вкладке SaluteJazz.');
+    if (actions.length < 1) {
+      logEvent('training_invalid', 'Обучение не сохранено: не записано ни одного действия.', { recordedActions: actions.length });
+      throw new Error('Не записано ни одного действия. Проверьте журнал и убедитесь, что нажали кнопку копирования в текущей вкладке SaluteJazz.');
     }
     const hasCopy = actions.some((action) =>
       action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))
