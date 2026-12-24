@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api;
+namespace App\Http\Controllers\Api;
 
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Http;
-use Illuminate\\Support\\Facades\\Log;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class BotAgentProxyController
 {
@@ -41,7 +41,7 @@ class BotAgentProxyController
                 'ok' => false,
                 'error' => 'Серверный агент вернул некорректный JSON.',
             ], $response->status());
-        } catch (\\Throwable $error) {
+        } catch (\Throwable $error) {
             Log::warning('SaluteJazz agent proxy failed', ['path' => $path, 'exception' => get_class($error)]);
             return response()->json([
                 'ok' => false,
