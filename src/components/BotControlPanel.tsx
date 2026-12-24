@@ -140,7 +140,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
       setError("");
     } catch (reason) {
       setConnected(false);
-      setError(reason instanceof Error ? reason.message : "Не удалось связаться с локальным ботом.");
+      setError(reason instanceof Error ? reason.message : "Не удалось связаться с серверным ботом.");
     }
   }, [agentCall]);
 
