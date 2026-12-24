@@ -114,6 +114,11 @@ services:
       dockerfile: salutejazz-bot/Dockerfile
     container_name: bcs-salutejazz-bot
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
     environment:
       BOT_HOST: 0.0.0.0
       BOT_PORT: 4179
