@@ -335,6 +335,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     // Admin only routes
     Route::middleware('can:admin')->group(function () {
+        Route::match(['GET', 'POST'], '/admin/bot-agent/{path?}', [\\App\\Http\\Controllers\\Api\\BotAgentProxyController::class, 'proxy'])
+            ->where('path', '.*');
         Route::post('/admin/users', [UserController::class, 'store']);
         Route::delete('/admin/users/{id}', [UserController::class, 'destroy']);
         Route::put('/admin/users/{id}/role', [UserController::class, 'changeRole']);
