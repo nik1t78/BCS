@@ -81,6 +81,8 @@ x-backend-env: &backend-env
   MAX_API_URL: "${MAX_API_URL:-https://platform-api2.max.ru}"
   MAX_BOT_TOKEN: "${MAX_BOT_TOKEN:-}"
   MAX_BOT_LINK: "${MAX_BOT_LINK:-}"
+  BOT_INTERNAL_URL: "http://salutejazz-bot:4179"
+  BOT_TOKEN: "${BOT_TOKEN:?BOT_TOKEN не задан! Добавьте случайный секрет в корневой .env}"
 
 services:
   # Frontend (React + Vite): одноразовый сборщик -> volume frontend_build
@@ -104,6 +106,40 @@ services:
         source: frontend_build
         target: /mnt/dist
 
+  # Браузер SaluteJazz работает на том же сервере в закрытой Docker-сети.
+  salutejazz-bot:
+    <<: *container-defaults
+    build:
+      context: .
+      dockerfile: salutejazz-bot/Dockerfile
+    container_name: bcs-salutejazz-bot
+    restart: unless-stopped
+    environment:
+      BOT_HOST: 0.0.0.0
+      BOT_PORT: 4179
+      BOT_TOKEN: ${BOT_TOKEN:?BOT_TOKEN не задан! Добавьте случайный секрет в корневой .env}
+      SALUTEJAZZ_URL: ${SALUTEJAZZ_URL:-https://salutejazz.ru/calls}
+      BOT_PROFILE_DIR: /data/profile
+      BOT_WORKFLOW_FILE: /data/workflow.json
+      DISPLAY: :99
+    volumes:
+      - salutejazz_profile:/data
+    expose:
+      - "4179"
+      - "6080"
+    # noVNC доступен только через SSH-туннель, не из публичной сети.
+    ports:
+      - "127.0.0.1:6080:6080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4179/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s
+    init: true
+    networks: [vks-network]
+
   # Backend (php-fpm)
   backend:
     <<: *container-defaults
@@ -113,6 +149,8 @@ services:
     volumes: *backend-volumes
     environment: *backend-env
     depends_on:
+      salutejazz-bot:
+        condition: service_healthy
       mysql:
         condition: service_healthy
     healthcheck:
@@ -307,6 +345,7 @@ volumes:
   db_backups:
   backend_bootstrap_cache:
   backend_public:
+  salutejazz_profile:
 
 networks:
   vks-network:
