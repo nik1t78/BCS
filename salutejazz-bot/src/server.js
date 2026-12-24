@@ -8,16 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
-const HOST = process.env.BOT_HOST || '127.0.0.1';
+const HOST = process.env.BOT_HOST || '0.0.0.0';
 const PORT = Number(process.env.BOT_PORT || 4179);
 const TOKEN = process.env.BOT_TOKEN || '';
 const START_URL = process.env.SALUTEJAZZ_URL || 'https://salutejazz.ru/calls';
-const PROFILE_DIR = path.resolve(root, process.env.BOT_PROFILE_DIR || '.browser-profile');
-const WORKFLOW_FILE = path.resolve(root, process.env.BOT_WORKFLOW_FILE || 'workflow.json');
+const PROFILE_DIR = path.resolve(process.env.BOT_PROFILE_DIR || '/data/profile');
+const WORKFLOW_FILE = path.resolve(process.env.BOT_WORKFLOW_FILE || '/data/workflow.json');
 
-if (!['127.0.0.1', '::1', 'localhost'].includes(HOST)) {
-  throw new Error('Для первого прототипа BOT_HOST должен быть loopback: 127.0.0.1');
-}
 if (TOKEN.length < 24 || TOKEN === 'change-this-to-a-long-random-secret') {
   throw new Error('Укажите BOT_TOKEN длиной не менее 24 символов в salutejazz-bot/.env');
 }
@@ -28,29 +25,7 @@ if (!START_URL.startsWith('https://salutejazz.ru/')) {
 const app = express();
 app.disable('x-powered-by');
 
-// Разрешаем браузерной админ-панели BCS обращаться к локальному агенту.
-// Для домена production добавь его в BOT_ALLOWED_ORIGINS в локальном .env.
-const configuredOrigins = (process.env.BOT_ALLOWED_ORIGINS || '')
-  .split(',')
-  .map((value) => value.trim())
-  .filter(Boolean);
-app.use((req, res, next) => {
-  const origin = req.get('origin');
-  const localOrigin = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(origin || '');
-  const allowed = !origin || configuredOrigins.includes(origin) || localOrigin;
-  if (origin && allowed) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type, x-bcs-agent-token');
-    res.setHeader('Access-Control-Max-Age', '600');
-    if (req.get('access-control-request-private-network') === 'true') {
-      res.setHeader('Access-Control-Allow-Private-Network', 'true');
-    }
-  }
-  if (req.method === 'OPTIONS') return res.sendStatus(allowed ? 204 : 403);
-  next();
-});
+// Доступ к агенту только из внутренней Docker-сети; CORS не используется.
 app.use(express.json({ limit: '32kb' }));
 app.use(express.static(path.join(root, 'public'), { index: 'index.html' }));
 
@@ -480,7 +455,7 @@ app.get('/api/status', async (req, res) => {
     appReady: Boolean(authState.appReady),
     training,
     recordedActions: training ? actions.length : (workflow?.actions?.length || actions.length),
-    workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
+    workflowReady: Boolean(workflow && Array.isArray(workflow.actions) && workflow.actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')))),
     lastLink
   });
 });
@@ -541,30 +516,18 @@ app.post('/api/training/stop', async (req, res) => {
       await page.evaluate(() => localStorage.removeItem('bcs-salutejazz-recording')).catch(() => {});
     }
     training = false;
-    if (actions.length < 2) {
-      logEvent('training_invalid', 'Обучение не сохранено: записано слишком мало действий.', { recordedActions: actions.length });
-      throw new Error('Записано слишком мало действий. Проверьте журнал: если шаги не появляются, запись не подключена к текущей вкладке SaluteJazz.');
+    if (actions.length < 1) {
+      logEvent('training_invalid', 'Обучение не сохранено: не записано ни одного действия.', { recordedActions: actions.length });
+      throw new Error('Не записано ни одного действия. Нажмите «Скопировать приложение» во время обучения.');
     }
     const hasCopy = actions.some((action) => action.kind === 'click'
-      && (/копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))
-        || /copyinvite/i.test(action.selector)));
-    const hasCreate = actions.some((action) => action.kind === 'click'
-      && /создат|начать|нов.*встреч|create|start.*meeting/i.test([action.name, action.label, action.selector].join(' ')));
-    if (!hasCopy || actions.filter((action) => action.kind === 'click').length < 2) {
-      const parts = [];
-      if (!hasCreate) parts.push('не записано создание/открытие встречи');
-      if (!hasCopy) parts.push('не записано нажатие «Скопировать приглашение»');
-      logEvent('training_invalid', 'Обучение неполное: ' + parts.join('; '), { hasCreate, hasCopy });
-      return res.status(422).json({
-        ok: false,
-        recordedActions: actions.length,
-        hasCreate,
-        hasCopy,
-        error: 'Сценарий не сохранён: ' + parts.join('; ')
-          + '. Покажите боту полный путь от списка встреч до окна «Пригласить участников». Поля даты/времени в окне приглашения не требуются.'
-      });
+      && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')));
+    if (!hasCopy) {
+      logEvent('training_invalid', 'Обучение не сохранено: не записана кнопка копирования.', { recordedActions: actions.length });
+      return res.status(422).json({ ok: false, recordedActions: actions.length, hasCopy: false,
+        error: 'Не записано нажатие «Скопировать приложение/приглашение». Нажмите эту кнопку в SaluteJazz во время обучения.' });
     }
-    workflow = { version: 2, createdAt: new Date().toISOString(), actions };
+    workflow = { version: 3, mode: 'copy_meeting_details', createdAt: new Date().toISOString(), actions };
     await fs.writeFile(WORKFLOW_FILE, JSON.stringify(workflow, null, 2), { mode: 0o600 });
     logEvent('training_saved', 'Обучение сохранено. Записано шагов: ' + actions.length, { recordedActions: actions.length });
     res.json({ ok: true, recordedActions: actions.length, message: 'Последовательность сохранена. Значения полей и пароли не записывались.' });
