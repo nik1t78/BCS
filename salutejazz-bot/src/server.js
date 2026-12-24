@@ -215,21 +215,9 @@ function recorderInit() {
   };
   const semanticFor = (el, label) => {
     const text = clean([label, el.getAttribute('type')].join(' ')).toLowerCase();
-    const type = (el.getAttribute('type') || '').toLowerCase();
-    if (/парол|password|одноразов|подтвержден|verification|otp|sms|телефон|e-mail|электронн.*почт/.test(text)) return '';
-    if (/назван|тема|subject|title|имя встречи/.test(text)) return 'title';
-    if (/описан|description/.test(text)) return 'description';
-    if (type === 'date' || /дата|date/.test(text)) return 'date';
-    if (type === 'time') {
-      if (/оконч|заверш|конец|до |end|finish/.test(text)) return 'end_time';
-      if (/начал|с |from|start/.test(text)) return 'start_time';
-      const times = Array.from(document.querySelectorAll('input[type="time"]'));
-      const index = times.indexOf(el);
-      if (index === 0) return 'start_time';
-      if (index === 1) return 'end_time';
-    }
-    if (/время.*начал|начал.*врем|начал|start.?time/.test(text)) return 'start_time';
-    if (/время.*оконч|оконч.*врем|заверш|конец|end.?time/.test(text)) return 'end_time';
+    if (/код\\s*(?:видео)?встреч|meeting\\s*code/.test(text)) return 'meeting_code';
+    if (/адрес\\s*(?:видео)?встреч|meeting\\s*address/.test(text)) return 'meeting_address';
+    // Пароль — выходные данные приглашения. Значение никогда не записывается в workflow.
     return '';
   };
   const describe = (el, kind) => {
@@ -330,17 +318,24 @@ function resolveValue(semantic, meeting) {
   return value === undefined || value === null ? undefined : String(value);
 }
 
+function isMeetingUrl(candidate) {
+  try {
+    const parsed = new URL(String(candidate || '').trim());
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+    if (/\\/realms\\/|login-actions/i.test(parsed.pathname)) return false;
+    if (/^(?:salutejazz\\.ru|www\\.salutejazz\\.ru)$/i.test(parsed.hostname) && /^\\/calls?\\/?$/i.test(parsed.pathname)) return false;
+    return true;
+  } catch { return false; }
+}
+
 function parseInviteText(text) {
   const value = String(text || '').trim();
-  const urls = value.match(/https:\/\/[^\s"'<>]+/g) || [];
-  const url = urls.map((item) => item.replace(/[),.;]+$/, '')).find((item) => {
-    try {
-      const parsed = new URL(item);
-      return parsed.protocol === 'https:' && /(^|\.)salutejazz\.ru$/.test(parsed.hostname);
-    } catch { return false; }
-  }) || '';
-  const codeMatch = value.match(/(?:код\s+(?:видео)?встречи|код\s+встречи|meeting\s+code)\s*[:：]?\s*([A-Za-z0-9-]+)/i);
-  const passwordMatch = value.match(/(?:пароль|password)\s*[:：]?\s*([^\s]+)/i);
+  const addressMatch = value.match(/(?:адрес\\s*(?:видео)?встречи?|ссылка\\s*(?:на\\s*)?(?:видео)?встречу?|meeting\\s*address)\\s*[:：]?\\s*(https:\\/\\/[^\\s"'<>]+)/i);
+  const urls = value.match(/https:\\/\\/[^\\s"'<>]+/g) || [];
+  const candidates = [addressMatch?.[1], ...urls].filter(Boolean).map((item) => item.replace(/[),.;]+$/, ''));
+  const url = candidates.find(isMeetingUrl) || '';
+  const codeMatch = value.match(/(?:код\\s+(?:видео)?встречи|код\\s+встречи|meeting\\s+code)\\s*[:：]?\\s*([A-Za-z0-9-]+)/i);
+  const passwordMatch = value.match(/(?:пароль|password)\\s*[:：]?\\s*([^\\s]+)/i);
   return { url, meetingCode: codeMatch?.[1] || '', meetingPassword: passwordMatch?.[1] || '', inviteText: value.slice(0, 5000) };
 }
 
@@ -353,14 +348,33 @@ async function findInvite(target, baselineClipboard = '') {
     }
   } catch {}
   try {
-    const body = await target.locator('body').innerText({ timeout: 3000 });
-    const invite = parseInviteText(body);
+    const details = await target.evaluate(() => {
+      const clean = (value) => String(value || '').replace(/\\s+/g, ' ').trim();
+      const fields = Array.from(document.querySelectorAll('input,textarea,[contenteditable="true"]'))
+        .filter((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+        })
+        .map((el) => {
+          const label = [
+            ...(el.labels ? Array.from(el.labels).map((item) => item.innerText) : []),
+            el.getAttribute('aria-label'), el.getAttribute('placeholder'),
+            el.getAttribute('name'), el.getAttribute('id'), el.closest('label')?.innerText
+          ].filter(Boolean).join(' ');
+          const value = el.type === 'password' ? '' : ('value' in el ? el.value : el.innerText);
+          return clean(label) + ': ' + clean(value);
+        });
+      return { body: document.body?.innerText || '', fields, href: location.href };
+    });
+    const pageUrl = isMeetingUrl(details.href) ? '\\nАдрес видеовстречи: ' + details.href : '';
+    const invite = parseInviteText([details.body, ...details.fields, pageUrl].join('\\n'));
     if (invite.url) return invite;
   } catch {}
   try {
     const links = await target.locator('a[href^="https://"]').evaluateAll((els) => els.map((el) => el.href));
     for (const href of links) {
-      const invite = parseInviteText(href);
+      if (!isMeetingUrl(href)) continue;
+      const invite = parseInviteText('Адрес видеовстречи: ' + href);
       if (invite.url) return invite;
     }
   } catch {}
@@ -392,14 +406,8 @@ async function replay(meeting) {
   if (!workflow || !Array.isArray(workflow.actions) || workflow.actions.length === 0) {
     throw new Error('Сначала запишите последовательность действий в режиме обучения.');
   }
-  const required = ['title', 'date', 'start_time', 'end_time'];
-  for (const key of required) {
-    if (!meeting[key]) throw new Error('Не передано обязательное поле встречи: ' + key);
-  }
-  const missingSteps = required.filter((key) => !workflow.actions.some((action) => action.kind === 'fill' && action.semantic === key));
-  if (missingSteps.length) {
-    throw new Error('Обучение не распознало поля: ' + missingSteps.join(', ') + '. Повторите обучение и используйте подписанные поля темы, даты и времени.');
-  }
+  // Текущий интерфейс показывает готовые реквизиты видеовстречи; даты и времени в нём нет.
+  // Повторяем переходы и действие копирования, не пытаясь заполнять несуществующие поля.
   const hasCopyStep = workflow.actions.some((action) =>
     action.kind === 'click' && /копир|ссыл|приглаш|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))
   );
@@ -416,11 +424,7 @@ async function replay(meeting) {
     const actionLabel = action.semantic || action.name || action.label || action.selector || action.kind;
     logEvent('create_step', `Шаг ${index + 1}/${workflow.actions.length}: ${action.kind === 'fill' ? 'заполнение поля' : 'нажатие'} — ${String(actionLabel).slice(0, 100)}`);
     if (action.kind === 'fill') {
-      const value = resolveValue(action.semantic, meeting);
-      if (value === undefined) continue;
-      const locator = await locatorFor(page, action);
-      await locator.fill(value, { timeout: 10000 });
-      logEvent('create_step_done', 'Поле заполнено: ' + String(action.semantic || action.label || 'значение').slice(0, 100));
+      logEvent('create_step_skipped', 'Пропущено заполнение поля: текущий сценарий копирует готовые реквизиты видеовстречи.');
       continue;
     }
     const locator = await locatorFor(page, action);
@@ -453,7 +457,7 @@ app.get('/api/status', async (req, res) => {
     appReady: Boolean(authState.appReady),
     training,
     recordedActions: training ? actions.length : (workflow?.actions?.length || actions.length),
-    workflowReady: Boolean(workflow && workflow.actions && workflow.actions.length),
+    workflowReady: Boolean(workflow && workflow.actions && workflow.actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')))),
     lastLink
   });
 });
@@ -474,7 +478,7 @@ app.get('/api/workflow', (req, res) => {
         kind, semantic, name, label, selector
       }))
     : [];
-  res.json({ ok: true, ready: safeActions.length > 0, actions: safeActions });
+  res.json({ ok: true, ready: safeActions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))), actions: safeActions });
 });
 
 app.post('/api/browser/open', async (req, res) => {
@@ -518,17 +522,17 @@ app.post('/api/training/stop', async (req, res) => {
       logEvent('training_invalid', 'Обучение не сохранено: записано слишком мало действий.', { recordedActions: actions.length });
       throw new Error('Записано слишком мало действий. Проверьте журнал: если шаги не появляются, запись не подключена к текущей вкладке SaluteJazz.');
     }
-    const required = ['title', 'date', 'start_time', 'end_time'];
-    const missing = required.filter((key) => !actions.some((action) => action.kind === 'fill' && action.semantic === key));
-    const hasCopy = actions.some((action) => action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' ')));
-    if (missing.length || !hasCopy) {
-      const parts = [];
-      if (missing.length) parts.push('не распознаны поля: ' + missing.join(', '));
-      if (!hasCopy) parts.push('не записано нажатие «Скопировать приглашение»');
-      logEvent('training_invalid', 'Обучение неполное: ' + parts.join('; '), { missing, hasCopy });
-      return res.status(422).json({ ok: false, recordedActions: actions.length, missing, hasCopy, error: 'Обучение записало действия, но сценарий пока непригоден: ' + parts.join('; ') + '. Измените поля темы, даты и времени, затем нажмите «Скопировать приглашение».' });
+    const hasCopy = actions.some((action) =>
+      action.kind === 'click' && /копир|ссыл|приглаш|поделит|copy|link|invite/i.test([action.name, action.label, action.selector].join(' '))
+    );
+    if (!hasCopy) {
+      logEvent('training_invalid', 'Обучение не сохранено: не записана кнопка копирования.', { recordedActions: actions.length });
+      return res.status(422).json({
+        ok: false, recordedActions: actions.length, missing: [], hasCopy: false,
+        error: 'Не записано нажатие кнопки «Скопировать приложение/приглашение». Нажми её в SaluteJazz во время обучения и повтори сохранение.'
+      });
     }
-    workflow = { version: 2, createdAt: new Date().toISOString(), actions };
+    workflow = { version: 3, mode: 'copy_meeting_details', createdAt: new Date().toISOString(), actions };
     await fs.writeFile(WORKFLOW_FILE, JSON.stringify(workflow, null, 2), { mode: 0o600 });
     logEvent('training_saved', 'Обучение сохранено. Записано шагов: ' + actions.length, { recordedActions: actions.length });
     res.json({ ok: true, recordedActions: actions.length, message: 'Последовательность сохранена. Значения полей и пароли не записывались.' });
