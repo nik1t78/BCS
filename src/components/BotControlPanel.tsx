@@ -4,6 +4,8 @@ import { apiRequest } from "../api/client";
 
 type AgentStatus = {
   browserOpen: boolean;
+  authenticated: boolean;
+  loginRequired: boolean;
   pageUrl: string | null;
   training: boolean;
   recordedActions: number;
@@ -36,6 +38,8 @@ const DEFAULT_AGENT_URL = "http://127.0.0.1:4179";
 const TOKEN_KEY = "bcs-salutejazz-agent-token";
 const emptyStatus: AgentStatus = {
   browserOpen: false,
+  authenticated: false,
+  loginRequired: true,
   pageUrl: null,
   training: false,
   recordedActions: 0,
@@ -348,7 +352,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           </p>
         )}
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           <div className="rounded-lg bg-white p-3 dark:bg-gray-900">
             <div className="text-xs text-gray-500">Связь с агентом</div>
             <div className={`mt-1 font-semibold ${connected ? "text-green-600" : "text-red-600"}`}>
@@ -358,6 +362,16 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           <div className="rounded-lg bg-white p-3 dark:bg-gray-900">
             <div className="text-xs text-gray-500">Браузер SaluteJazz</div>
             <div className="mt-1 font-semibold">{status.browserOpen ? "Открыт" : "Закрыт"}</div>
+          </div>
+          <div className="rounded-lg bg-white p-3 dark:bg-gray-900">
+            <div className="text-xs text-gray-500">Авторизация SaluteJazz</div>
+            <div className={`mt-1 font-semibold ${status.authenticated ? "text-green-600" : "text-amber-600"}`}>
+              {status.authenticated
+                ? "Экран входа не обнаружен"
+                : status.browserOpen && status.loginRequired
+                  ? "Требуется вход"
+                  : "Не проверена"}
+            </div>
           </div>
           <div className="rounded-lg bg-white p-3 dark:bg-gray-900">
             <div className="text-xs text-gray-500">Обучение</div>
@@ -391,7 +405,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           </button>
           <button
             onClick={() => void runAgentAction("/training/start", "Обучение начато.")}
-            disabled={busy || !connected || !status.browserOpen || status.training}
+            disabled={busy || !connected || !status.browserOpen || !status.authenticated || status.training}
             className="rounded-lg bg-slate-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >
             <i className="fas fa-graduation-cap mr-2"></i>Начать обучение
@@ -433,7 +447,7 @@ export default function BotControlPanel({ meetings, onLinkSaved }: BotControlPan
           </select>
           <button
             onClick={() => void createLink()}
-            disabled={busy || !connected || !status.workflowReady || !selectedMeeting}
+            disabled={busy || !connected || !status.authenticated || !status.workflowReady || !selectedMeeting}
             className="mt-3 w-full rounded-lg bg-green-600 px-4 py-3 font-semibold text-white disabled:opacity-50"
           >
             {busy ? (
