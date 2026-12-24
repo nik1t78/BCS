@@ -363,7 +363,7 @@ async function readInvitationDialog(target) {
   if (!url) return null;
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' || !/(^|\\.)salutejazz\\.ru$/.test(parsed.hostname)) return null;
+    if (parsed.protocol !== 'https:' || !/(^|\.)salutejazz\.ru$/.test(parsed.hostname)) return null;
   } catch { return null; }
   return {
     url,
