@@ -340,16 +340,16 @@ function parseInviteText(text) {
 }
 
 async function findInvite(target, baselineClipboard = '') {
+  let clipboardText = '';
   try {
     const clipboard = (await target.evaluate(() => navigator.clipboard.readText())).trim();
-    if (clipboard && clipboard !== baselineClipboard) {
-      const invite = parseInviteText(clipboard);
-      if (invite.url) return invite;
-    }
+    if (clipboard && clipboard !== baselineClipboard) clipboardText = clipboard;
   } catch {}
   try {
     const details = await target.evaluate(() => {
       const clean = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+      const body = document.body?.innerText || '';
+      const hasMeetingLabels = /код\s+видеовстречи/i.test(body) && /адрес\s+видеовстречи/i.test(body);
       const fields = Array.from(document.querySelectorAll('input,textarea,[contenteditable="true"]'))
         .filter((el) => {
           const rect = el.getBoundingClientRect();
@@ -361,16 +361,21 @@ async function findInvite(target, baselineClipboard = '') {
             el.getAttribute('aria-label'), el.getAttribute('placeholder'),
             el.getAttribute('name'), el.getAttribute('id'), el.closest('label')?.innerText
           ].filter(Boolean).join(' ');
-          // Не читаем HTML password-поля: это могут быть учётные данные аккаунта.
-          const value = el.type === 'password' ? '' : ('value' in el ? el.value : el.innerText);
+          // Читаем пароль только на экране реквизитов встречи и только у явно подписанного поля «Пароль».
+          const isMeetingPassword = hasMeetingLabels && /парол/i.test(label);
+          const value = el.type === 'password' && !isMeetingPassword ? '' : ('value' in el ? el.value : el.innerText);
           return clean(label) + ': ' + clean(value);
         });
-      return { body: document.body?.innerText || '', fields, href: location.href };
+      return { body, fields, href: location.href };
     });
     const pageUrl = isMeetingUrl(details.href) ? '\nАдрес видеовстречи: ' + details.href : '';
-    const invite = parseInviteText([details.body, ...details.fields, pageUrl].join('\n'));
+    const invite = parseInviteText([clipboardText, details.body, ...details.fields, pageUrl].filter(Boolean).join('\n'));
     if (invite.url) return invite;
   } catch {}
+  if (clipboardText) {
+    const invite = parseInviteText(clipboardText);
+    if (invite.url) return invite;
+  }
   try {
     const links = await target.locator('a[href^="https://"]').evaluateAll((els) => els.map((el) => el.href));
     for (const href of links) {
