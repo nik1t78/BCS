@@ -124,7 +124,7 @@ services:
       BOT_PORT: 4179
       BOT_TOKEN: ${BOT_TOKEN:?BOT_TOKEN не задан! Добавьте случайный секрет в корневой .env}
       SALUTEJAZZ_URL: ${SALUTEJAZZ_URL:-https://salutejazz.ru/calls}
-      BOT_PROFILE_DIR: /data/profile
+      BOT_PROFILE_DIR: /data
       BOT_WORKFLOW_FILE: /data/workflow.json
       DISPLAY: :99
     volumes:
@@ -136,11 +136,11 @@ services:
     ports:
       - "127.0.0.1:6080:6080"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4179/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD-SHELL", "xdpyinfo -display :99 >/dev/null 2>&1 && node -e \"const net=require('node:net');const tcp=p=>new Promise((resolve,reject)=>{const s=net.connect(p,'127.0.0.1',()=>{s.end();resolve()});s.once('error',reject)});Promise.all([fetch('http://127.0.0.1:4179/healthz').then(r=>{if(!r.ok)throw Error('healthz')}),tcp(5900),tcp(6080)]).then(()=>process.exit(0)).catch(()=>process.exit(1))\""]
       interval: 30s
-      timeout: 5s
+      timeout: 10s
       retries: 3
-      start_period: 30s
+      start_period: 45s
     stop_grace_period: 30s
     init: true
     networks: [vks-network]
