@@ -11,5 +11,5 @@ COPY salutejazz-bot/docker-entrypoint.sh /usr/local/bin/bcs-salutejazz-entrypoin
 RUN chmod 0755 /usr/local/bin/bcs-salutejazz-entrypoint && mkdir -p /data && chown -R pwuser:pwuser /data
 USER pwuser
 EXPOSE 4179 6080
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=30s CMD-SHELL xdpyinfo -display :99 >/dev/null 2>&1 && node -e "const net=require('node:net');const tcp=p=>new Promise((resolve,reject)=>{const s=net.connect(p,'127.0.0.1',()=>{s.end();resolve()});s.once('error',reject)});Promise.all([fetch('http://127.0.0.1:4179/healthz').then(r=>{if(!r.ok)throw Error('healthz')}),tcp(5900),tcp(6080)]).then(()=>process.exit(0)).catch(()=>process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=30s CMD ["bash", "-lc", "xdpyinfo -display :99 >/dev/null 2>&1 && node -e \"const net=require('node:net');const tcp=p=>new Promise((resolve,reject)=>{const s=net.connect(p,'127.0.0.1',()=>{s.end();resolve()});s.once('error',reject)});Promise.all([fetch('http://127.0.0.1:4179/healthz').then(r=>{if(!r.ok)throw Error('healthz')}),tcp(5900),tcp(6080)]).then(()=>process.exit(0)).catch(()=>process.exit(1))\""]
 ENTRYPOINT ["/usr/local/bin/bcs-salutejazz-entrypoint"]
